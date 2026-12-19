@@ -1,10 +1,9 @@
 // scripture.js
 // Client for bible-api.com (World English Bible — public domain), the same source
-// passion-reading.json's verses were fetched from. Every `ref` field in
-// gospels-data.json ("Matt 3:13-17; Mark 1:9-11") is accepted by the API verbatim —
-// no abbreviation normalization needed, verified against all ref styles in the data.
+// the reading plan's verses were fetched from. Every event `ref` in
+// genesis-data.json ("Gen 18:16-19:29") is accepted by the API verbatim.
 
-const CACHE_KEY = "jw-scripture-cache-v1";
+const CACHE_KEY = "gw-scripture-cache-v1";
 const memCache = new Map();
 
 function loadDiskCache() {
@@ -24,8 +23,8 @@ function saveDiskCache(cache) {
   }
 }
 
-// A `ref` field is one or more passages joined with "; ", one per attesting Gospel
-// ("Matt 3:13-17; Mark 1:9-11"). Split into the individual citations.
+// A `ref` field is one or more passages joined with "; ". Split into the
+// individual citations.
 export function splitRefs(ref) {
   return (ref ?? "")
     .split(";")

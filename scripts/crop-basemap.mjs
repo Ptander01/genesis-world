@@ -1,20 +1,21 @@
 #!/usr/bin/env node
 /**
- * Crops the world-atlas 10m basemap to the Gospels theatre.
+ * Crops the world-atlas 10m basemap to the Genesis theatre — the Fertile Crescent
+ * from the Nile to the Persian Gulf, and north to the Armenian highlands.
  *
  *   node scripts/crop-basemap.mjs
  *
- * Why: the app renders a ~200 km strip of the Levant, but the full 10m land
- * ring set draws as a path of ~8.1 million characters whose bounding box is
+ * Why: the full 10m land ring set draws as a path of ~8.1 million characters whose bounding box is
  * 78540 × 75387 against a 1200 × 680 viewBox — about 99.99% of it outside the
  * frame. That path is what made the lazy 10m swap a visible, seconds-long
  * teardown-and-rebuild of the whole map rather than a silent upgrade.
  *
- * Output: src/data/basemap-levant.json — plain GeoJSON, already rewound, so
+ * Output: src/data/basemap-crescent.json — plain GeoJSON, already rewound, so
  * MapView can use it directly without topojson.feature/mesh or a runtime rewind.
  *
- * The crop box is padded well beyond the widest view (at the minimum zoom of
- * 0.5 the frame spans lon 29.9–40.9, lat 29.7–35.0). Panning is unbounded, so
+ * The crop box is padded beyond the widest view (at MapView's minimum zoom of
+ * 0.85 the frame spans roughly lon 23.5–53.5, lat 26–41.5). Ur (46.1E), the Nile
+ * delta (31E) and Ararat (39.7N) all sit well inside it. Panning is unbounded, so
  * pan far enough and you will reach the edge of the data — but there is nothing
  * out there for this atlas to say.
  */
@@ -25,13 +26,13 @@ import * as topojson from 'topojson-client'
 import * as d3 from 'd3-geo'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
-const OUT = join(ROOT, 'src/data/basemap-levant.json')
+const OUT = join(ROOT, 'src/data/basemap-crescent.json')
 
-const BOX = { west: 22, east: 50, south: 20, north: 44 }
+const BOX = { west: 18, east: 60, south: 16, north: 46 }
 
 // Raw atlas coordinates carry ~15 significant digits. At this projection
-// (Mercator, scale 12500) one degree is ~218px, so 4 decimals is ~0.02px — still
-// under a fifth of a pixel at the maximum zoom of 8. The rest is pure filesize.
+// (Mercator, scale 2700) one degree is ~47px, so 4 decimals is ~0.005px — about
+// a tenth of a pixel even at the maximum zoom of 24. The rest is pure filesize.
 const P = 1e4
 const round = ([x, y]) => [Math.round(x * P) / P, Math.round(y * P) / P]
 

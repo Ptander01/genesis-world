@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect, useRef } from 'react'
-import journeyData from '../data/gospels-data.json'
+import data from '../data/genesis-data.json'
 import { buildStopLayout, STOP_MARGIN_X } from '../utils/stopLayout'
 import TimelineDefs from './TimelineDefs'
 import { mat } from '../utils/timelineMaterial'
@@ -8,22 +8,22 @@ import { categoryOf } from '../lib/eventCategory.js'
 const TRACK_Y = 28   // vertical center of SVG
 const SVG_H   = 56
 
-const cityById = Object.fromEntries(journeyData.cities.map(c => [c.id, c]))
+const placeById = Object.fromEntries(data.places.map(c => [c.id, c]))
 
-export default function ChurchTrack({ journey, churchId, events, timelineYear, onCityHover, hoveredCityId }) {
+export default function PlaceTrack({ period, placeId, events, timelineYear, onPlaceHover, hoveredPlaceId }) {
   const [hoveredId, setHoveredId]   = useState(null)
   const [pulsing, setPulsing]       = useState(new Set())
   const prevYearRef                  = useRef(null)
   const pulsedRef                    = useRef(new Set())
 
   const { totalWidth, xFromYear } = useMemo(
-    () => buildStopLayout(journey),
-    [journey]
+    () => buildStopLayout(period),
+    [period]
   )
 
   // Several church tracks are on screen at once, so the material defs need a
   // per-instance id — SVG ids are document-scoped and would otherwise collide.
-  const defsId = `ct-${churchId}`
+  const defsId = `ct-${placeId}`
   const P = useMemo(() => mat(defsId), [defsId])
 
   useEffect(() => {
@@ -61,20 +61,20 @@ export default function ChurchTrack({ journey, churchId, events, timelineYear, o
     })
   }, [timelineYear, events])
 
-  const churchName = cityById[churchId]?.name
-    ?? (churchId.charAt(0).toUpperCase() + churchId.slice(1))
+  const placeName = placeById[placeId]?.name
+    ?? (placeId.charAt(0).toUpperCase() + placeId.slice(1))
 
   // Every event on this track is at the same place (all 55 churchEvents have
-  // cityId === churchId), so the hover target is the whole row rather than each
+  // cityId === placeId), so the hover target is the whole row rather than each
   // marker. Reciprocal: hovering the city on the map, or its stop in the STOPS
   // row, lights this track back.
-  const cityHot = Boolean(hoveredCityId) && hoveredCityId === churchId
+  const placeHot = Boolean(hoveredPlaceId) && hoveredPlaceId === placeId
 
   return (
     <div
-      className={`ct-track-scroll${cityHot ? ' ct-track-scroll--on' : ''}`}
-      onMouseEnter={() => onCityHover?.(churchId)}
-      onMouseLeave={() => onCityHover?.(null)}
+      className={`ct-track-scroll${placeHot ? ' ct-track-scroll--on' : ''}`}
+      onMouseEnter={() => onPlaceHover?.(placeId)}
+      onMouseLeave={() => onPlaceHover?.(null)}
     >
       <svg width={totalWidth} height={SVG_H} style={{ display: 'block' }}>
         <TimelineDefs id={defsId} />
@@ -83,7 +83,7 @@ export default function ChurchTrack({ journey, churchId, events, timelineYear, o
         <line
           x1={STOP_MARGIN_X} x2={totalWidth - STOP_MARGIN_X}
           y1={TRACK_Y} y2={TRACK_Y}
-          stroke="#c9a84c" strokeWidth={1} strokeOpacity={cityHot ? 0.4 : 0.15}
+          stroke="var(--accent)" strokeWidth={1} strokeOpacity={placeHot ? 0.4 : 0.15}
           strokeDasharray="4 4"
         />
 
@@ -91,10 +91,10 @@ export default function ChurchTrack({ journey, churchId, events, timelineYear, o
         <text
           x={STOP_MARGIN_X} y={TRACK_Y - 10}
           fontFamily="Cinzel, serif" fontSize={11}
-          letterSpacing={2} fill={cityHot ? 'var(--accent)' : 'var(--accent-dim)'}
+          letterSpacing={2} fill={placeHot ? 'var(--accent)' : 'var(--accent-dim)'}
           style={{ userSelect: 'none', pointerEvents: 'none' }}
         >
-          {churchName.toUpperCase()}
+          {placeName.toUpperCase()}
         </text>
 
         {/* Event markers */}

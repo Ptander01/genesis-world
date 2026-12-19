@@ -1,30 +1,27 @@
 import { useMemo } from 'react'
-import journeyData from '../data/gospels-data.json'
+import data from '../data/genesis-data.json'
 import ScriptureReveal from './ScriptureReveal.jsx'
+import { formatYear } from '../lib/years.js'
 
-const cityById = Object.fromEntries(journeyData.cities.map(c => [c.id, c]))
+const placeById = Object.fromEntries(data.places.map(c => [c.id, c]))
 
-// All waypoints across journeys, sorted by year — the story "beats"
-const BEATS = journeyData.journeys
-  .flatMap(j =>
-    j.waypoints.map(wp => ({
+// Every itinerary stop across the dated periods, sorted by year — the story
+// "beats" play mode narrates. Periods overlap, so a year can carry beats from
+// two of them; the later one in the list wins, which is the one that started
+// most recently.
+const BEATS = data.periods
+  .flatMap(p =>
+    p.waypoints.map(wp => ({
       ...wp,
-      journeyId: j.id,
-      journeyName: j.shortName,
-      color: j.color,
+      periodId: p.id,
+      periodName: p.shortName,
+      color: p.color,
     }))
   )
+  .filter(b => b.year != null)
   .sort((a, b) => a.year - b.year)
 
-// Shown before the first period begins (AD 29 up to the first waypoint)
-const INTRO_BEAT = {
-  key: 'intro',
-  cityName: 'Nazareth',
-  note: 'In the hill country of Galilee, the carpenter’s son leaves Nazareth for the Jordan, where John is baptizing — the public ministry is about to begin.',
-  ref: 'Luke 3:23; Mark 1:9',
-  journeyName: 'Before the Ministry',
-  color: '#C9A84C',
-}
+const [PLAY_FROM, PLAY_TO] = data.dateRange
 
 export default function StoryLayer({ timelineYear, onStoryPlay }) {
   const beat = useMemo(() => {
@@ -34,29 +31,25 @@ export default function StoryLayer({ timelineYear, onStoryPlay }) {
       if (b.year <= timelineYear) cur = b
       else break
     }
-    if (!cur) return INTRO_BEAT
-    const city = cityById[cur.cityId]
+    if (!cur) return null
+    const place = placeById[cur.placeId]
     return {
-      key: `${cur.journeyId}-${cur.cityId}-${cur.year}`,
-      cityName: city?.name ?? cur.cityId,
+      key: `${cur.periodId}-${cur.placeId}-${cur.year}`,
+      placeName: place?.name ?? cur.placeId,
       note: cur.note,
       ref: cur.ref,
-      journeyName: cur.journeyName,
+      periodName: cur.periodName,
       color: cur.color,
+      basis: cur.basis,
     }
   }, [timelineYear])
 
-  const writing = useMemo(() => {
+  // Flag events that fall in the year being played
+  const happening = useMemo(() => {
     if (timelineYear === null) return []
-    return journeyData.books.filter(
-      b => b.dateRange[0] <= timelineYear && timelineYear <= b.dateRange[1]
-    )
+    return data.events.filter(e => e.year != null && Math.abs(e.year - timelineYear) < 1)
   }, [timelineYear])
 
-  // Only the tour lives here now. This used to sit beside a "Read the Last Week"
-  // shortcut into #/gospels/311, from when the reader had no home of its own; the
-  // Reader is a top-level tab, so the shortcut was a second door to a room that
-  // already has one.
   if (timelineYear === null) {
     return (
       <div className="story-entry">
@@ -64,8 +57,8 @@ export default function StoryLayer({ timelineYear, onStoryPlay }) {
           <svg width="10" height="12" viewBox="0 0 10 12" aria-hidden="true">
             <path d="M0 0 L10 6 L0 12 Z" fill="currentColor" />
           </svg>
-          <span>Jesus&rsquo;s Story</span>
-          <span className="story-btn__sub">AD 29–33</span>
+          <span>The Patriarchs</span>
+          <span className="story-btn__sub">{formatYear(PLAY_FROM)}–{formatYear(PLAY_TO)}</span>
         </button>
       </div>
     )
@@ -77,17 +70,17 @@ export default function StoryLayer({ timelineYear, onStoryPlay }) {
     <div className="story-caption" key={beat.key}>
       <div className="story-caption__top">
         <span className="story-caption__badge" style={{ color: beat.color }}>
-          {beat.journeyName}
+          {beat.periodName}
         </span>
-        <span className="story-caption__year">AD {Math.round(timelineYear)}</span>
+        <span className="story-caption__year">{formatYear(timelineYear, beat.basis === 'estimate' ? 'estimate' : undefined)}</span>
       </div>
-      <div className="story-caption__city">{beat.cityName}</div>
+      <div className="story-caption__city">{beat.placeName}</div>
       {beat.note && <div className="story-caption__note">{beat.note}</div>}
       <div className="story-caption__foot">
         {beat.ref ? <span className="story-caption__ref">{beat.ref}</span> : <span />}
-        {writing.length > 0 && (
+        {happening.length > 0 && (
           <span className="story-caption__writing">
-            ✦ {writing.map(b => b.abbrev).join(' · ')}
+            ✦ {happening.map(b => b.abbrev).join(' · ')}
           </span>
         )}
       </div>

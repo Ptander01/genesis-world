@@ -2,91 +2,69 @@ import { useState, useEffect, useRef, useMemo } from 'react'
 import MapView from './components/MapView'
 import FilterPanel from './components/FilterPanel'
 import TimelineBar from './components/TimelineBar'
-import BookDetailPanel from './components/BookDetailPanel'
+import EventPanel from './components/EventPanel'
 import PlayControls from './components/PlayControls'
 import StoryLayer from './components/StoryLayer'
 import SearchBar from './components/SearchBar'
 import ThemeToggle from './components/ThemeToggle'
 import NavTabs from './components/NavTabs'
-import SitePlan from './components/SitePlan.jsx'
-import journeyData from './data/gospels-data.json'
+import data from './data/genesis-data.json'
 import './index.css'
 
-// Verify durationDays and churchEvents are accessible
-console.group('[data] Journey duration totals')
-journeyData.journeys.forEach(j => {
-  const total = j.waypoints.reduce((s, w) => s + (w.durationDays || 0), 0)
-  console.log(`${j.shortName}: ${total} days across ${j.waypoints.length} waypoints`)
-})
-console.log(`churchEvents: ${journeyData.churchEvents.length} events across ${[...new Set(journeyData.churchEvents.map(e => e.churchId))].length} churches`)
-console.groupEnd()
+// Play runs the dated span: Abram's birth to Joseph's death, early chronology.
+const [PLAY_START, PLAY_END] = data.dateRange
+// Seconds of playback per year. 360 years at 1× is three minutes — slow enough
+// to read the captions, fast enough that the four centuries feel like a story.
+const SECONDS_PER_YEAR = 0.5
 
-const PLAY_START = 29
-const PLAY_END   = 33.4
-// Seconds of playback per ministry year. Jesus's public ministry spans ~4 years
-// (vs. Paul's 23), so we slow the base rate to keep the story legible — and the
-// Passion Week / Resurrection beats live in fractional years, so a year is a lot.
-const SECONDS_PER_YEAR = 6
+// Curated first load: the whole Fertile Crescent at k=1 — Ur, Haran, Canaan
+// and Egypt all in frame, with Abraham's route lit — rather than zoomed into
+// any one corner of it. anchorX is centred because the frame is already wide.
+const INITIAL_FOCUS = { lon: 38.5, lat: 33.8, scale: 1, anchorX: 0.56 }
 
-// Curated first load: settle over the Galilee cluster (Nazareth, Capernaum,
-// Tiberias, Magdala, the lake) rather than the full 200km strip with nothing lit.
-// Frames the Early Ministry route — the one layer active on load. `scale: 2` is
-// the fit for that period's extent (computed 1.99); the centre was on Galilee at
-// lat 32.80, which cut Jerusalem and the Jordan off the bottom, so it moves to
-// the route's own vertical midpoint. Nothing framed it correctly before because
-// the reset described in MapView's detail-zoom effect was wiping this on mount.
-const INITIAL_FOCUS = { lon: 35.42, lat: 32.33, scale: 2 }
-
-// A Context chip may deep-link the atlas with a filter view preselected, e.g.
-// `#/?view=parables`. App re-mounts when Root switches to the atlas branch, so a
-// lazy initializer picks this up on arrival without an effect.
-const VIEW_VALUES = ['journeys', 'books', 'parables']
+// A link may deep-link the atlas with a filter view preselected,
+// e.g. `#/?view=places`. App re-mounts when Root switches to the atlas branch,
+// so a lazy initializer picks this up on arrival without an effect.
+const VIEW_VALUES = ['periods', 'events', 'places']
 const viewFromHash = () => {
   const q = window.location.hash.split('?')[1]
   const v = q && new URLSearchParams(q).get('view')
   return v && VIEW_VALUES.includes(v) ? v : null
 }
 
-export default function App({ lens = 'All', onLensChange, theme = 'dark', onThemeChange, onShowTour }) {
-  const [activeJourneys, setActiveJourneys] = useState(() => new Set(['period-1']))
-  const [selectedBookId, setSelectedBookId] = useState(null)
-  const [viewMode, setViewMode]             = useState(() => viewFromHash() ?? 'journeys')
+export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
+  const [activePeriods, setActivePeriods]   = useState(() => new Set(['abraham']))
+  const [selectedEventId, setSelectedEventId] = useState(null)
+  const [viewMode, setViewMode]             = useState(() => viewFromHash() ?? 'periods')
   const [timelineYear, setTimelineYear]     = useState(null)
-  const [hoveredCityId, setHoveredCityId]   = useState(null)
-  const [provincesGeo, setProvincesGeo]     = useState(null)
-  const [showProvinces, setShowProvinces]   = useState(true)
-  // Clicking a place that has one opens its schematic town plan — see SitePlan.
-  const [planCityId, setPlanCityId]         = useState(null)
+  const [hoveredPlaceId, setHoveredPlaceId] = useState(null)
   const [isPlaying, setIsPlaying]           = useState(false)
   const [playSpeed, setPlaySpeed]           = useState(1)
-  const [detailJourneyId, setDetailJourneyId]       = useState(null)
-  const [activeChurchTracks, setActiveChurchTracks] = useState(new Set())
-  const panToCityRef = useRef(null)
+  const [detailPeriodId, setDetailPeriodIdState]  = useState(null)
+  // Place tracks reset whenever the drilled-in period changes. Done in the
+  // setter rather than in an effect on detailPeriodId — the effect version is
+  // what tripped react-hooks/set-state-in-effect in Jesus's World.
+  const [activePlaceTracks, setActivePlaceTracks] = useState(new Set())
+  const setDetailPeriodId = id => { setDetailPeriodIdState(id); setActivePlaceTracks(new Set()) }
+  const panToPlaceRef = useRef(null)
 
   const playFrameRef           = useRef(null)
   const playStartTimeRef       = useRef(null)
   const playStartYearRef       = useRef(PLAY_START)
   const playSpeedRef           = useRef(1)
   const playEndRef             = useRef(PLAY_END)
-  const detailJourneyIdRef     = useRef(null)
+  const detailPeriodIdRef      = useRef(null)
   const lastActivatedRef       = useRef(new Set())
 
   useEffect(() => { playSpeedRef.current = playSpeed }, [playSpeed])
-  useEffect(() => { detailJourneyIdRef.current = detailJourneyId }, [detailJourneyId])
+  useEffect(() => { detailPeriodIdRef.current = detailPeriodId }, [detailPeriodId])
 
-  useEffect(() => {
-    fetch('/provinces.geojson')
-      .then(r => r.json())
-      .then(setProvincesGeo)
-      .catch(err => console.warn('Province data unavailable:', err))
-  }, [])
+  const selectedEvent   = useMemo(() => {
+    if (!selectedEventId) return null
+    return data.events.find(b => b.id === selectedEventId) ?? null
+  }, [selectedEventId])
 
-  const selectedBook   = useMemo(() => {
-    if (!selectedBookId) return null
-    return journeyData.books.find(b => b.id === selectedBookId) ?? null
-  }, [selectedBookId])
-
-  const highlightRange = selectedBook ? selectedBook.dateRange : null
+  const highlightRange = selectedEvent?.year != null ? [selectedEvent.year, selectedEvent.year] : null
 
   function stopFrame() {
     if (playFrameRef.current) {
@@ -106,15 +84,15 @@ export default function App({ lens = 'All', onLensChange, theme = 'dark', onThem
 
       setTimelineYear(newYear)
 
-      // Activate journeys as their start year is reached (only on change)
-      const shouldBeActive = journeyData.journeys
-        .filter(j => j.dateRange[0] <= newYear)
+      // Activate periods as their start year is reached (only on change)
+      const shouldBeActive = data.periods
+        .filter(j => j.dateRange && j.dateRange[0] <= newYear)
         .map(j => j.id)
       const prev = lastActivatedRef.current
       const newlyActive = shouldBeActive.filter(id => !prev.has(id))
       if (newlyActive.length > 0) {
         newlyActive.forEach(id => prev.add(id))
-        setActiveJourneys(new Set(prev))
+        setActivePeriods(new Set(prev))
       }
 
       if (newYear >= playEndRef.current) {
@@ -129,8 +107,8 @@ export default function App({ lens = 'All', onLensChange, theme = 'dark', onThem
   }
 
   function handlePlay() {
-    const detailId  = detailJourneyIdRef.current
-    const detailJrn = detailId ? journeyData.journeys.find(j => j.id === detailId) : null
+    const detailId  = detailPeriodIdRef.current
+    const detailJrn = detailId ? data.periods.find(j => j.id === detailId && j.dateRange) : null
     const effectiveStart = detailJrn ? detailJrn.dateRange[0] : PLAY_START
     const effectiveEnd   = detailJrn ? detailJrn.dateRange[1] : PLAY_END
     playEndRef.current   = effectiveEnd
@@ -139,9 +117,9 @@ export default function App({ lens = 'All', onLensChange, theme = 'dark', onThem
       ? timelineYear
       : effectiveStart
 
-    // Seed lastActivatedRef with journeys already active before the start year
+    // Seed lastActivatedRef with periods already active before the start year
     lastActivatedRef.current = new Set(
-      journeyData.journeys.filter(j => j.dateRange[0] <= from).map(j => j.id)
+      data.periods.filter(j => j.dateRange && j.dateRange[0] <= from).map(j => j.id)
     )
     setIsPlaying(true)
     startPlayLoop(from)
@@ -156,8 +134,8 @@ export default function App({ lens = 'All', onLensChange, theme = 'dark', onThem
     stopFrame()
     setIsPlaying(false)
     setTimelineYear(null)
-    setActiveJourneys(new Set())
-    setSelectedBookId(null)
+    setActivePeriods(new Set())
+    setSelectedEventId(null)
     lastActivatedRef.current = new Set()
   }
 
@@ -178,14 +156,14 @@ export default function App({ lens = 'All', onLensChange, theme = 'dark', onThem
 
         setTimelineYear(newYear)
 
-        const shouldBeActive = journeyData.journeys
-          .filter(j => j.dateRange[0] <= newYear)
+        const shouldBeActive = data.periods
+          .filter(j => j.dateRange && j.dateRange[0] <= newYear)
           .map(j => j.id)
         const prev = lastActivatedRef.current
         const newlyActive = shouldBeActive.filter(id => !prev.has(id))
         if (newlyActive.length > 0) {
           newlyActive.forEach(id => prev.add(id))
-          setActiveJourneys(new Set(prev))
+          setActivePeriods(new Set(prev))
         }
 
         if (newYear >= playEndRef.current) {
@@ -200,19 +178,19 @@ export default function App({ lens = 'All', onLensChange, theme = 'dark', onThem
     }
   }
 
-  function handleJourneyToggle(journeyId) {
+  function handlePeriodToggle(periodId) {
     if (isPlaying) handlePause()
-    setActiveJourneys(prev => {
+    setActivePeriods(prev => {
       const next = new Set(prev)
-      if (next.has(journeyId)) next.delete(journeyId)
-      else next.add(journeyId)
+      if (next.has(periodId)) next.delete(periodId)
+      else next.add(periodId)
       return next
     })
   }
 
-  function handleBookSelect(bookId) {
+  function handleEventSelect(eventId) {
     if (isPlaying) handlePause()
-    setSelectedBookId(prev => prev === bookId ? null : bookId)
+    setSelectedEventId(prev => prev === eventId ? null : eventId)
   }
 
   function handleYearChange(year) {
@@ -220,26 +198,27 @@ export default function App({ lens = 'All', onLensChange, theme = 'dark', onThem
     setTimelineYear(year)
   }
 
-  // Story mode entry — exit detail/book focus and play the full arc from AD 44
+  // Story mode entry — exit detail/event focus and play the whole dated span
   function handleStoryPlay() {
-    setDetailJourneyId(null)
-    detailJourneyIdRef.current = null // handlePlay reads the ref synchronously
-    setSelectedBookId(null)
+    setDetailPeriodId(null)
+    detailPeriodIdRef.current = null // handlePlay reads the ref synchronously
+    setSelectedEventId(null)
     handlePlay()
   }
 
-  // Reset church tracks when drilling into a different journey
-  useEffect(() => {
-    setActiveChurchTracks(new Set())
-  }, [detailJourneyId])
-
-  function handleChurchTrackToggle(churchId) {
-    setActiveChurchTracks(prev => {
+  function handlePlaceTrackToggle(placeId) {
+    setActivePlaceTracks(prev => {
       const next = new Set(prev)
-      if (next.has(churchId)) next.delete(churchId)
-      else next.add(churchId)
+      if (next.has(placeId)) next.delete(placeId)
+      else next.add(placeId)
       return next
     })
+  }
+
+  // Selecting a place on the map pans to it; there are no town plans here.
+  function handlePlaceLocate(placeId) {
+    setHoveredPlaceId(placeId)
+    panToPlaceRef.current?.(placeId)
   }
 
   useEffect(() => () => stopFrame(), [])
@@ -247,16 +226,13 @@ export default function App({ lens = 'All', onLensChange, theme = 'dark', onThem
   return (
     <div className="app">
       <header className="app-header">
-        <h1>Jesus's World</h1>
+        <h1>Genesis World</h1>
         <NavTabs current="atlas" />
         <SearchBar
-          onCitySelect={cityId => {
-            setHoveredCityId(cityId)
-            panToCityRef.current?.(cityId)
-          }}
-          onBookSelect={bookId => {
-            setSelectedBookId(bookId)
-            setViewMode('books')
+          onPlaceSelect={handlePlaceLocate}
+          onEventSelect={eventId => {
+            setSelectedEventId(eventId)
+            setViewMode('events')
           }}
         />
         <button
@@ -273,64 +249,52 @@ export default function App({ lens = 'All', onLensChange, theme = 'dark', onThem
       <div className="app-body">
         <div className="map-container">
           <FilterPanel
-            activeJourneys={activeJourneys}
-            selectedBookId={selectedBookId}
+            activePeriods={activePeriods}
+            selectedEventId={selectedEventId}
             viewMode={viewMode}
-            showProvinces={showProvinces}
-            lens={lens}
-            onLensChange={onLensChange}
-            onJourneyToggle={handleJourneyToggle}
-            onBookSelect={handleBookSelect}
+            onPeriodToggle={handlePeriodToggle}
+            onEventSelect={handleEventSelect}
             onViewModeChange={setViewMode}
-            onShowProvincesChange={setShowProvinces}
-            onLocate={cityId => {
-              setHoveredCityId(cityId)
-              panToCityRef.current?.(cityId)
-            }}
+            onLocate={handlePlaceLocate}
           />
           <MapView
-            activeJourneys={activeJourneys}
-            selectedBookId={selectedBookId}
+            activePeriods={activePeriods}
+            selectedEventId={selectedEventId}
             timelineYear={timelineYear}
-            hoveredCityId={hoveredCityId}
-            onMapReady={panFn => { panToCityRef.current = panFn }}
-            onCityHover={setHoveredCityId}
-            onCityClick={setPlanCityId}
-            provincesGeo={provincesGeo}
-            showProvinces={showProvinces}
+            hoveredPlaceId={hoveredPlaceId}
+            onMapReady={panFn => { panToPlaceRef.current = panFn }}
+            onPlaceHover={setHoveredPlaceId}
+            onPlaceClick={handlePlaceLocate}
             isPlaying={isPlaying}
-            detailJourneyId={detailJourneyId}
+            detailPeriodId={detailPeriodId}
             theme={theme}
-            lens={lens}
             initialFocus={INITIAL_FOCUS}
           />
           <StoryLayer
             timelineYear={timelineYear}
             onStoryPlay={handleStoryPlay}
           />
-          <BookDetailPanel
-            book={selectedBook}
-            onClose={() => handleBookSelect(null)}
+          <EventPanel
+            event={selectedEvent}
+            onClose={() => handleEventSelect(null)}
           />
-          <SitePlan cityId={planCityId} onClose={() => setPlanCityId(null)} />
         </div>
       </div>
       <TimelineBar
-        activeJourneys={activeJourneys}
-        selectedBookId={selectedBookId}
-        lens={lens}
+        activePeriods={activePeriods}
+        selectedEventId={selectedEventId}
         timelineYear={timelineYear}
         onYearChange={handleYearChange}
-        onBookClick={handleBookSelect}
+        onEventClick={handleEventSelect}
         highlightRange={highlightRange}
         isPlaying={isPlaying}
-        detailJourneyId={detailJourneyId}
-        onDetailJourneyChange={setDetailJourneyId}
-        churchEvents={journeyData.churchEvents}
-        activeChurchTracks={activeChurchTracks}
-        onChurchTrackToggle={handleChurchTrackToggle}
-        onCityHover={setHoveredCityId}
-        hoveredCityId={hoveredCityId}
+        detailPeriodId={detailPeriodId}
+        onDetailPeriodChange={setDetailPeriodId}
+        placeEvents={data.placeEvents}
+        activePlaceTracks={activePlaceTracks}
+        onPlaceTrackToggle={handlePlaceTrackToggle}
+        onPlaceHover={setHoveredPlaceId}
+        hoveredPlaceId={hoveredPlaceId}
       />
       <PlayControls
         isPlaying={isPlaying}

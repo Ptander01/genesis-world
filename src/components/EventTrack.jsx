@@ -1,5 +1,5 @@
 import { useRef, useEffect, useState, useMemo } from 'react'
-import journeyData from '../data/gospels-data.json'
+import data from '../data/genesis-data.json'
 import { buildStopLayout } from '../utils/stopLayout'
 import TimelineDefs from './TimelineDefs'
 import { mat } from '../utils/timelineMaterial'
@@ -13,42 +13,48 @@ const ABOVE_Y  = 58   // label baseline for events above track
 const BELOW_Y  = 96   // label baseline for events below track
 const SUB_OFF  = 11   // sublabel offset from label
 
+// `major` = a flag event (data.events), `minor` = a period event. That is the
+// only distinction the data draws; nothing else may render.
 const TYPE_STYLE = {
-  major:  { fill: '#c9a84c', r: 9,  glow: true  },
-  minor:  { fill: '#7a6430', r: 5,  glow: false },
-  arrest: { fill: '#7a3030', r: 6,  glow: false, stroke: '#c97a7a' },
-  writes: { fill: '#c9a84c', r: 0,  glow: true,  diamond: true, size: 8 },
+  major:  { fill: 'var(--accent)', r: 9,  glow: true  },
+  minor:  { fill: 'var(--accent-dim)', r: 5,  glow: false },
 }
 
-function cityForYear(journey, year) {
-  const wps = journey.waypoints
+function placeForYear(period, year) {
+  const wps = period.waypoints
   for (const wp of wps) {
     const dep = wp.year + (wp.durationDays || 1) / 365
-    if (year >= wp.year && year <= dep) return wp.cityId
+    if (year >= wp.year && year <= dep) return wp.placeId
   }
   // fallback: nearest waypoint by arrival year
   return wps.reduce((best, wp) =>
     Math.abs(wp.year - year) < Math.abs(best.year - year) ? wp : best
-  , wps[0])?.cityId ?? null
+  , wps[0])?.placeId ?? null
 }
 
-export default function PaulEventTrack({ journey, timelineYear, onCityHover, hoveredCityId }) {
+export default function EventTrack({ period, timelineYear, onPlaceHover, hoveredPlaceId }) {
   const [pulsing,   setPulsing]   = useState(new Set())
   const [hoveredId, setHoveredId] = useState(null)
   const prevYearRef = useRef(null)
   const pulsedRef   = useRef(new Set())
 
   const { stops, totalWidth, xFromYear } = useMemo(
-    () => buildStopLayout(journey),
-    [journey]
+    () => buildStopLayout(period),
+    [period]
   )
 
+  // The period's flag events and its period events, merged into one dated row.
+  // An event is a flag iff it is in data.events — one definition, no `type`
+  // field to drift. Undated events (Genesis 1–11) have no x on this track.
   const events = useMemo(
-    () => journeyData.paulEvents.filter(e => e.journeyId === journey.id),
-    [journey]
+    () => [
+      ...data.events.filter(e => e.periodId === period.id).map(e => ({ id: e.id, year: e.year, label: e.name, sublabel: e.when, ref: e.ref, placeId: e.placeId, type: 'major' })),
+      ...data.periodEvents.filter(e => e.periodId === period.id).map(e => ({ ...e, type: 'minor' })),
+    ].filter(e => e.year != null).sort((a, b) => a.year - b.year),
+    [period]
   )
 
-  const eraLabels = journey.eraLabels ?? []
+  const eraLabels = period.eraLabels ?? []
 
   // Pulse animation when scrubber crosses an event year forward
   useEffect(() => {
@@ -72,7 +78,7 @@ export default function PaulEventTrack({ journey, timelineYear, onCityHover, hov
     prevYearRef.current = timelineYear
   }, [timelineYear, events])
 
-  if (!journey || stops.length === 0) return null
+  if (!period || stops.length === 0) return null
 
   return (
     <div className="pet-scroll">
@@ -88,7 +94,7 @@ export default function PaulEventTrack({ journey, timelineYear, onCityHover, hov
         {/* Track line */}
         <line
           x1={8} y1={TRACK_Y} x2={totalWidth - 8} y2={TRACK_Y}
-          stroke="#c9a84c" strokeWidth={1} strokeOpacity={0.2} strokeDasharray="4 4"
+          stroke="var(--accent)" strokeWidth={1} strokeOpacity={0.2} strokeDasharray="4 4"
         />
 
         {/* Era labels + dividers */}
@@ -117,12 +123,11 @@ export default function PaulEventTrack({ journey, timelineYear, onCityHover, hov
           const x    = xFromYear(evt.year)
           const s    = TYPE_STYLE[evt.type] ?? TYPE_STYLE.minor
           const above = i % 2 === 0
-          const evtCity    = cityForYear(journey, evt.year)
-          const cityMatch  = hoveredCityId && evtCity === hoveredCityId
+          const evtCity    = evt.placeId ?? placeForYear(period, evt.year)
+          const cityMatch  = hoveredPlaceId && evtCity === hoveredPlaceId
           const isHovered  = hoveredId === evt.id || cityMatch
           const isPulsing  = pulsing.has(evt.id)
           const labelY = above ? ABOVE_Y : BELOW_Y
-          const subY   = above ? ABOVE_Y + SUB_OFF : BELOW_Y + SUB_OFF
           const connY1 = above ? TRACK_Y - s.r - 2 : TRACK_Y + s.r + 2
           const connY2 = above ? labelY + 4        : labelY - 12
 
@@ -130,13 +135,13 @@ export default function PaulEventTrack({ journey, timelineYear, onCityHover, hov
             <g
               key={evt.id}
               style={{ cursor: 'default' }}
-              onMouseEnter={() => { setHoveredId(evt.id); onCityHover?.(evtCity) }}
-              onMouseLeave={() => { setHoveredId(null); onCityHover?.(null) }}
+              onMouseEnter={() => { setHoveredId(evt.id); onPlaceHover?.(evtCity) }}
+              onMouseLeave={() => { setHoveredId(null); onPlaceHover?.(null) }}
             >
               {/* Connector line */}
               <line
                 x1={x} y1={connY1} x2={x} y2={connY2}
-                stroke="#c9a84c" strokeWidth={0.8} strokeOpacity={isHovered ? 0.7 : 0.3}
+                stroke="var(--accent)" strokeWidth={0.8} strokeOpacity={isHovered ? 0.7 : 0.3}
               />
 
               {/* Marker */}
@@ -192,7 +197,7 @@ export default function PaulEventTrack({ journey, timelineYear, onCityHover, hov
                 x={x} y={above ? labelY - SUB_OFF : labelY}
                 textAnchor="middle"
                 fontFamily="Cinzel, serif" fontSize={8.5} letterSpacing={0.5}
-                fill={isHovered ? '#e9c86c' : 'var(--cream-dim)'}
+                fill={isHovered ? 'var(--accent-lt)' : 'var(--cream-dim)'}
                 fillOpacity={isHovered ? 1 : 0.75}
               >
                 {evt.label}
@@ -213,7 +218,7 @@ export default function PaulEventTrack({ journey, timelineYear, onCityHover, hov
                   x={x} y={above ? labelY + SUB_OFF : labelY + SUB_OFF * 2}
                   textAnchor="middle"
                   fontFamily="Cinzel, serif" fontSize={7.5} letterSpacing={0.5}
-                  fill="#c9a84c" fillOpacity={0.7}
+                  fill="var(--accent)" fillOpacity={0.7}
                 >
                   {evt.ref}
                 </text>

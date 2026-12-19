@@ -27,18 +27,17 @@ function Index() {
   return (
     <div className="ctx-col">
       <div className="ctx-hero">
-        <div className="ctx-eyebrow">Jesus's World · Context</div>
+        <div className="ctx-eyebrow">Genesis World · Context</div>
         <h1 className="ctx-hero-title">
-          Reading the Gospels <span>Well</span>
+          Reading Genesis <span>Well</span>
         </h1>
         <p className="ctx-hero-desc">
           Short studies on the world behind the text and the craft of reading it — so the
           map, the timeline and the plan land the way they were meant to.
         </p>
         <p className="ctx-hero-verse">
-          &ldquo;And beginning with Moses and all the Prophets, he interpreted to them in
-          all the Scriptures the things concerning himself.&rdquo;
-          <b>Luke 24:27</b>
+          &ldquo;In the beginning, God created the heavens and the earth.&rdquo;
+          <b>Genesis 1:1</b>
         </p>
       </div>
 
@@ -138,7 +137,7 @@ export default function ContextPane({ slug = null, theme = 'dark', onThemeChange
   return (
     <div className="ctx-page">
       <header className="app-header">
-        <h1>Jesus&rsquo;s World</h1>
+        <h1>Genesis World</h1>
         <NavTabs current="context" />
         <ThemeToggle
           theme={theme}

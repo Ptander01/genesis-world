@@ -1,16 +1,11 @@
-// The Gospels vocabulary for what happened at a place.
+// What kind of thing happened at a place — the vocabulary for `placeEvents`,
+// which PlaceTrack draws as one thread per place in the drill-down.
 //
-// churchEvents carry BOTH an inherited Paul's-World `type` (founding /
-// letter-received / support / leadership) and a purpose-built `category`
-// (miracle / teaching / encounter / event). The types are leftovers: the
-// crosswalk is near 1:1, but their names describe planting churches and
-// receiving epistles, which is not what any of these 55 events are. Marker
-// styling and legends key off `category` for that reason.
-//
-// `type` is kept in the data — it still drives nothing else, and re-deriving it
-// would be busywork — but nothing user-facing should read it.
+// Genesis's placeEvents are not compiled yet (January), so this keeps the
+// engine's four generic categories until that data decides its own. Marker
+// styling and legends key off `category`; nothing reads any other field.
 export const CATEGORY_CFG = {
-  miracle:   { shape: 'diamond', color: '#c9a84c', size: 7, label: 'Miracle or sign' },
+  miracle:   { shape: 'diamond', color: '#d4a85a', size: 7, label: 'Sign or wonder' },
   teaching:  { shape: 'circle',  color: '#4A7C6F', size: 5, label: 'Teaching' },
   encounter: { shape: 'circle',  color: '#7B6FA0', size: 5, label: 'Encounter or calling' },
   event:     { shape: 'diamond', color: '#B85042', size: 6, label: 'Turning point' },
@@ -18,7 +13,7 @@ export const CATEGORY_CFG = {
 
 const FALLBACK = CATEGORY_CFG.event
 
-/** Styling for a churchEvent. Falls back gracefully if `category` is missing. */
+/** Styling for a placeEvent. Falls back gracefully if `category` is missing. */
 export function categoryOf(event) {
   return CATEGORY_CFG[event?.category] ?? FALLBACK
 }

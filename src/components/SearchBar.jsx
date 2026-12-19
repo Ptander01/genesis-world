@@ -1,9 +1,11 @@
-import { useState, useRef, useEffect } from 'react'
-import journeyData from '../data/gospels-data.json'
+import { useState, useRef, useEffect, useMemo } from 'react'
+import data from '../data/genesis-data.json'
 
-const allCities = journeyData.cities
-const allBooks  = journeyData.books
-const jById     = Object.fromEntries(journeyData.journeys.map(j => [j.id, j]))
+// Only places with coordinates are searchable — a result for Eden would have
+// nowhere to pan to.
+const allPlaces = data.places.filter(p => p.coords)
+const allEvents = data.events
+const periodById = Object.fromEntries(data.periods.map(p => [p.id, p]))
 
 function scoreMatch(text, query) {
   const t = text.toLowerCase()
@@ -17,40 +19,37 @@ function search(query) {
   if (!query.trim()) return []
   const q = query.trim()
 
-  const cities = allCities
-    .map(c => ({ score: Math.max(scoreMatch(c.name, q), scoreMatch(c.modernName ?? '', q), scoreMatch(c.fullName ?? '', q)), item: c }))
+  const places = allPlaces
+    .map(c => ({ score: Math.max(scoreMatch(c.name, q), scoreMatch(c.modernName ?? '', q)), item: c }))
     .filter(x => x.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, 5)
-    .map(x => ({ type: 'city', id: x.item.id, label: x.item.name, sub: x.item.modernName, item: x.item }))
+    .map(x => ({ type: 'place', id: x.item.id, label: x.item.name, sub: x.item.modernName, item: x.item }))
 
-  const books = allBooks
-    .map(b => ({ score: Math.max(scoreMatch(b.abbrev, q), scoreMatch(b.name, q), scoreMatch(b.id.replace(/-/g, ' '), q)), item: b }))
+  const events = allEvents
+    .map(b => ({ score: Math.max(scoreMatch(b.abbrev, q), scoreMatch(b.name, q)), item: b }))
     .filter(x => x.score > 0)
     .sort((a, b) => b.score - a.score)
     .slice(0, 4)
-    .map(x => {
-      const j = jById[x.item.journeyId]
-      // `when` is the display date — dateRange is a fractional AD year now
-      // (33.256 = Friday of Passion Week) and printed raw as "AD 33.256–33.256".
-      return { type: 'book', id: x.item.id, label: x.item.abbrev, sub: x.item.when ?? `AD ${Math.round(x.item.dateRange[0])}`, color: j?.color, item: x.item }
-    })
+    .map(x => ({
+      type: 'event', id: x.item.id, label: x.item.name, sub: x.item.when,
+      color: periodById[x.item.periodId]?.color, item: x.item,
+    }))
 
-  return [...cities, ...books]
+  return [...places, ...events]
 }
 
-export default function SearchBar({ onCitySelect, onBookSelect }) {
+export default function SearchBar({ onPlaceSelect, onEventSelect }) {
   const [query,   setQuery]   = useState('')
-  const [results, setResults] = useState([])
   const [focused, setFocused] = useState(false)
   const [activeIdx, setActiveIdx] = useState(-1)
   const inputRef  = useRef(null)
   const wrapRef   = useRef(null)
 
-  useEffect(() => {
-    setResults(search(query))
-    setActiveIdx(-1)
-  }, [query])
+  // Derived, not stored: results are a pure function of the query. (Jesus's
+  // World copied them into state from an effect, which re-rendered twice per
+  // keystroke and tripped react-hooks/set-state-in-effect.)
+  const results = useMemo(() => search(query), [query])
 
   useEffect(() => {
     function onClickOutside(e) {
@@ -61,8 +60,8 @@ export default function SearchBar({ onCitySelect, onBookSelect }) {
   }, [])
 
   function select(result) {
-    if (result.type === 'city') onCitySelect(result.id)
-    else                        onBookSelect(result.id)
+    if (result.type === 'place') onPlaceSelect(result.id)
+    else                         onEventSelect(result.id)
     setQuery('')
     setFocused(false)
     inputRef.current?.blur()
@@ -91,7 +90,7 @@ export default function SearchBar({ onCitySelect, onBookSelect }) {
           type="text"
           placeholder="Search places or events…"
           value={query}
-          onChange={e => setQuery(e.target.value)}
+          onChange={e => { setQuery(e.target.value); setActiveIdx(-1) }}
           onFocus={() => setFocused(true)}
           onKeyDown={onKeyDown}
           autoComplete="off"
@@ -112,17 +111,14 @@ export default function SearchBar({ onCitySelect, onBookSelect }) {
               onMouseEnter={() => setActiveIdx(i)}
             >
               <span className="sb-result-icon">
-                {r.type === 'city'
+                {r.type === 'place'
                   ? <svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="3" fill="currentColor" fillOpacity="0.6"/></svg>
                   : <svg width="8" height="8" viewBox="0 0 8 8"><polygon points="4,0 8,4 4,8 0,4" fill={r.color ?? 'currentColor'} fillOpacity="0.7"/></svg>
                 }
               </span>
               <span className="sb-result-label">{r.label}</span>
               {r.sub && <span className="sb-result-sub">{r.sub}</span>}
-              {/* `type: 'book'` is Paul's-World vocabulary for what is an event
-                  here, and several of the 26 "cities" are a mountain, a garden or
-                  a stretch of wilderness. The badges say what the rows are. */}
-              <span className="sb-result-type">{r.type === 'city' ? 'PLACE' : 'EVENT'}</span>
+              <span className="sb-result-type">{r.type === 'place' ? 'PLACE' : 'EVENT'}</span>
             </button>
           ))}
         </div>

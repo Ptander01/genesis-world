@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 // A first-run walkthrough of the atlas. The app has a lot of surface — a layers
-// pane with three filter modes and the Gospel Lens, three top-level tabs, a
-// timeline with four disclosure states and a drill-down, and a play mode — and
-// none of it announces itself. This points at each in turn.
+// pane with three filter modes, two top-level tabs, a timeline with four
+// disclosure states and a drill-down, and a play mode — and none of it
+// announces itself. This points at each in turn.
 //
 // The tour is read-only: the veil swallows clicks rather than letting you drive
 // the app mid-step, so no step can leave the atlas in a state a later step
@@ -14,46 +14,40 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 const STEPS = [
   {
     spot: null,
-    title: 'Four years, three ways in',
-    body: 'Everything here is the four Gospels laid over the map, the calendar and the text — AD 29 to 33, 26 places, 34 miracles and 34 parables. Ninety seconds and you will know where all of it lives.',
+    title: 'From Ur to Egypt',
+    body: 'Genesis laid over the map, the calendar and the text: the primeval history, then Abraham, Isaac and Jacob, and Joseph — four periods and forty-one places, from the Persian Gulf to the Nile. Ninety seconds and you will know where all of it lives.',
   },
   {
     spot: '.nav-tabs',
-    title: 'Atlas, Charts, Reader',
-    body: 'Three views of one data set. The Atlas is the map and timeline in front of you. Charts show where the miracles and parables cluster, and which Gospels attest what. The Reader is all four Gospels as a 39-day chronological read-through, with this same map following along.',
-  },
-  {
-    spot: '.fp-lens',
-    spotMobile: '.fp-mobile-toggle',
-    title: 'The Gospel Lens',
-    body: 'Pick a Gospel and the whole app answers as that Gospel: places it never mentions go dark on the map, and events it does not tell fade on the timeline. Nothing moves or disappears — the gaps are the point. Try John, then Mark.',
+    title: 'Atlas and Reader',
+    body: 'The Atlas is the map and timeline in front of you. The Reader is Genesis a day at a time — sixteen days, with each day’s Psalm — and this same map follows the story as you scroll.',
   },
   {
     spot: '.fp-tabs',
     spotMobile: '.fp-mobile-toggle',
-    title: 'Journeys, Events, Parables',
-    body: 'Three ways to fill the map. Journeys draws the six periods of the ministry as routes. Events lists the sixteen marquee moments. Parables lists all 34, each with its topic and the place it was told.',
+    title: 'Periods, Events, Places',
+    body: 'Three ways into the data. Periods draws each patriarch’s itinerary as a route. Events lists the marquee moments and everything else that happens in each period. Places sorts every location by how well it is known.',
   },
   {
-    spot: '.fp-journey-list',
+    spot: '.fp-period-list',
     spotMobile: '.fp-mobile-toggle',
-    title: 'Layers, one at a time',
-    body: 'Tick a period to draw its route; tick several to compare them. Only places that period visits keep their labels — the rest fade to outlines, so the map never says more than the period does. Provincial Boundaries, at the foot of the panel, adds the seven Herodian regions.',
+    title: 'Honest places',
+    body: 'Tick a period to draw its route. A solid dot is a site identified with confidence; an open dashed ring means the area is known but not the spot; a contested site shows its rival too. Eden gets no pin at all — Genesis names it, but it cannot be located.',
   },
   {
     spot: '.tl-state-nav',
     title: 'Four levels of timeline',
-    body: 'The timeline discloses in stages: the six period bars, then the event flags, then their labels, then the events alone with their dates. Step through with Next — it is the same timeline each time, saying more.',
+    body: 'The timeline discloses in stages: the period bars, then the event flags, then their labels, then the events alone with their dates. The years are the early chronology (Abram born 2166 BC); Genesis 1–11 is left undated on purpose.',
   },
   {
     spot: '.timeline-bar',
     title: 'Drill into a period',
-    body: 'Click any period bar to open it: every stop at its true duration, the events of that period, and a thread for each place. Drag anywhere on the timeline to scrub the year, and the map draws the routes as you go.',
+    body: 'Click any period bar to open it: every stop at its length of stay and the events of that period. Drag anywhere on the timeline to scrub the year, and the map draws the routes as you go.',
   },
   {
     spot: '.story-btn',
     title: 'Or just watch it',
-    body: 'Jesus’s Story plays the whole arc end to end — the routes draw themselves, the map follows, and a caption names each place as it arrives. The PLAY tab under the timeline holds the transport controls and speed.',
+    body: 'The Patriarchs plays the whole dated span end to end — the routes draw themselves, the map follows, and a caption names each place as it arrives. The PLAY tab under the timeline holds the transport controls and speed.',
   },
   {
     spot: null,
@@ -76,7 +70,7 @@ export default function Tour({ onClose }) {
   const last = i === STEPS.length - 1
 
   const close = useCallback(() => {
-    localStorage.setItem('jw-tour-done', '1')
+    localStorage.setItem('gw-tour-done', '1')
     onClose?.()
   }, [onClose])
 

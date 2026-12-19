@@ -2,29 +2,24 @@ import { useRef, useEffect, useMemo, useState } from 'react'
 import * as d3 from 'd3'
 import * as topojson from 'topojson-client'
 import countries50m from 'world-atlas/countries-50m.json'
-import journeyData from '../data/gospels-data.json'
-import { inLens } from '../lib/attestation.js'
-import { hasSitePlan } from '../lib/sitePlans.js'
-import landmarkData from '../data/landmarks-levant.json'
+import data from '../data/genesis-data.json'
 
 const W = 1200
 const H = 680
 
-// Zoom limits. The ceiling used to be 8, which could not resolve Passion Week:
-// Mount of Olives and Gethsemane are 0.49km apart — 1.1 viewBox units — and five
-// pairs of the week's sites sat closer together than a single label. 32 gives
-// ~16km across the frame, enough to separate every pair in the data.
-const K_MIN = 0.5
-const K_MAX = 32
+// Zoom limits. The opening frame (k=1) holds the whole Fertile Crescent — Ur,
+// the Nile delta and Ararat all in view. The floor sits just below that so the
+// frame can breathe without running off the cropped basemap (lon 18–60). The
+// ceiling has to separate Canaan's pairs: Bethel and Ai are ~2 km apart, Mamre
+// and Hebron ~3.5 km — at scale 2700 that wants k in the twenties.
+const K_MIN = 0.85
+const K_MAX = 24
 // Above this, point marks stop growing. Lines keep thickening with zoom (that is
-// what makes room for their casing and highlight), but a city dot that kept
-// growing as k^0.4 would reach a 20px radius at the new ceiling.
-// The drill-down gets a lower ceiling than the user does. Fitting Passion Week's
-// own extent wants k=85 — three kilometres of Jerusalem filling the frame — and
-// at that range the atlas has nothing left to draw: no coastline, no borders,
-// just green with two dots on it. 16 keeps the week's sites separable while
-// leaving the city in context. Manual zoom can still go to K_MAX.
-const K_AUTO_MAX = 16
+// what makes room for their casing and highlight), but a place dot that kept
+// growing as k^0.4 would reach a 16px radius at the ceiling.
+// The drill-down gets a lower ceiling than the user does, so a period with a
+// small extent stays in context. Manual zoom can still go to K_MAX.
+const K_AUTO_MAX = 8
 const K_MARK_CAP = 8
 const MARK_CAP_S = Math.pow(K_MARK_CAP, 0.4)
 
@@ -37,17 +32,39 @@ function haversineKm([lon1, lat1], [lon2, lat2]) {
   return Math.round(R * 2 * Math.asin(Math.sqrt(a)))
 }
 
-const JOURNEY_MAP = {
-  'period-1': journeyData.colorSystem.period1,
-  'period-2': journeyData.colorSystem.period2,
-  'period-3': journeyData.colorSystem.period3,
-  'period-4': journeyData.colorSystem.period4,
-  'period-5': journeyData.colorSystem.period5,
-  'period-6': journeyData.colorSystem.period6,
+const PERIOD_COLORS = Object.fromEntries(data.periods.map(p => [p.id, {
+  primary: p.color, dim: p.colorDim, light: p.colorLight,
+}]))
+
+// The map's own palette. Hardcoded here rather than in tokens.css because d3
+// writes these as attributes, per theme. The ground is deliberately desaturated —
+// umber on dark, parchment on light — so the period routes and the place marks
+// carry the colour; the crimson belongs to the chrome, not the land.
+const MAP_INK = {
+  dark: {
+    sea: '#0c0b0d', land: '#2b241c', coast: '#5c4c3a', halo: '#110d0b',
+    border: '#3b3127', graticule: '#1b1613',
+    highland: '#e6cfa0', rift: '#050304',
+    // Place marks: gold for "on", as the chrome is; a desaturated stone for the
+    // rest. `dotRim` is the ground colour, so a dot reads as cut out of it.
+    mark: '#d4a85a', markDim: '#a89a88', dotRim: '#120d0b', label: '#d4a85a', labelDim: '#b6a690',
+    region: '#c7aaa3', glow: '#f0c878', caseToward: '#0f0b09', inkToward: '#f4ebe4',
+    scale: '#94706a', castFlood: '#000',
+  },
+  light: {
+    sea: '#c6cccb', land: '#dccfb3', coast: '#9b8c74', halo: '#ece3d0',
+    border: '#b6a78e', graticule: '#a9a698',
+    highland: '#fff7e4', rift: '#5d5a58',
+    // Gold reads olive on parchment, so the light theme's "on" is the crimson
+    // accent — the same switch tokens.css makes for the chrome.
+    mark: '#8e1f2b', markDim: '#7d6f62', dotRim: '#f3ecdf', label: '#7a1a25', labelDim: '#6a5d50',
+    region: '#5e4440', glow: '#b3313f', caseToward: '#f6efe9', inkToward: '#2b1a1a',
+    scale: '#8c726b', castFlood: '#6b5a3a',
+  },
 }
 
 
-// ── Journey segment helpers (sea/land split rendering + progressive reveal) ──
+// ── Route segment helpers (sea/land split rendering + progressive reveal) ──
 
 // Sample a sub-range of a path into a polyline that matches the curve shape
 function samplePath(node, l0, l1, step = 6) {
@@ -83,13 +100,14 @@ function dashedRevealArray(visible, segLen, dash, gap) {
   return parts.join(' ')
 }
 
-// Reveal state for a journey at a year (null year = no scrub → full route).
-// Returns { len, op }, or null when the journey should keep its current state.
-function revealStateFor(journey, jd, year, isActive) {
+// Reveal state for a period's route at a year (null year = no scrub → full
+// route). Returns { len, op }, or null when the route should keep its current
+// state. An undated period (Genesis 1–11) has no route and never gets here.
+function revealStateFor(period, jd, year, isActive) {
   if (year === null) return { len: jd.total, op: jd.baseOpacity }
-  if (!isActive) return null
-  if (year < journey.dateRange[0]) return { len: 0, op: jd.baseOpacity }
-  if (journey.dateRange[1] <= year) return { len: jd.total, op: 0.18 }
+  if (!isActive || !period.dateRange) return null
+  if (year < period.dateRange[0]) return { len: 0, op: jd.baseOpacity }
+  if (period.dateRange[1] <= year) return { len: jd.total, op: 0.18 }
   const wps = jd.wps
   const nextIdx = wps.findIndex(wp => wp.year > year)
   let len
@@ -110,7 +128,7 @@ function revealStateFor(journey, jd, year, isActive) {
 // a neon #ffff86 and its chevrons into #fffd73.
 const tint = (c, toward, t) => d3.interpolateRgb(c, toward)(t)
 
-// Apply a reveal state to every segment, casing, and chevron of a journey
+// Apply a reveal state to every segment, casing, and chevron of a route
 function applyRevealState(jd, revealLen, opacity) {
   // Opacity rides the two groups rather than the individual paths. A route is
   // drawn one path per waypoint pair, so at any opacity below 1 the round caps
@@ -137,40 +155,20 @@ function applyRevealState(jd, revealLen, opacity) {
   })
 }
 
-// Maps the Herodian-era region dataset's feature names to the region ids used
-// in gospels-data.json. Extend as the chosen provinces.geojson dictates.
-function normalizeProvinceName(rawName) {
-  const map = {
-    'Galilee':                'galilee',
-    'Judaea':                 'judea',
-    'Judea':                  'judea',
-    'Iudaea':                 'judea',
-    'Samaria':                'samaria',
-    'Peraea':                 'perea',
-    'Perea':                  'perea',
-    'Ituraea':                'iturea',
-    'Iturea et Trachonitis':  'iturea',
-    'Gaulanitis':             'iturea',
-    'Trachonitis':            'iturea',
-    'Decapolis':              'decapolis',
-    'Phoenice':               'phoenicia',
-    'Phoenicia':              'phoenicia',
-    'Syria':                  'phoenicia',
-  }
-  return map[rawName] ?? rawName.toLowerCase().replace(/\s+/g, '-')
-}
-
 function applyZoomStyling(mapGEl, k) {
   const g = d3.select(mapGEl)
   // Labels hold constant screen size (1/k); halo width tracks the font
-  g.selectAll('.province-label').attr('font-size', 15 / k).attr('stroke-width', 3.4 / k)
-    .attr('letter-spacing', 1.6 / k)
-  g.selectAll('.province-sub').attr('font-size', 11 / k).attr('stroke-width', 2.8 / k)
-    .attr('y', function () { return +this.dataset.y0 + 16 / k })
+  // Regions (Egypt, Shinar, the Negev…) are area labels: letterspaced italic,
+  // never a dot, so they never claim a point the text does not give.
+  g.selectAll('.region-label').attr('font-size', 13 / k).attr('stroke-width', 3 / k)
+    .attr('letter-spacing', 1.8 / k)
+    .attr('opacity', function () { return k >= +(this.dataset.kmin ?? 0) ? 0.9 : 0 })
+  // Certainty sublabels ("traditional", "contested") ride under their place name.
+  g.selectAll('.label-sub').attr('font-size', 8.5 / k).attr('stroke-width', 2 / k)
+    .attr('dy', 10 / k)
   g.selectAll('.label-t1').attr('font-size', 13 / k).attr('stroke-width', 3 / k)
   g.selectAll('.label-t2').attr('font-size', 11 / k).attr('stroke-width', 2.6 / k).attr('opacity', k >= 2   ? 0.85 : 0)
   g.selectAll('.label-t3').attr('font-size',  9 / k).attr('stroke-width', 2.2 / k).attr('opacity', k >= 3.5 ? 0.75 : 0)
-  g.selectAll('.road-label').attr('font-size', 9 / k).attr('stroke-width', 2.4 / k).attr('letter-spacing', 3 / k)
 
   // Strokes and dots thin gently under zoom: rendered size grows as k^0.4
   // instead of k, so zoomed-in lines stay lines rather than ribbons.
@@ -178,33 +176,24 @@ function applyZoomStyling(mapGEl, k) {
   // Point marks follow that only to K_MARK_CAP, then hold the rendered size they
   // had there. Continuous at the cap, since K_MARK_CAP / MARK_CAP_S === k^0.6.
   const sp = k <= K_MARK_CAP ? s : k / MARK_CAP_S
-  g.selectAll('.journey-line').attr('stroke-width', 2 / s)
-  g.selectAll('.journey-case').attr('stroke-width', 3.4 / s)
+  g.selectAll('.route-line').attr('stroke-width', 2 / s)
+  g.selectAll('.route-case').attr('stroke-width', 3.4 / s)
   // Both the highlight's width and its offset track the body, so the lit edge
   // stays a fixed fraction of the stroke at every zoom instead of sliding off it.
-  g.selectAll('.journey-hi')
+  g.selectAll('.route-hi')
     .attr('stroke-width', 0.85 / s)
     .attr('transform', `translate(0,${-0.45 / s})`)
-  g.selectAll('.paul-marker-halo').attr('r', 7 / sp)
-  g.selectAll('.paul-marker-core').attr('r', 2.8 / sp).attr('stroke-width', 0.9 / sp)
+  g.selectAll('.traveller-marker-halo').attr('r', 7 / sp)
+  g.selectAll('.traveller-marker-core').attr('r', 2.8 / sp).attr('stroke-width', 0.9 / sp)
   g.selectAll('.route-chevron').each(function () {
     const d = this.dataset
     d3.select(this).attr('transform', `translate(${d.x},${d.y}) rotate(${d.a}) scale(${1 / sp})`)
   })
-  // Natural-feature hierarchy, strongest to faintest: coastline, era roads,
-  // region borders, modern country borders, graticule. These used to sit within
-  // 0.3px of each other (0.5–0.8), which left the coastline — the strongest line
-  // on any map — thinner than the road layer, so the base read as flat wash with
-  // the routes floating over nothing.
+  // Natural-feature hierarchy, strongest to faintest: coastline, modern
+  // country borders, graticule. Modern borders sit near the bottom: they are
+  // anachronistic on a map of the patriarchs.
   // Contours fade in with zoom. At the opening view they would read as hatching
   // over the whole land mass; by k=3 there is room for them to be terrain.
-  // Nothing this small says anything until you are well in, so it arrives late
-  // and then holds.
-  const landmarkOp = Math.max(0, Math.min(0.85, (k - 6) * 0.12))
-  g.selectAll('.map-landmark')
-    .attr('stroke-opacity', landmarkOp)
-    .attr('fill-opacity', landmarkOp * 0.2)
-    .attr('stroke-width', 0.9 / s)
   const contourOp = Math.max(0, Math.min(0.5, (k - 1.4) * 0.34))
   g.selectAll('.map-contour')
     .attr('stroke-opacity', contourOp)
@@ -214,13 +203,12 @@ function applyZoomStyling(mapGEl, k) {
   g.selectAll('.map-coast').attr('stroke-width', 1.1 / s)
   g.selectAll('.map-lake').attr('stroke-width', 1.1 / s)
   g.selectAll('.map-river').attr('stroke-width', 0.8 / s)
-  g.selectAll('.era-road').attr('stroke-width', 0.9 / s)
-  g.selectAll('.province-border').attr('stroke-width', 0.9 / s)
+  g.selectAll('.alt-link').attr('stroke-width', 0.8 / s)
   g.selectAll('.map-borders').attr('stroke-width', 0.5 / s)
   g.selectAll('.map-graticule').attr('stroke-width', 0.4 / s)
   g.selectAll('.seg-hit').attr('stroke-width', 12 / k) // hit zone stays screen-constant
 
-  g.selectAll('.city-dot').each(function () {
+  g.selectAll('.place-dot, .place-alt').each(function () {
     const el  = d3.select(this)
     const r0  = parseFloat(this.dataset.r0 ?? this.getAttribute('r'))
     const sw0 = parseFloat(this.dataset.sw0 ?? this.getAttribute('stroke-width'))
@@ -261,17 +249,6 @@ function greedyLabelPos(cx, cy, text, fontSize, placed) {
     }
   }
   return { lx: cx + LABEL_TRIES[0].dx, ly: cy + LABEL_TRIES[0].dy, ta: LABEL_TRIES[0].ta }
-}
-
-const ANCHOR_OFFSETS = {
-  'right':        { dx:  7, dy:  4, ta: 'start'  },
-  'left':         { dx: -7, dy:  4, ta: 'end'    },
-  'top':          { dx:  0, dy: -9, ta: 'middle' },
-  'bottom':       { dx:  0, dy: 16, ta: 'middle' },
-  'top-right':    { dx:  6, dy: -6, ta: 'start'  },
-  'top-left':     { dx: -6, dy: -6, ta: 'end'    },
-  'bottom-right': { dx:  6, dy: 16, ta: 'start'  },
-  'bottom-left':  { dx: -6, dy: 16, ta: 'end'    },
 }
 
 // ── Ternary search: arc length at closest point to (tx, ty) on pathNode
@@ -324,45 +301,53 @@ function waypointArcLengths(pathNode, pts, total) {
   return out
 }
 
-function getPaulLocationAtYear(year, cityById) {
-  if (year < 29) return cityById['nazareth']?.coords ?? null
-  const candidates = [...journeyData.journeys].reverse()
-  for (const journey of candidates) {
-    if (year < journey.dateRange[0] || year > journey.dateRange[1]) continue
-    const wps = journey.waypoints.filter(wp => cityById[wp.cityId])
+function getLocationAtYear(year, placeById) {
+  // Periods overlap in time (Abraham dies when the twins are fifteen), so the
+  // traveller follows the latest-starting period that contains the year.
+  const candidates = data.periods.filter(p => p.dateRange).reverse()
+  for (const period of candidates) {
+    if (year < period.dateRange[0] || year > period.dateRange[1]) continue
+    const wps = period.waypoints.filter(wp => placeById[wp.placeId]?.coords)
     if (!wps.length) continue
     const before = [...wps].reverse().find(wp => wp.year <= year)
     const after   = wps.find(wp => wp.year > year)
     if (!before && !after) continue
-    if (!before) return cityById[after.cityId].coords
-    if (!after)  return cityById[before.cityId].coords
+    if (!before) return placeById[after.placeId].coords
+    if (!after)  return placeById[before.placeId].coords
     const t = (year - before.year) / (after.year - before.year)
-    const [blon, blat] = cityById[before.cityId].coords
-    const [alon, alat] = cityById[after.cityId].coords
+    const [blon, blat] = placeById[before.placeId].coords
+    const [alon, alat] = placeById[after.placeId].coords
     return [blon + (alon - blon) * t, blat + (alat - blat) * t]
   }
   return null
 }
 
+// Canaan, roughly Dan to Beersheba and the Jordan: the patriarchs' home ground,
+// where stops sit a few kilometres apart and the camera has to come in close.
+const inCanaan = ([lon, lat]) => lon >= 34.2 && lon <= 36.4 && lat >= 30.6 && lat <= 33.4
+
 function getPlayZoom(location) {
-  if (!location) return 1.4
-  const [lon, lat] = location
-  // The whole ministry fits in ~200 km, so zoom stays gentle. Tighten a little
-  // around Jerusalem/Judea for the Passion Week beats.
-  if (lat < 32.2 && lon >= 34.9 && lon <= 35.6) return 2.2
-  return 1.5
+  if (!location) return 1.2
+  return inCanaan(location) ? 3.2 : 1.6
 }
 
-// Scale bar showing a fixed 50 km reference in the bottom-right corner
+// How close to come in when the reader or search pans to a place. Regions are
+// lands, not points, so they get a wider frame.
+function panScaleFor(place) {
+  if (place.kind === 'region') return 2.4
+  return inCanaan(place.coords) ? 5 : 3.2
+}
+
+// Scale bar showing a fixed reference in the bottom-right corner
 function ScaleBar({ projection, theme, fitMode }) {
-  const barColor = theme === 'light' ? '#4a5a6a' : '#7a8ab0'
-  const TARGET_KM = 50
+  const barColor = MAP_INK[theme === 'light' ? 'light' : 'dark'].scale
+  const TARGET_KM = 200
   const R = 6371
-  // Compute pixel width for TARGET_KM at the map's center latitude (~32°N)
-  const centerLat = 32 * Math.PI / 180
+  // Pixel width for TARGET_KM at the map's centre latitude (~33°N)
+  const centerLat = 33 * Math.PI / 180
   const dLon = (TARGET_KM / R) / Math.cos(centerLat) * (180 / Math.PI)
-  const [x0] = projection([35.3, 32])
-  const [x1] = projection([35.3 + dLon, 32])
+  const [x0] = projection([38, 33])
+  const [x1] = projection([38 + dLon, 33])
   const barW = Math.round(x1 - x0)
 
   // Position in SVG units, bottom-right
@@ -386,20 +371,23 @@ function ScaleBar({ projection, theme, fitMode }) {
   )
 }
 
+const CERTAINTY_SUB = {
+  traditional: 'traditional site',
+  contested: 'location contested',
+  approximate: 'approximate',
+}
+
 export default function MapView({
-  activeJourneys,
-  selectedBookId,
+  activePeriods,
+  selectedEventId,
   timelineYear,
-  hoveredCityId,
-  onCityHover,
-  onCityClick,
-  provincesGeo,
-  showProvinces,
+  hoveredPlaceId,
+  onPlaceHover,
+  onPlaceClick,
   isPlaying,
-  detailJourneyId,
+  detailPeriodId,
   onMapReady,
   theme,
-  lens = 'All',
   initialFocus,
   // How the 1200×680 viewBox fits its container. 'meet' letterboxes so the whole
   // frame shows — right for the Atlas, whose container is landscape. The reader
@@ -409,48 +397,43 @@ export default function MapView({
   fitMode = 'meet',
 }) {
   const isLight = theme === 'light'
+  const ink = MAP_INK[isLight ? 'light' : 'dark']
   const svgRef      = useRef(null)
   const mapGRef     = useRef(null)
   const containerRef = useRef(null)
   const kRef        = useRef(1)
   const zoomRef     = useRef(null)
-  const lineDataRef = useRef({})   // journey.id → { node, total, wps, wpLengths }
+  const lineDataRef = useRef({})   // period.id → { node, total, wps, wpLengths }
   const lastPanRef  = useRef(0)
 
-  const [tooltipCity,   setTooltipCity]   = useState(null)
+  const [tooltipPlace,   setTooltipPlace]   = useState(null)
   const [tooltipPos,    setTooltipPos]    = useState({ x: 0, y: 0 })
   const [segmentTip,    setSegmentTip]    = useState(null)  // { from, to, km, x, y }
 
 
-  // 50m atlas ships in the bundle for first paint; a Levant-cropped 10m basemap
-  // lazy-loads during idle and swaps in for crisper coastlines.
+  // 50m atlas ships in the bundle for first paint; a Fertile-Crescent-cropped
+  // 10m basemap lazy-loads during idle and swaps in for crisper coastlines.
   //
   // The crop matters for more than filesize. The full 10m land set draws as a
-  // path of ~8.1 million characters whose bbox is 78540 × 75387 against a
-  // 1200 × 680 viewBox — ~99.99% of it off-frame. Because `land`/`borders` are
-  // in the render effect's deps and that effect opens with selectAll('*').remove(),
-  // the swap tore down and rebuilt the entire map, and rasterising that path made
-  // the rebuild visible for seconds: bare sea colour where the land should be,
-  // which read as land and sea inverted. Cropped, the swap is imperceptible.
-  // See scripts/crop-basemap.mjs; regenerate with `node scripts/crop-basemap.mjs`.
+  // path of millions of characters, almost all of it off-frame. Because
+  // `land`/`borders` are in the render effect's deps and that effect opens with
+  // selectAll('*').remove(), the swap tears down and rebuilds the entire map, and
+  // rasterising the uncropped path made the rebuild visible for seconds. Cropped,
+  // the swap is imperceptible. See scripts/crop-basemap.mjs.
+  //
+  // `water` and `terrain` are the slots for the Fertile Crescent rivers and
+  // relief (January). Jesus's World's Levant-only layers were dropped rather than
+  // shown patchily at this scale; until the new generators land both stay null
+  // and the map draws without them.
   const [hiBasemap, setHiBasemap] = useState(null)
-  const [water, setWater] = useState(null)
-  const [terrain, setTerrain] = useState(null)
+  const water = null
+  const terrain = null
   useEffect(() => {
     let cancelled = false
     const load = () => {
-      import('../data/basemap-levant.json')
+      import('../data/basemap-crescent.json')
         .then(m => { if (!cancelled) setHiBasemap(m.default ?? m) })
         .catch(() => {}) // 50m stays if the fetch fails
-      // Inland water — see scripts/build-water.mjs. Also code-split: nothing
-      // about the land map depends on it, and it is the larger of the two.
-      import('../data/water-levant.json')
-        .then(m => { if (!cancelled) setWater(m.default ?? m) })
-        .catch(() => {})
-      // Contours — see scripts/build-terrain.mjs.
-      import('../data/terrain-levant.json')
-        .then(m => { if (!cancelled) setTerrain(m.default ?? m) })
-        .catch(() => {})
     }
     const ric = window.requestIdleCallback
     const id = ric ? ric(load, { timeout: 8000 }) : setTimeout(load, 3000)
@@ -472,32 +455,44 @@ export default function MapView({
       ?? topojson.mesh(countries50m, countries50m.objects.countries, (a, b) => a !== b),
     [hiBasemap]
   )
-  // Gospels theatre: from Sidon down to Bethlehem, Emmaus across to Mt Hermon —
-  // a tall, narrow ~200 km strip, so the scale is far higher than Paul's basin.
+  // Genesis's theatre is the Fertile Crescent: Ur (46.1E 31.0N) to the Nile
+  // delta (31E), Haran (36.9N) and the mountains of Ararat (39.7N) at the top.
+  // At k=1 this frames roughly lon 25.7–51.3, lat 27.8–39.8, so all four ends
+  // of the story are on screen at once.
   const projection = useMemo(
-    () => d3.geoMercator().center([35.4, 32.4]).scale(12500).translate([W / 2, H / 2]),
+    () => d3.geoMercator().center([38.5, 33.8]).scale(2700).translate([W / 2, H / 2]),
     []
   )
   const pathGen = useMemo(() => d3.geoPath(projection), [projection])
 
-  const cityById = useMemo(() => {
+  const placeById = useMemo(() => {
     const map = {}
-    journeyData.cities.forEach(c => { map[c.id] = c })
+    data.places.forEach(c => { map[c.id] = c })
     return map
   }, [])
+
 
   // Mirror of timelineYear for the render effect (which must not re-run per frame)
   const timelineYearRef = useRef(timelineYear)
   useEffect(() => { timelineYearRef.current = timelineYear }, [timelineYear])
-  const paulMarkerRef = useRef(null)
+  const markerRef = useRef(null)
+  // Handlers ride refs: the reader passes inline no-ops, and putting them in the
+  // render effect's deps would tear down and rebuild the whole map every render.
+  const onPlaceClickRef = useRef(onPlaceClick)
+  const onPlaceHoverRef = useRef(onPlaceHover)
+  useEffect(() => {
+    onPlaceClickRef.current = onPlaceClick
+    onPlaceHoverRef.current = onPlaceHover
+  })
 
-  // Sea vs land per journey segment — sampled with spherical point-in-polygon
+  // Sea vs land per route segment — sampled with spherical point-in-polygon
   // against the 50m land (always bundled; independent of the lazy basemap swap),
   // so the classification never shifts when the crisper basemap arrives.
   // A leg is a sea crossing if it leaves the land mass *or* crosses inland
-  // water. Only the first half of that existed before, and the Levant's coast
-  // never falls between two waypoints — so 0 of 42 legs classified as sea, and
-  // Capernaum→Gergesa, the Calming of the Storm, drew as a road.
+  // water. In Jesus's World the second half was missing until the water layer
+  // existed, and 0 of 42 legs classified as sea. No Genesis itinerary crosses
+  // open water, so every leg should come back 'land' — worth re-checking once
+  // the Fertile Crescent water layer lands.
   const segModes = useMemo(() => {
     const landTest = topojson.feature(countries50m, countries50m.objects.land)
     const lakePolys = (water?.lakes ?? []).map(l => ({
@@ -507,13 +502,13 @@ export default function MapView({
     const inLake = pt => lakePolys.some(f => d3.geoContains(f, pt))
     const onLand = pt => landTest.features.some(f => d3.geoContains(f, pt)) && !inLake(pt)
     const modes = {}
-    journeyData.journeys.forEach(j => {
+    data.periods.forEach(j => {
       const wps = j.waypoints
-        .filter((wp, i) => i === 0 || wp.cityId !== j.waypoints[i - 1].cityId)
-        .filter(wp => cityById[wp.cityId])
+        .filter((wp, i) => i === 0 || wp.placeId !== j.waypoints[i - 1].placeId)
+        .filter(wp => placeById[wp.placeId]?.coords) // Eden and Nod have none
       for (let i = 0; i < wps.length - 1; i++) {
-        const a = cityById[wps[i].cityId].coords
-        const b = cityById[wps[i + 1].cityId].coords
+        const a = placeById[wps[i].placeId].coords
+        const b = placeById[wps[i + 1].placeId].coords
         let sea = 0
         ;[0.25, 0.5, 0.75].forEach(t => {
           if (!onLand([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])) sea++
@@ -522,52 +517,14 @@ export default function MapView({
       }
     })
     return modes
-  }, [cityById, water])
-
-  // Regions the ministry actually reaches — derived from the provinces of every
-  // city visited by any period, used to gold-tint those tetrarchies.
-  const visitedIds = useMemo(() => {
-    const visited = new Set()
-    journeyData.journeys.forEach(j => j.waypoints.forEach(wp => {
-      const city = cityById[wp.cityId]
-      if (city?.province) visited.add(city.province)
-    }))
-    return visited
-  }, [cityById])
-
-  // Cities the Gospel Lens keeps lit: those with at least one event the chosen
-  // Gospel(s) actually record. `null` under "All" means "no lens constraint" —
-  // distinct from an empty set, which would mean "nothing survives".
-  //
-  // The Lens deliberately does NOT touch the journey lines. Attestation is a property
-  // of the events we hold `gospels[]` for; the itinerary between them isn't attested
-  // per-Gospel in this data, so dimming the route would assert more than we know.
-  const lensCityIds = useMemo(() => {
-    if (lens === 'All') return null
-    const lit = new Set()
-    for (const e of journeyData.churchEvents) {
-      if (inLens(e.gospels, lens)) lit.add(e.cityId)
-    }
-    // Route cities we hold no event for (Nazareth, Emmaus, Mount of Olives, ...) are
-    // exempt: a dark dot claims "this Gospel records nothing here", and for these the
-    // silence is our corpus's, not the Gospel's — Nazareth would otherwise go dark
-    // under Matthew, who names it repeatedly. The Lens only speaks where we have
-    // evidence to speak with.
-    const withEvents = new Set(journeyData.churchEvents.map(e => e.cityId))
-    for (const j of journeyData.journeys) {
-      for (const w of j.waypoints) {
-        if (!withEvents.has(w.cityId)) lit.add(w.cityId)
-      }
-    }
-    return lit
-  }, [lens])
+  }, [placeById, water])
 
   const lineGen = useMemo(() =>
     d3.line()
-      .x(d => projection(cityById[d.cityId].coords)[0])
-      .y(d => projection(cityById[d.cityId].coords)[1])
+      .x(d => projection(placeById[d.placeId].coords)[0])
+      .y(d => projection(placeById[d.placeId].coords)[1])
       .curve(d3.curveCatmullRom.alpha(1)), // chordal — less overshoot at sharp turns than 0.5
-  [projection, cityById])
+  [projection, placeById])
 
   // ── Zoom — runs once on mount ──────────────────────────────────────────
   useEffect(() => {
@@ -604,11 +561,11 @@ export default function MapView({
       svg.call(zoom.transform, it)
     }
 
-    // Expose panToCity so App can call it from search
-    onMapReady?.((cityId) => {
-      const city = cityById[cityId]
-      if (!city || !zoomRef.current || !svgRef.current) return
-      const [px, py] = projection(city.coords)
+    // Expose panToPlace so App (search) and the Reader (scroll) can call it
+    onMapReady?.((placeId) => {
+      const place = placeById[placeId]
+      if (!place?.coords || !zoomRef.current || !svgRef.current) return
+      const [px, py] = projection(place.coords)
       const svgEl = svgRef.current
       // Centre in viewBox units, not screen pixels. The transform is applied to a
       // <g> inside the SVG, so it lives in the viewBox's coordinate space, while
@@ -616,12 +573,16 @@ export default function MapView({
       // 80 units right of centre on a 1360px-wide atlas, and a quarter of the
       // frame off once the reader narrowed the map to half width. `initialFocus`
       // above already anchors against W, which is the correct space.
-      const scale = Math.max(kRef.current, 3)
+      const scale = panScaleFor(place)
       const t = d3.zoomIdentity.translate(W / 2 - scale * px, H / 2 - scale * py).scale(scale)
       d3.select(svgEl).transition('search-pan').duration(700).call(zoomRef.current.transform, t)
     })
 
     return () => svg.on('.zoom', null)
+    // Mount-only by design: re-running would rebuild the zoom behaviour and
+    // reset the user's pan. projection/placeById are memoised with no deps, and
+    // initialFocus/onMapReady are read once, at mount, on purpose.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // ── Map render — re-runs when data or props change ─────────────────────
@@ -631,7 +592,7 @@ export default function MapView({
     lineDataRef.current = {}
 
     // Halo behind labels — sits between the theme's land and sea tones
-    const haloColor = isLight ? '#d3c9ae' : '#0a1710'
+    const haloColor = ink.halo
 
     // ── Graticule
     mapG.append('path')
@@ -639,7 +600,7 @@ export default function MapView({
       .attr('d', pathGen)
       .attr('class', 'map-graticule')
       .attr('fill', 'none')
-      .attr('stroke', isLight ? '#8a9eb0' : '#0d2016')
+      .attr('stroke', ink.graticule)
       .attr('stroke-width', 0.5)
       .attr('opacity', 0.4)
 
@@ -647,66 +608,58 @@ export default function MapView({
     const landPathD = pathGen(land)
     mapG.append('path')
       .attr('d', landPathD)
-      .attr('fill', isLight ? '#cbbfa0' : '#21402b')
+      .attr('fill', ink.land)
       .attr('stroke', 'none')
 
     // ── Terrain relief — impressionistic elevation shading, clipped to the land
-    // silhouette. The Jordan Rift is a real, dramatic feature (the Sea of Galilee
-    // sits ~210m below sea level, the Dead Sea ~430m — the lowest point on Earth)
-    // with Judea's hill country and the Golan/Transjordan plateaus rising around
-    // it; "going up to Jerusalem" is literal. Soft radial gradients stand in for a
-    // proper hillshade — no elevation dataset is bundled — so this is deliberately
-    // impressionistic (a few named highlands + the rift corridor), not a claim of
-    // surveyed contours.
+    // silhouette, standing in until the Fertile Crescent hillshade is built. The
+    // story's geography is a ring of highlands around a lowland arc: the Taurus
+    // and the Armenian highlands to the north, the Zagros to the east, the
+    // Lebanon and the Judean hills along the west, Sinai's granite to the south —
+    // with the Tigris–Euphrates plain and the Jordan rift low between them. Soft
+    // radial gradients only: this is a sketch of where the high ground is, not a
+    // claim of surveyed contours.
     mapG.append('clipPath').attr('id', 'map-relief-clip')
       .append('path').attr('d', landPathD)
     const reliefG = mapG.append('g')
       .attr('clip-path', 'url(#map-relief-clip)')
       .style('pointer-events', 'none')
 
-    const HIGHLAND_COLOR = isLight ? '#fff6df' : '#e9d9a0'
-    // A near-black rift shadow reads as depth on the dark theme's already-dark land,
-    // but the same treatment on parchment reads as a dirty stain — light mode gets a
-    // cooler, lighter slate instead, at a fraction of the dark theme's weight.
-    const RIFT_COLOR = isLight ? '#5b6b74' : '#020608'
+    // A near-black hollow reads as depth on the dark theme's already-dark land,
+    // but the same treatment on parchment reads as a dirty stain — light mode gets
+    // a lighter slate at a fraction of the weight.
     const RIFT_MULT = isLight ? 0.45 : 1
     const RELIEF_HIGHLANDS = [
-      // [lon, lat, radiusPx, weight] — named highland masses ringing the rift
-      [35.22, 31.78, 95, 0.16],  // Judean hill country (Jerusalem/Bethlehem ridge)
-      [35.27, 32.75, 68, 0.13],  // Galilee uplands
-      [35.85, 33.15, 100, 0.15], // Golan / Ituraea plateau
-      [35.95, 32.05, 90, 0.12],  // Transjordan plateau (Decapolis / Peraea)
+      // [lon, lat, radiusPx at k=1, weight]
+      [37.6, 37.9, 120, 0.15],  // Taurus
+      [43.2, 39.0, 140, 0.17],  // Armenian highlands (Urartu)
+      [46.8, 34.6, 150, 0.15],  // Zagros
+      [35.9, 34.0, 45, 0.13],   // Lebanon and Anti-Lebanon
+      [35.15, 31.7, 26, 0.12],  // Judean and Samarian hills
+      [35.85, 31.0, 40, 0.11],  // Transjordan plateau (Moab, Edom)
+      [33.9, 28.7, 60, 0.13],   // Sinai massif
     ]
     const RELIEF_RIFT = [
-      // Jordan rift corridor, north to south, deepening toward the Dead Sea
-      [35.60, 33.07, 38, 0.12 * RIFT_MULT],  // Hula basin
-      [35.58, 32.83, 58, 0.20 * RIFT_MULT],  // Sea of Galilee
-      [35.55, 32.20, 42, 0.14 * RIFT_MULT],  // mid Jordan valley
-      [35.49, 31.55, 68, 0.30 * RIFT_MULT],  // Dead Sea — lowest point on Earth
+      [35.48, 31.5, 14, 0.30 * RIFT_MULT],  // Dead Sea — the lowest land on earth
+      [35.56, 32.2, 10, 0.16 * RIFT_MULT],  // Jordan valley
     ]
-    RELIEF_HIGHLANDS.forEach(([lon, lat, r, op], i) => {
+    const relief = (list, color, prefix) => list.forEach(([lon, lat, r, op], i) => {
       const [x, y] = projection([lon, lat])
-      const gid = `relief-hi-${i}`
+      const gid = `${prefix}-${i}`
       const grad = reliefG.append('radialGradient').attr('id', gid)
-      grad.append('stop').attr('offset', '0%').attr('stop-color', HIGHLAND_COLOR).attr('stop-opacity', op)
-      grad.append('stop').attr('offset', '100%').attr('stop-color', HIGHLAND_COLOR).attr('stop-opacity', 0)
+      grad.append('stop').attr('offset', '0%').attr('stop-color', color).attr('stop-opacity', op)
+      grad.append('stop').attr('offset', '100%').attr('stop-color', color).attr('stop-opacity', 0)
       reliefG.append('circle').attr('cx', x).attr('cy', y).attr('r', r).attr('fill', `url(#${gid})`)
     })
-    RELIEF_RIFT.forEach(([lon, lat, r, op], i) => {
-      const [x, y] = projection([lon, lat])
-      const gid = `relief-rift-${i}`
-      const grad = reliefG.append('radialGradient').attr('id', gid)
-      grad.append('stop').attr('offset', '0%').attr('stop-color', RIFT_COLOR).attr('stop-opacity', op)
-      grad.append('stop').attr('offset', '100%').attr('stop-color', RIFT_COLOR).attr('stop-opacity', 0)
-      reliefG.append('circle').attr('cx', x).attr('cy', y).attr('r', r).attr('fill', `url(#${gid})`)
-    })
+    relief(RELIEF_HIGHLANDS, ink.highland, 'relief-hi')
+    relief(RELIEF_RIFT, ink.rift, 'relief-rift')
 
     // ── Coastline stroke — sharpens the sea/land edge
     mapG.append('path')
       .attr('d', landPathD)
       .attr('class', 'map-coast')
       .attr('fill', 'none')
-      .attr('stroke', isLight ? '#8fa4b4' : '#4a7159')
+      .attr('stroke', ink.coast)
       .attr('stroke-width', 1.1)
       .attr('stroke-opacity', 0.9)
 
@@ -721,15 +674,12 @@ export default function MapView({
       .attr('x', '-40%').attr('y', '-40%').attr('width', '180%').attr('height', '180%')
       .append('feDropShadow')
       .attr('dx', 0).attr('dy', 0.55).attr('stdDeviation', 0.7)
-      .attr('flood-color', isLight ? '#6b5a3a' : '#000')
+      .attr('flood-color', ink.castFlood)
       .attr('flood-opacity', isLight ? 0.3 : 0.55)
 
-    // ── Hillshade. Under the land tint: it carries the *shape* of the terrain,
-    // the contours carry its measure. Terrarium tiles are Web Mercator and so is
-    // this projection, so the raster maps to a rectangle in projected space —
-    // corner-to-corner placement, no reprojection. `mix-blend-mode: multiply`
-    // lets the land tint and the province fills read through it instead of the
-    // image sitting on top as a grey sheet.
+    // ── Hillshade + contours + inland water: slots for the January generators
+    // (Fertile Crescent terrain at z7–8; the Euphrates, Tigris, Nile, Jordan and
+    // Dead Sea, with modern reservoirs excluded). Both are null until then.
     if (terrain?.hillshade) {
       const hs = terrain.hillshade
       const [hx0, hy0] = projection([hs.bounds.west, hs.bounds.north])
@@ -744,13 +694,6 @@ export default function MapView({
         .style('mix-blend-mode', isLight ? 'multiply' : 'soft-light')
         .attr('pointer-events', 'none')
     }
-
-    // ── Elevation contours. Under everything: they are ground, not content.
-    // The Jordan Rift is the fact this map most needed to show — the Dead Sea
-    // shore is the lowest land on earth, and Jericho to Jerusalem climbs about
-    // 1000 m in 24 km, which is why the Gospels always say *up* to Jerusalem.
-    // Sub-sea levels are cut to the rift box at build time; unrestricted they
-    // trace the Mediterranean seabed.
     if (terrain?.levels) {
       const contourG = mapG.append('g').attr('class', 'map-contours')
       terrain.levels.forEach(({ level, lines }) => {
@@ -760,20 +703,12 @@ export default function MapView({
           .attr('data-level', level)
           .attr('d', pathGen({ type: 'MultiLineString', coordinates: lines }))
           .attr('fill', 'none')
-          .attr('stroke', isLight ? '#a8987c' : '#2f5340')
-          // Sea-level reads as a shoreline and earns a little more weight than
-          // the bands above and below it.
+          .attr('stroke', ink.coast)
           .attr('stroke-width', level === 0 ? 0.5 : 0.35)
           .attr('stroke-linejoin', 'round')
           .attr('stroke-opacity', 0)   // zoom decides; see applyZoomStyling
       })
     }
-
-    // ── Inland water — the Sea of Galilee, the Dead Sea, the Jordan.
-    // Filled with the sea tone so the lake reads as the same substance as the
-    // Mediterranean, and outlined with the coast stroke so its edge carries the
-    // same weight as the coastline. See scripts/build-water.mjs for what is
-    // reconstruction and what is observation.
     if (water) {
       const waterG = mapG.append('g').attr('class', 'map-water')
       water.lakes?.forEach(lake => {
@@ -781,9 +716,9 @@ export default function MapView({
           .attr('class', 'map-lake')
           .attr('data-lake', lake.id)
           .attr('d', pathGen({ type: 'Polygon', coordinates: lake.rings }))
-          .attr('fill', isLight ? '#c3d3dd' : '#0d2233')
+          .attr('fill', ink.sea)
           .attr('fill-opacity', 0.95)
-          .attr('stroke', isLight ? '#8fa4b4' : '#4a7159')
+          .attr('stroke', ink.coast)
           .attr('stroke-width', 1.1)
           .attr('stroke-opacity', 0.9)
       })
@@ -793,7 +728,7 @@ export default function MapView({
           .attr('data-river', river.id)
           .attr('d', pathGen({ type: 'MultiLineString', coordinates: river.lines }))
           .attr('fill', 'none')
-          .attr('stroke', isLight ? '#93aec2' : '#2f5f74')
+          .attr('stroke', ink.coast)
           .attr('stroke-width', 0.8)
           .attr('stroke-opacity', 0.85)
           .attr('stroke-linecap', 'round')
@@ -801,193 +736,53 @@ export default function MapView({
       })
     }
 
-    // ── Standing structures, at true size. Only the Temple Mount is large
-    // enough to register: 488 m along the west wall is 1.14 viewBox units, about
-    // 36 px at the k=32 ceiling. Everything else in first-century Jerusalem is
-    // smaller than a city dot, which is why the town plans exist. Fades in with
-    // zoom for the same reason the contours do.
-    const landmarkG = mapG.append('g').attr('class', 'map-landmarks')
-    landmarkData.landmarks.forEach(lm => {
-      landmarkG.append('path')
-        .attr('class', 'map-landmark')
-        .attr('data-landmark', lm.id)
-        .attr('d', pathGen({ type: 'Polygon', coordinates: lm.rings }))
-        .attr('fill', '#c9a84c')
-        .attr('fill-opacity', 0.14)
-        .attr('stroke', '#c9a84c')
-        .attr('stroke-width', 0.9)
-        .attr('stroke-opacity', 0)
-        .attr('pointer-events', 'none')
-    })
-
-    // ── Country borders
+    // ── Country borders — modern, so anachronistic here: kept faint and low.
     mapG.append('path')
       .datum(borders)
       .attr('d', pathGen)
       .attr('class', 'map-borders')
       .attr('fill', 'none')
-      .attr('stroke', isLight ? '#9aacb8' : '#243f30')
+      .attr('stroke', ink.border)
       .attr('stroke-width', 0.5)
-      .attr('stroke-opacity', 0.7)
+      .attr('stroke-opacity', 0.6)
 
-    // ── Province fills, borders, labels
-    if (provincesGeo && showProvinces) {
-      mapG.append('g')
-        .selectAll('path')
-        .data(provincesGeo.features)
-        .join('path')
-        .attr('d', pathGen)
-        .attr('fill', d => visitedIds.has(normalizeProvinceName(d.properties.name)) ? '#c9a84c' : (isLight ? '#7a6a50' : '#a09a8e'))
-        .attr('fill-opacity', d => visitedIds.has(normalizeProvinceName(d.properties.name)) ? (isLight ? 0.11 : 0.055) : (isLight ? 0.045 : 0.028))
-        .attr('stroke', 'none')
-
-      mapG.append('g')
-        .selectAll('path')
-        .data(provincesGeo.features)
-        .join('path')
-        .attr('class', 'province-border')
-        .attr('d', pathGen)
-        .attr('fill', 'none')
-        .attr('stroke', '#c9a84c')
-        .attr('stroke-width', 0.9)
-        .attr('stroke-dasharray', '3 2.6')
-        .attr('stroke-linecap', 'round')
-        .attr('stroke-opacity', 0.4)
-
-      const provLabelG = mapG.append('g').attr('pointer-events', 'none')
-      provincesGeo.features.forEach(feature => {
-        let centroid
-        try { centroid = pathGen.centroid(feature) } catch { return }
-        if (!centroid || isNaN(centroid[0]) || isNaN(centroid[1])) return
-        if (centroid[0] < 0 || centroid[0] > W || centroid[1] < 0 || centroid[1] > H) return
-        provLabelG.append('text')
-          .attr('class', 'province-label')
-          .attr('x', centroid[0])
-          .attr('y', centroid[1])
-          .attr('text-anchor', 'middle')
-          .attr('dominant-baseline', 'middle')
-          .attr('font-family', 'Cinzel, serif')
-          .attr('font-size', 15 / kRef.current)
-          .attr('letter-spacing', 1.6 / kRef.current)
-          .attr('fill', isLight ? '#6a5830' : '#c9a84c')
-          // Region names were 9px at 0.3 fill-opacity, rendering ~6.8 screen px —
-          // smaller than the city labels sitting inside them, which is backwards.
-          // Now set above tier-1 cities and letterspaced, the usual treatment for
-          // an area label; the opacity was hurting as much as the size.
-          .attr('fill-opacity', isLight ? 0.66 : 0.6)
-          .attr('paint-order', 'stroke')
-          .attr('stroke', haloColor)
-          .attr('stroke-opacity', 0.6)
-          .attr('stroke-linejoin', 'round')
-          .text(feature.properties.name)
-        // Ruler sublabel — the AD 29–33 political reality under the region name
-        if (feature.properties.ruler) {
-          provLabelG.append('text')
-            .attr('class', 'province-sub')
-            .attr('x', centroid[0])
-            .attr('data-y0', centroid[1])
-            .attr('y', centroid[1] + 16 / kRef.current)
-            .attr('text-anchor', 'middle')
-            .attr('dominant-baseline', 'middle')
-            .attr('font-family', 'Cormorant Garamond, serif')
-            .attr('font-style', 'italic')
-            .attr('font-size', 11 / kRef.current)
-            .attr('fill', isLight ? '#6a5830' : '#c9a84c')
-            .attr('fill-opacity', isLight ? 0.52 : 0.46)
-            .attr('paint-order', 'stroke')
-            .attr('stroke', haloColor)
-            .attr('stroke-opacity', 0.55)
-            .attr('stroke-linejoin', 'round')
-            .text(feature.properties.ruler)
-        }
-      })
-    }
-
-    // ── Era roads: the Via Maris (coast → Jezreel → Galilee) and the
-    // Jordan-valley pilgrim road (Galilee → Jericho → Jerusalem, the route
-    // Galilean pilgrims took to skirt Samaria).
-    const ERA_ROADS = [
-      {
-        label: 'VIA MARIS',
-        labelIdx: 1,
-        pts: [[34.90, 32.50], [35.18, 32.60], [35.53, 32.82]],
-      },
-      {
-        label: 'JORDAN ROAD',
-        labelIdx: 2,
-        pts: [[35.57, 32.88], [35.55, 32.40], [35.50, 32.00], [35.46, 31.87], [35.28, 31.83], [35.23, 31.78]],
-      },
-    ]
-    const roadG = mapG.append('g').attr('pointer-events', 'none')
-    ERA_ROADS.forEach(road => {
-      const proj = road.pts.map(c => projection(c))
-      roadG.append('path')
-        .attr('class', 'era-road')
-        .attr('d', `M ${proj.map(p => p.join(',')).join(' L ')}`)
-        .attr('fill', 'none')
-        .attr('stroke', '#c9a84c')
-        .attr('stroke-width', 0.8)
-        .attr('stroke-opacity', 0.25)
-        .attr('stroke-dasharray', '6 4')
-        .attr('stroke-linecap', 'round')
-      const midPt = proj[road.labelIdx]
-      roadG.append('text')
-        .attr('class', 'road-label')
-        .attr('x', midPt[0])
-        .attr('y', midPt[1] - 7)
-        .attr('text-anchor', 'middle')
-        .attr('font-family', 'Cinzel, serif')
-        .attr('font-size', 9)
-        .attr('letter-spacing', 3)
-        .attr('fill', '#c9a84c')
-        .attr('fill-opacity', 0.35)
-        .attr('paint-order', 'stroke')
-        .attr('stroke', haloColor)
-        .attr('stroke-opacity', 0.4)
-        .attr('stroke-linejoin', 'round')
-        .text(road.label)
-    })
-
-    // ── Journey lines
+    // ── Period routes
     const linesG = mapG.append('g')
 
-    const selectedBook = selectedBookId
-      ? journeyData.books.find(b => b.id === selectedBookId)
+    const selectedEvent = selectedEventId
+      ? data.events.find(b => b.id === selectedEventId)
       : null
 
-    journeyData.journeys.forEach(journey => {
-      const colors = JOURNEY_MAP[journey.id]
+    data.periods.forEach(period => {
+      const colors = PERIOD_COLORS[period.id]
       if (!colors) return
 
-      const isActive      = activeJourneys.has(journey.id)
-      const isBookJourney = selectedBook && journey.id === selectedBook.journeyId
+      const isActive      = activePeriods.has(period.id)
+      const isEventPeriod = selectedEvent && period.id === selectedEvent.periodId
 
       let baseOpacity
-      if (selectedBook) {
-        baseOpacity = isBookJourney ? 0.3 : 0
+      if (selectedEvent) {
+        baseOpacity = isEventPeriod ? 0.3 : 0
       } else {
         baseOpacity = isActive ? 0.85 : 0
       }
 
-      // Casing in a darker cast of the route's own hue. It used to be near-black
-      // (#06110b at 0.85 under a 2px line), which reads as a sticker cut out and
-      // laid on the map — and where two routes cross, one route's black rim
-      // slices through the other's colour. Six converge on Capernaum and the
-      // rims stacked into a blob. A hue-matched casing still lifts the route off
-      // the terrain but keeps it reading as one object.
-      // Toward the ground in both themes: darker than the route on the dark map,
-      // paler than it on the parchment one.
-      const caseColor = tint(colors.primary, isLight ? '#f5f0e8' : '#08150e', 0.55)
+      // Casing in a darker cast of the route's own hue, never black: a black rim
+      // reads as a sticker laid on the map, and where two routes cross one rim
+      // slices through the other's colour. Toward the ground in both themes.
+      const caseColor = tint(colors.primary, ink.caseToward, 0.55)
 
-      const waypoints = journey.waypoints
-        .filter((wp, i) => i === 0 || wp.cityId !== journey.waypoints[i - 1].cityId)
-        .filter(wp => cityById[wp.cityId])
+      const waypoints = period.waypoints
+        .filter((wp, i) => i === 0 || wp.placeId !== period.waypoints[i - 1].placeId)
+        .filter(wp => placeById[wp.placeId]?.coords)
 
+      // The undated primeval period has no itinerary and so no route.
       if (waypoints.length < 2) return
 
-      // Spine — invisible geometry carrier for arc lengths, sampling, and the Paul marker
+      // Spine — invisible geometry carrier for arc lengths, sampling, and the
+      // traveller marker
       const spine = linesG.append('path')
-        .attr('class', 'journey-spine')
+        .attr('class', 'route-spine')
         .datum(waypoints)
         .attr('d', lineGen)
         .attr('fill', 'none')
@@ -997,12 +792,12 @@ export default function MapView({
       const total = node.getTotalLength()
       const wpLengths = waypointArcLengths(
         node,
-        waypoints.map(wp => projection(cityById[wp.cityId].coords)),
+        waypoints.map(wp => projection(placeById[wp.placeId].coords)),
         total,
       )
 
       // Visible route: one sampled sub-path per waypoint pair — sea legs dashed,
-      // land legs solid over a casing; period-6 (Resurrection) stays dashed throughout
+      // land legs solid over a casing.
       const caseG = linesG.append('g').attr('filter', 'url(#route-cast)')
       const segG  = linesG.append('g')
       const hiG   = linesG.append('g')
@@ -1014,13 +809,11 @@ export default function MapView({
         const d = samplePath(node, l0, l1)
         dStrings.push(d)
         const segLen = l1 - l0
-        const dash = journey.id === 'period-6'
-          ? [8, 5]
-          : segModes[`${journey.id}:${i}`] === 'sea' ? [4, 3.2] : null
+        const dash = segModes[`${period.id}:${i}`] === 'sea' ? [4, 3.2] : null
         let caseEl = null
         if (!dash) {
           caseEl = caseG.append('path')
-            .attr('class', 'journey-case')
+            .attr('class', 'route-case')
             .attr('d', d)
             .attr('fill', 'none')
             .attr('stroke', caseColor)
@@ -1033,16 +826,14 @@ export default function MapView({
         }
         // Lit top edge — the same path redrawn thinner, lighter, and nudged up
         // half a unit. With the casing below and the body between, the three
-        // strokes read as a rounded section rather than a flat ribbon. Skipped on
-        // dashed legs, where the offset copy shows through the gaps as a double
-        // line rather than a highlight.
+        // strokes read as a rounded section rather than a flat ribbon.
         let hiEl = null
         if (!dash) {
           hiEl = hiG.append('path')
-            .attr('class', 'journey-hi')
+            .attr('class', 'route-hi')
             .attr('d', d)
             .attr('fill', 'none')
-            .attr('stroke', tint(colors.primary, isLight ? '#3a2f22' : '#f4f2e4', 0.5))
+            .attr('stroke', tint(colors.primary, ink.inkToward, 0.5))
             .attr('stroke-width', 0.85)
             .attr('stroke-linecap', 'round')
             .attr('stroke-linejoin', 'round')
@@ -1052,10 +843,10 @@ export default function MapView({
         }
 
         const el = segG.append('path')
-          .attr('class', 'journey-line')
-          .attr('data-journey', journey.id)
-          .attr('data-mode', dash ? (journey.id === 'period-6' ? 'traditional' : 'sea') : 'land')
-          .attr('data-leg', `${waypoints[i].cityId}->${waypoints[i + 1].cityId}`)
+          .attr('class', 'route-line')
+          .attr('data-period', period.id)
+          .attr('data-mode', dash ? 'sea' : 'land')
+          .attr('data-leg', `${waypoints[i].placeId}->${waypoints[i + 1].placeId}`)
           .attr('d', d)
           .attr('fill', 'none')
           .attr('stroke', colors.primary)
@@ -1078,11 +869,9 @@ export default function MapView({
           .attr('class', 'route-chevron')
           .attr('d', 'M -3.4 -2.8 L 2.4 0 L -3.4 2.8')
           .attr('fill', 'none')
-          // Lighter than the line it sits on — same hue and weight made these read
-          // as bumps in the route rather than direction markers. Tinted toward
-          // the theme's ink rather than d3's brighter(), which scales RGB and
-          // drove the gold route's chevrons to a near-neon #fffd73.
-          .attr('stroke', tint(colors.primary, isLight ? '#2a2420' : '#eef0e2', 0.45))
+          // Lighter than the line it sits on, tinted toward the theme's ink
+          // rather than d3's brighter(), which scales RGB and clips to neon.
+          .attr('stroke', tint(colors.primary, ink.inkToward, 0.45))
           .attr('stroke-width', 1.05)
           .attr('stroke-linecap', 'round')
           .attr('stroke-linejoin', 'round')
@@ -1095,19 +884,19 @@ export default function MapView({
 
       const jd = { node, total, wps: waypoints, wpLengths, colors, baseOpacity, segs, chevrons,
                    segG: segG.node(), caseG: caseG.node(), hiG: hiG.node() }
-      lineDataRef.current[journey.id] = jd
+      lineDataRef.current[period.id] = jd
 
       // Initial reveal for the current scrub year (or full route when idle)
-      const st = revealStateFor(journey, jd, timelineYearRef.current, isActive)
+      const st = revealStateFor(period, jd, timelineYearRef.current, isActive)
         ?? { len: total, op: baseOpacity }
       applyRevealState(jd, st.len, st.op)
 
       // Invisible per-segment hit targets for distance hover
       if (isActive && baseOpacity > 0) {
         for (let i = 0; i < waypoints.length - 1; i++) {
-          const cityA = cityById[waypoints[i].cityId]
-          const cityB = cityById[waypoints[i + 1].cityId]
-          if (!cityA || !cityB) continue
+          const placeA = placeById[waypoints[i].placeId]
+          const placeB = placeById[waypoints[i + 1].placeId]
+          if (!placeA || !placeB) continue
           const segWps = [waypoints[i], waypoints[i + 1]]
           linesG.append('path')
             .attr('class', 'seg-hit')
@@ -1119,10 +908,10 @@ export default function MapView({
             .on('mouseover', function(event) {
               const rect = containerRef.current?.getBoundingClientRect()
               if (!rect) return
-              const km = haversineKm(cityA.coords, cityB.coords)
+              const km = haversineKm(placeA.coords, placeB.coords)
               setSegmentTip({
-                from: cityA.name,
-                to:   cityB.name,
+                from: placeA.name,
+                to:   placeB.name,
                 km,
                 x: event.clientX - rect.left,
                 y: event.clientY - rect.top,
@@ -1139,27 +928,25 @@ export default function MapView({
         }
       }
 
-      if (isBookJourney && selectedBook) {
-        // The one leg of the route the event falls on. Events carry true
-        // fractional dates now, so bracketing them needs no padding — the old
-        // ±0.5-year pad was a fudge for whole-year dates, and on a 4.5-year
-        // axis it selected most of a period (all 7 waypoints of Passion Week
-        // for the crucifixion, 7 of 11 in Early Ministry for the baptism).
+      if (isEventPeriod && selectedEvent && selectedEvent.year != null) {
+        // The one leg of the route the event falls on, bracketed by year with no
+        // padding (Jesus's World's old ±0.5-year pad selected most of a period).
+        // An event dated exactly at a stop shows the leg arriving there, or the
+        // leg leaving the period's first stop.
+        const y = selectedEvent.year
         const last = waypoints.length - 1
-        let startIdx = waypoints.reduce((acc, wp, i) => wp.year <= selectedBook.dateRange[0] ? i : acc, -1)
-        let endIdx   = waypoints.findIndex(wp => wp.year >= selectedBook.dateRange[1])
+        let startIdx = waypoints.reduce((acc, wp, i) => wp.year <= y ? i : acc, -1)
+        let endIdx   = waypoints.findIndex(wp => wp.year >= y)
         if (startIdx < 0) startIdx = 0
         if (endIdx   < 0) endIdx   = last
         if (startIdx >= endIdx) {
-          // Dated exactly at a stop (which is true of all 16 marquee events):
-          // show the leg arriving there, or the leg leaving the first stop.
           startIdx = Math.max(0, Math.min(startIdx, last) - 1)
           endIdx   = Math.min(last, startIdx + 1)
         }
         const segWps = waypoints.slice(startIdx, endIdx + 1)
 
         if (segWps.length >= 2) {
-          const segEl = linesG.append('path')
+          linesG.append('path')
             .datum(segWps)
             .attr('d', lineGen)
             .attr('fill', 'none')
@@ -1168,136 +955,128 @@ export default function MapView({
             .attr('stroke-opacity', isActive ? 0.9 : 0.5)
             .attr('stroke-linecap', 'round')
             .attr('stroke-linejoin', 'round')
-          if (journey.id === 'period-6') segEl.attr('stroke-dasharray', '8 5')
         }
       }
     })
 
-    // ── Letter route arc
-    if (selectedBook) {
-      const fromCity = cityById[selectedBook.writingLocationId]
-      const toCity   = selectedBook.recipientCityIds.length > 0
-        ? cityById[selectedBook.recipientCityIds[0]]
-        : null
-
-      if (fromCity && toCity && fromCity.id !== toCity.id) {
-        const [x1, y1] = projection(fromCity.coords)
-        const [x2, y2] = projection(toCity.coords)
-        const mx = (x1 + x2) / 2
-        const my = Math.min(y1, y2) - 40
-
-        const arcG      = mapG.append('g').attr('pointer-events', 'none')
-        const routePath = arcG.append('path')
-          .attr('d', `M ${x1},${y1} Q ${mx},${my} ${x2},${y2}`)
-          .attr('fill', 'none')
-          .attr('stroke', '#e9c86c')
-          .attr('stroke-width', 2.5)
-          .attr('stroke-linecap', 'round')
-
-        const totalLength = routePath.node().getTotalLength()
-        routePath
-          .attr('stroke-dasharray', `${totalLength} ${totalLength}`)
-          .attr('stroke-dashoffset', totalLength)
-          .transition()
-          .duration(1800)
-          .ease(d3.easeQuadInOut)
-          .attr('stroke-dashoffset', 0)
-      }
-    }
-
-    // ── City glow rings (writing & recipient)
+    // ── The selected event's place, ringed. Undated events and events at an
+    // unlocatable place (the Fall, in Eden) have nothing to ring.
     const glowG = mapG.append('g').attr('pointer-events', 'none')
-
-    if (selectedBook) {
-      const writingCity = cityById[selectedBook.writingLocationId]
-      if (writingCity) {
-        const [wx, wy] = projection(writingCity.coords)
-        glowG.append('circle')
-          .attr('cx', wx).attr('cy', wy).attr('r', 18)
-          .attr('fill', 'none')
-          .attr('stroke', '#e9c86c').attr('stroke-width', 1)
-          .attr('class', 'writing-glow-outer')
-        glowG.append('circle')
-          .attr('cx', wx).attr('cy', wy).attr('r', 12)
-          .attr('fill', 'none')
-          .attr('stroke', '#e9c86c').attr('stroke-width', 2)
-          .attr('class', 'writing-glow')
-      }
-
-      selectedBook.recipientCityIds.forEach(cityId => {
-        const city = cityById[cityId]
-        if (!city) return
-        const [rx, ry] = projection(city.coords)
-        glowG.append('circle')
-          .attr('cx', rx).attr('cy', ry).attr('r', 12)
-          .attr('fill', 'none')
-          .attr('stroke', '#4A7C6F').attr('stroke-width', 2)
-          .attr('class', 'recipient-glow')
-      })
+    const eventPlace = selectedEvent?.placeId ? placeById[selectedEvent.placeId] : null
+    if (eventPlace?.coords) {
+      const [wx, wy] = projection(eventPlace.coords)
+      glowG.append('circle')
+        .attr('cx', wx).attr('cy', wy).attr('r', 18)
+        .attr('fill', 'none')
+        .attr('stroke', ink.glow).attr('stroke-width', 1)
+        .attr('class', 'event-glow-outer')
+      glowG.append('circle')
+        .attr('cx', wx).attr('cy', wy).attr('r', 12)
+        .attr('fill', 'none')
+        .attr('stroke', ink.glow).attr('stroke-width', 2)
+        .attr('class', 'event-glow')
     }
 
-    // ── City dots + labels
-    const dotsG = mapG.append('g')
-    const labsG = mapG.append('g').attr('pointer-events', 'none')
+    // ── Places: dots, regions, labels
+    const regionG = mapG.append('g').attr('pointer-events', 'none')
+    const altG    = mapG.append('g').attr('pointer-events', 'none')
+    const dotsG   = mapG.append('g')
+    const labsG   = mapG.append('g').attr('pointer-events', 'none')
 
-    // Cities visited by any currently-active journey, or the selected book's journey
-    const relevantJourneyIds = new Set([
-      ...activeJourneys,
-      ...(selectedBook ? [selectedBook.journeyId] : []),
+    // A place is "active" if any active period passes through it — on its
+    // itinerary, or as the setting of one of its events — or if it is the
+    // selected event's own place.
+    const relevantPeriodIds = new Set([
+      ...activePeriods,
+      ...(selectedEvent ? [selectedEvent.periodId] : []),
     ])
-    const activeCityIds = new Set(
-      journeyData.journeys
-        .filter(j => relevantJourneyIds.has(j.id))
-        .flatMap(j => j.waypoints.map(w => w.cityId))
-    )
+    const activePlaceIds = new Set([
+      ...data.periods
+        .filter(p => relevantPeriodIds.has(p.id))
+        .flatMap(p => p.waypoints.map(w => w.placeId)),
+      ...data.events.filter(e => relevantPeriodIds.has(e.periodId)).map(e => e.placeId),
+      ...data.periodEvents.filter(e => relevantPeriodIds.has(e.periodId)).map(e => e.placeId),
+      ...(eventPlace ? [eventPlace.id] : []),
+    ].filter(Boolean))
 
-    const usedIds = new Set(
-      journeyData.journeys.flatMap(j => j.waypoints.map(w => w.cityId))
-    )
-    const seen = new Set()
-    const cities = journeyData.cities.filter(c => {
-      if (!usedIds.has(c.id) || seen.has(c.id)) return false
-      seen.add(c.id)
-      return true
-    }).sort((a, b) => a.tier - b.tier)
+    // Every place the story touches is drawn (a ghost ring when its period is
+    // off), except those with no coordinates — Eden and Nod get no pin at all.
+    const places = data.places
+      .filter(p => p.coords)
+      .sort((a, b) => a.tier - b.tier)
 
     const placedBoxes = []
 
-    cities.forEach(city => {
-      const pt = projection(city.coords)
+    // Regions first: an area label under everything, never a dot.
+    places.filter(p => p.kind === 'region').forEach(place => {
+      const [x, y] = projection(place.coords)
+      const isActive = activePlaceIds.has(place.id)
+      regionG.append('text')
+        .attr('class', 'region-label')
+        .attr('data-place', place.id)
+        // Tier decides how far in a region name waits before showing, like the
+        // point labels: the big lands at the opening view, the small districts
+        // once there is room for them.
+        .attr('data-kmin', place.tier === 1 ? 0 : place.tier === 2 ? 1.8 : 3.2)
+        .attr('x', x).attr('y', y)
+        .attr('text-anchor', 'middle')
+        .attr('dominant-baseline', 'middle')
+        .attr('font-family', 'Cormorant Garamond, serif')
+        .attr('font-style', 'italic')
+        .attr('font-weight', 600)
+        .attr('font-size', 13)
+        .attr('letter-spacing', 1.8)
+        .attr('fill', ink.region)
+        .attr('fill-opacity', isActive ? 0.85 : 0.4)
+        .attr('paint-order', 'stroke')
+        .attr('stroke', haloColor)
+        .attr('stroke-opacity', 0.7)
+        .attr('stroke-linejoin', 'round')
+        .text(place.name.toUpperCase())
+    })
+
+    places.filter(p => p.kind !== 'region').forEach(place => {
+      const pt = projection(place.coords)
       if (!pt) return
       const [x, y] = pt
-      if (x < -20 || x > W + 20 || y < -20 || y > H + 20) return
 
-      const isActive = activeCityIds.has(city.id) && (!lensCityIds || lensCityIds.has(city.id))
+      const isActive = activePlaceIds.has(place.id)
+      const cert = place.certainty
+      // Certainty drives the mark. Secure and probable sites are solid; an
+      // approximate one is an open dashed ring (the area is known, the spot is
+      // not); a contested one is an open ring with its alternative drawn too.
+      const open = cert === 'approximate' || cert === 'contested'
 
-      const r    = city.tier === 1 ? 5 : city.tier === 2 ? 3.5 : 2.25
-      const fill = isActive ? (city.tier === 1 ? '#c9a84c' : '#a09a8e') : 'none'
-      const fo   = isActive ? (city.tier === 1 ? 1 : city.tier === 2 ? 0.75 : 0.55) : 0
+      const r    = place.tier === 1 ? 4.6 : place.tier === 2 ? 3.4 : 2.4
+      const fill = !isActive || open ? 'none' : (place.tier === 1 ? ink.mark : ink.markDim)
+      const fo   = isActive ? (place.tier === 1 ? 1 : place.tier === 2 ? 0.8 : 0.6) : 0
+      const sw   = open ? 1.1 : (isActive ? (place.tier === 1 ? 1 : 0.5) : 0.5)
+      const stroke = open && isActive ? ink.mark : (isActive ? ink.dotRim : ink.markDim)
 
-      const sw = isActive ? (city.tier === 1 ? 1 : 0.5) : 0.5
       dotsG.append('circle')
-        .attr('class', 'city-dot')
-        .attr('data-city', city.id)
+        .attr('class', 'place-dot')
+        .attr('data-place', place.id)
+        .attr('data-certainty', cert)
         .attr('data-r0', r)
         .attr('data-sw0', sw)
         .attr('cx', x).attr('cy', y).attr('r', r)
         .attr('fill', fill).attr('fill-opacity', fo)
-        .attr('stroke', isActive ? '#060d1a' : '#a09a8e')
+        .attr('stroke', stroke)
         .attr('stroke-width', sw)
         .attr('stroke-opacity', isActive ? 1 : 0.15)
-        .attr('cursor', isActive || hasSitePlan(city.id) ? 'pointer' : 'default')
+        .attr('stroke-dasharray', cert === 'approximate' ? '1.6 1.2' : null)
+        .attr('cursor', isActive ? 'pointer' : 'default')
         .on('click', function (event) {
           event.stopPropagation()
-          if (hasSitePlan(city.id)) onCityClick?.(city.id)
+          if (isActive) onPlaceClickRef.current?.(place.id)
         })
         .on('mouseover', function(event) {
           if (!isActive) return
           const rect = containerRef.current?.getBoundingClientRect()
           if (!rect) return
-          setTooltipCity(city)
+          setTooltipPlace(place)
           setTooltipPos({ x: event.clientX - rect.left, y: event.clientY - rect.top })
-          onCityHover?.(city.id)
+          onPlaceHoverRef.current?.(place.id)
         })
         .on('mousemove', function(event) {
           if (!isActive) return
@@ -1306,92 +1085,90 @@ export default function MapView({
           setTooltipPos({ x: event.clientX - rect.left, y: event.clientY - rect.top })
         })
         .on('mouseout', function() {
-          setTooltipCity(null)
-          onCityHover?.(null)
+          setTooltipPlace(null)
+          onPlaceHoverRef.current?.(null)
         })
 
       if (!isActive) return
 
-      if (city.tier === 1) {
-        const off = ANCHOR_OFFSETS[city.labelAnchor] ?? ANCHOR_OFFSETS['right']
-        const lx = x + off.dx, ly = y + off.dy
-        labsG.append('text')
-          .attr('class', 'city-label label-t1')
-          .attr('x', lx).attr('y', ly)
-          .attr('text-anchor', off.ta)
-          .attr('font-family', 'Cinzel, serif')
-          .attr('font-size', 13)
-          .attr('fill', '#c9a84c')
-          .attr('fill-opacity', 0.85)
-          .attr('paint-order', 'stroke')
-          .attr('stroke', haloColor)
-          .attr('stroke-opacity', 0.75)
-          .attr('stroke-linejoin', 'round')
-          .text(city.name)
-        placedBoxes.push(labelBox(lx, ly, city.name, 13, off.ta))
+      // A contested place shows its rival identification as a second open ring,
+      // joined by a dotted line, so the map does not quietly pick a side.
+      if (cert === 'contested' && place.alt?.coords) {
+        const [ax, ay] = projection(place.alt.coords)
+        altG.append('line')
+          .attr('class', 'alt-link')
+          .attr('x1', x).attr('y1', y).attr('x2', ax).attr('y2', ay)
+          .attr('stroke', ink.mark).attr('stroke-opacity', 0.55)
+          .attr('stroke-width', 0.8).attr('stroke-dasharray', '1 2')
+        altG.append('circle')
+          .attr('class', 'place-alt')
+          .attr('data-place', place.id)
+          .attr('data-r0', r * 0.8).attr('data-sw0', 1)
+          .attr('cx', ax).attr('cy', ay).attr('r', r * 0.8)
+          .attr('fill', 'none').attr('stroke', ink.mark)
+          .attr('stroke-width', 1).attr('stroke-opacity', 0.7)
+          .attr('stroke-dasharray', '1.4 1.2')
       }
 
-      if (city.tier === 2) {
-        const { lx, ly, ta } = greedyLabelPos(x, y, city.name, 11, placedBoxes)
-        labsG.append('text')
-          .attr('class', 'city-label label-t2')
-          .attr('x', lx).attr('y', ly)
-          .attr('text-anchor', ta)
-          .attr('font-family', 'Cinzel, serif')
-          .attr('font-size', 11)
-          .attr('fill', '#c9a84c')
-          .attr('fill-opacity', 0.75)
-          .attr('paint-order', 'stroke')
-          .attr('stroke', haloColor)
-          .attr('stroke-opacity', 0.65)
-          .attr('stroke-linejoin', 'round')
-          .attr('opacity', 0)
-          .text(city.name)
-        placedBoxes.push(labelBox(lx, ly, city.name, 11, ta))
+      // Labels: greedy placement for every tier, highest tier first, so the
+      // Canaan cluster (Shechem, Bethel, Moriah, Hebron within ~100 km) never
+      // stacks names on top of each other.
+      const size = place.tier === 1 ? 13 : place.tier === 2 ? 11 : 9
+      const { lx, ly, ta } = greedyLabelPos(x, y, place.name, size, placedBoxes)
+      const label = labsG.append('text')
+        .attr('class', `place-label label-t${place.tier}`)
+        .attr('data-place', place.id)
+        .attr('x', lx).attr('y', ly)
+        .attr('text-anchor', ta)
+        .attr('font-family', 'Cinzel, serif')
+        .attr('font-size', size)
+        .attr('fill', place.tier === 3 ? ink.labelDim : ink.label)
+        .attr('fill-opacity', place.tier === 1 ? 0.9 : place.tier === 2 ? 0.8 : 0.75)
+        .attr('paint-order', 'stroke')
+        .attr('stroke', haloColor)
+        .attr('stroke-opacity', 0.75)
+        .attr('stroke-linejoin', 'round')
+        .attr('opacity', place.tier === 1 ? null : 0)
+      label.append('tspan').text(place.name)
+      // Honesty in the label itself: a traditional site says so, and a
+      // contested one says it is contested. These sit on a second line.
+      const sub = CERTAINTY_SUB[cert]
+      if (sub && cert !== 'approximate') {
+        label.append('tspan')
+          .attr('class', 'label-sub')
+          .attr('x', lx)
+          .attr('dy', 10)
+          .attr('font-family', 'Cormorant Garamond, serif')
+          .attr('font-style', 'italic')
+          .attr('font-size', 8.5)
+          .attr('letter-spacing', 0.4)
+          .text(sub)
       }
-
-      if (city.tier === 3) {
-        const { lx, ly, ta } = greedyLabelPos(x, y, city.name, 9, placedBoxes)
-        labsG.append('text')
-          .attr('class', 'city-label label-t3')
-          .attr('x', lx).attr('y', ly)
-          .attr('text-anchor', ta)
-          .attr('font-family', 'Cinzel, serif')
-          .attr('font-size', 9)
-          .attr('fill', '#a09a8e')
-          .attr('fill-opacity', 0.7)
-          .attr('paint-order', 'stroke')
-          .attr('stroke', haloColor)
-          .attr('stroke-opacity', 0.65)
-          .attr('stroke-linejoin', 'round')
-          .attr('opacity', 0)
-          .text(city.name)
-        placedBoxes.push(labelBox(lx, ly, city.name, 9, ta))
-      }
+      placedBoxes.push(labelBox(lx, ly, place.name, size, ta))
     })
 
-    // ── Paul marker — comet head at the reveal front (positioned by the
+    // ── Traveller marker — comet head at the reveal front (positioned by the
     // progressive effect; initial position replayed here for re-renders mid-scrub)
     const markerG = mapG.append('g')
-      .attr('class', 'paul-marker')
+      .attr('class', 'traveller-marker')
       .attr('display', 'none')
       .attr('pointer-events', 'none')
     markerG.append('circle')
-      .attr('class', 'paul-marker-halo')
-      .attr('r', 7).attr('fill', '#e9c86c').attr('fill-opacity', 0.22)
+      .attr('class', 'traveller-marker-halo')
+      .attr('r', 7).attr('fill', ink.glow).attr('fill-opacity', 0.22)
     markerG.append('circle')
-      .attr('class', 'paul-marker-core')
-      .attr('r', 2.8).attr('fill', '#e9c86c')
-      .attr('stroke', '#060d1a').attr('stroke-width', 0.9)
-    paulMarkerRef.current = markerG.node()
+      .attr('class', 'traveller-marker-core')
+      .attr('r', 2.8).attr('fill', ink.glow)
+      .attr('stroke', ink.dotRim).attr('stroke-width', 0.9)
+    markerRef.current = markerG.node()
 
     const yearNow = timelineYearRef.current
     if (yearNow !== null) {
-      for (const journey of journeyData.journeys) {
-        const jd2 = lineDataRef.current[journey.id]
-        if (!jd2 || !activeJourneys.has(journey.id)) continue
-        if (yearNow >= journey.dateRange[0] && yearNow < journey.dateRange[1]) {
-          const stM = revealStateFor(journey, jd2, yearNow, true)
+      for (const period of [...data.periods].reverse()) {
+        const jd2 = lineDataRef.current[period.id]
+        if (!jd2 || !activePeriods.has(period.id) || !period.dateRange) continue
+        if (yearNow >= period.dateRange[0] && yearNow < period.dateRange[1]) {
+          const stM = revealStateFor(period, jd2, yearNow, true)
           if (stM) {
             const p = jd2.node.getPointAtLength(stM.len)
             markerG.attr('display', null).attr('transform', `translate(${p.x},${p.y})`)
@@ -1403,68 +1180,72 @@ export default function MapView({
 
     applyZoomStyling(mapGRef.current, kRef.current)
 
-  }, [projection, pathGen, land, borders, water, terrain, provincesGeo, showProvinces, activeJourneys, selectedBookId, cityById, visitedIds, lineGen, theme, isLight, segModes, lensCityIds])
+  }, [projection, pathGen, land, borders, water, terrain, activePeriods, selectedEventId, placeById, lineGen, theme, isLight, ink, segModes])
 
   // ── Progressive reveal — synchronized to timelineYear ─────────────────
   useEffect(() => {
     const mapG = d3.select(mapGRef.current)
 
-    // ── City dot visibility
-    const cityFirstYear = {}
+    // ── Place dot visibility
+    const placeFirstYear = {}
     if (timelineYear !== null) {
-      journeyData.journeys.forEach(journey => {
-        if (!activeJourneys.has(journey.id)) return
-        journey.waypoints.forEach(wp => {
-          if (!cityFirstYear[wp.cityId] || wp.year < cityFirstYear[wp.cityId])
-            cityFirstYear[wp.cityId] = wp.year
+      data.periods.forEach(period => {
+        if (!activePeriods.has(period.id) || !period.dateRange) return
+        period.waypoints.forEach(wp => {
+          if (!placeFirstYear[wp.placeId] || wp.year < placeFirstYear[wp.placeId])
+            placeFirstYear[wp.placeId] = wp.year
         })
       })
     }
 
-    mapG.selectAll('.city-dot').each(function() {
-      const cityId = d3.select(this).attr('data-city')
-      const city   = cityById[cityId]
-      if (!city) return
-      const full = city.tier === 1 ? 1 : city.tier === 2 ? 0.75 : 0.55
+    mapG.selectAll('.place-dot').each(function() {
+      const placeId = d3.select(this).attr('data-place')
+      const place   = placeById[placeId]
+      if (!place) return
+      const full = place.tier === 1 ? 1 : place.tier === 2 ? 0.8 : 0.6
       if (timelineYear === null) {
         d3.select(this).attr('fill-opacity', full)
         return
       }
-      const fy      = cityFirstYear[cityId]
-      const reached = fy !== undefined && fy <= timelineYear
+      const fy      = placeFirstYear[placeId]
+      // Places off every itinerary (event settings, like Sodom) stay lit: the
+      // reveal only knows about the routes.
+      const reached = fy === undefined || fy <= timelineYear
       d3.select(this).attr('fill-opacity', reached ? full : full * 0.2)
     })
 
-    // ── Journey line reveal (per-segment: solid legs via dashoffset,
-    // dashed sea/period-6 legs via constructed dasharray)
-    let paulPos = null
-    journeyData.journeys.forEach(journey => {
-      const jd = lineDataRef.current[journey.id]
+    // ── Route reveal (per-segment: solid legs via dashoffset, dashed sea legs
+    // via a constructed dasharray)
+    let markerPos = null
+    data.periods.forEach(period => {
+      const jd = lineDataRef.current[period.id]
       if (!jd) return
-      const isActive = activeJourneys.has(journey.id)
-      const st = revealStateFor(journey, jd, timelineYear, isActive)
+      const isActive = activePeriods.has(period.id)
+      const st = revealStateFor(period, jd, timelineYear, isActive)
       if (st) applyRevealState(jd, st.len, st.op)
 
-      // Paul rides the reveal front of the journey containing the current year
-      if (st && isActive && timelineYear !== null &&
-          timelineYear >= journey.dateRange[0] && timelineYear < journey.dateRange[1]) {
+      // The traveller rides the reveal front of the period containing the
+      // current year. Periods overlap, so the later-starting one wins (the
+      // forEach runs in order and overwrites).
+      if (st && isActive && timelineYear !== null && period.dateRange &&
+          timelineYear >= period.dateRange[0] && timelineYear < period.dateRange[1]) {
         const p = jd.node.getPointAtLength(st.len)
-        paulPos = [p.x, p.y]
+        markerPos = [p.x, p.y]
       }
     })
 
-    if (paulMarkerRef.current) {
-      const m = d3.select(paulMarkerRef.current)
-      if (paulPos) m.attr('display', null).attr('transform', `translate(${paulPos[0]},${paulPos[1]})`)
+    if (markerRef.current) {
+      const m = d3.select(markerRef.current)
+      if (markerPos) m.attr('display', null).attr('transform', `translate(${markerPos[0]},${markerPos[1]})`)
       else m.attr('display', 'none')
     }
 
-    // ── Map pan to follow Paul during play (throttled)
+    // ── Map pan to follow the traveller during play (throttled)
     if (isPlaying && timelineYear !== null) {
       const now = performance.now()
       if (now - lastPanRef.current > 250 && zoomRef.current && svgRef.current) {
         lastPanRef.current = now
-        const loc = getPaulLocationAtYear(timelineYear, cityById)
+        const loc = getLocationAtYear(timelineYear, placeById)
         if (loc) {
           const [px, py] = projection(loc)
           const targetK  = getPlayZoom(loc)
@@ -1477,17 +1258,17 @@ export default function MapView({
       }
     }
 
-  }, [timelineYear, activeJourneys, isPlaying, cityById, projection])
+  }, [timelineYear, activePeriods, isPlaying, placeById, projection])
 
-  // ── Journey bounds zoom — fires when detailJourneyId changes ──────────
+  // ── Period bounds zoom — fires when detailPeriodId changes ──────────
   const homeTransformRef = useRef(null)
-  const prevDetailRef = useRef(detailJourneyId)
+  const prevDetailRef = useRef(detailPeriodId)
   useEffect(() => {
     const prevDetail = prevDetailRef.current
-    prevDetailRef.current = detailJourneyId
+    prevDetailRef.current = detailPeriodId
     if (!zoomRef.current || !svgRef.current) return
 
-    if (detailJourneyId === null) {
+    if (detailPeriodId === null) {
       // Only undo an actual drill-down. This branch also ran on mount, where it
       // transitioned the map straight back to identity and wiped the curated
       // `initialFocus` the mount effect had applied a few lines earlier — so the
@@ -1500,29 +1281,29 @@ export default function MapView({
       // Back to the opening frame, not to identity — "Overview" should return
       // you where the atlas started, and identity is a view it never shows.
       d3.select(svgRef.current)
-        .transition('zoom-to-journey').duration(800).ease(d3.easeCubicInOut)
+        .transition('zoom-to-period').duration(800).ease(d3.easeCubicInOut)
         .call(zoomRef.current.transform, homeTransformRef.current ?? d3.zoomIdentity)
       return
     }
 
-    const journey = journeyData.journeys.find(j => j.id === detailJourneyId)
-    if (!journey) return
+    const period = data.periods.find(p => p.id === detailPeriodId)
+    if (!period) return
 
-    const coords = journey.waypoints
-      .map(wp => cityById[wp.cityId]?.coords)
-      .filter(Boolean)
+    // A period's frame is its itinerary plus the settings of its events — the
+    // primeval period has no itinerary at all, only Ararat and Babel.
+    const coords = [
+      ...period.waypoints.map(wp => wp.placeId),
+      ...data.events.filter(e => e.periodId === period.id).map(e => e.placeId),
+    ].map(id => placeById[id]?.coords).filter(Boolean)
     if (coords.length === 0) return
 
     const lons = coords.map(c => c[0])
     const lats = coords.map(c => c[1])
-    // Margin is a share of the period's own extent. It used to be a flat ±2°,
-    // inherited from Paul's world where a journey spanned the Mediterranean and
-    // two degrees was a modest frame. Gospel periods span 0.03° to 1.1°, so the
-    // padding swamped the subject: every period resolved to k≈0.5 regardless of
-    // size, which meant clicking a bar to *drill in* zoomed further out than the
-    // atlas's own opening view. The floor keeps a single-city period sane.
-    const padLon = Math.max((Math.max(...lons) - Math.min(...lons)) * 0.12, 0.012)
-    const padLat = Math.max((Math.max(...lats) - Math.min(...lats)) * 0.12, 0.012)
+    // Margin is a share of the period's own extent (a flat margin either swamps
+    // a small period or vanishes on a large one). The floor keeps a period
+    // confined to Canaan from zooming in past any context.
+    const padLon = Math.max((Math.max(...lons) - Math.min(...lons)) * 0.12, 0.4)
+    const padLat = Math.max((Math.max(...lats) - Math.min(...lats)) * 0.12, 0.4)
 
     const [x0, y0] = projection([Math.min(...lons) - padLon, Math.max(...lats) + padLat])
     const [x1, y1] = projection([Math.max(...lons) + padLon, Math.min(...lats) - padLat])
@@ -1532,38 +1313,43 @@ export default function MapView({
     const ty = H / 2 - scale * (y0 + y1) / 2
 
     d3.select(svgRef.current)
-      .transition('zoom-to-journey').duration(800).ease(d3.easeCubicInOut)
+      .transition('zoom-to-period').duration(800).ease(d3.easeCubicInOut)
       .call(zoomRef.current.transform, d3.zoomIdentity.translate(tx, ty).scale(scale))
 
-  }, [detailJourneyId, projection, cityById])
+  }, [detailPeriodId, projection, placeById])
 
-  // ── Timeline stop hover → glow city dot on map ────────────────────────
+  // ── Hover from elsewhere (a timeline stop, the reader's current place) →
+  // glow the place on the map. Set as attributes with no transition: the
+  // Claude browser pane runs with document.hidden, where d3 transitions may
+  // never finish, and the reader drives this on every scroll stop anyway.
+  // Regions carry no dot, so their label brightens instead.
   useEffect(() => {
     if (!mapGRef.current) return
     const g = d3.select(mapGRef.current)
+    const k = kRef.current
+    const sp = k <= K_MARK_CAP ? Math.pow(k, 0.6) : k / MARK_CAP_S
 
-    g.selectAll('.city-dot').each(function() {
-      const el     = d3.select(this)
-      const cityId = el.attr('data-city')
-      const isHovered = cityId === hoveredCityId
-
-      if (isHovered) {
+    g.selectAll('.place-dot').each(function() {
+      const el = d3.select(this)
+      const on = el.attr('data-place') === hoveredPlaceId
+      if (on) {
         el.raise()
-          .transition('glow').duration(120)
-          .attr('r', function() { return parseFloat(el.attr('r')) * 1.0 }) // preserve r, just trigger filter
-          .attr('filter', 'url(#city-glow)')
-          .attr('stroke', '#c9a84c')
-          .attr('stroke-width', 2)
+          .attr('data-hot', '1')
+          .attr('filter', 'url(#place-glow)')
+          .attr('stroke', ink.glow)
+          .attr('stroke-width', 2 / sp)
           .attr('stroke-opacity', 1)
-      } else {
-        el.transition('glow').duration(200)
-          .attr('filter', null)
-          .attr('stroke', '#060d1a')
-          .attr('stroke-width', el.attr('data-city') ? 0.5 : 0.5)
-          .attr('stroke-opacity', 1)
+      } else if (this.dataset.hot) {
+        delete this.dataset.hot
+        el.attr('filter', null)
+          .attr('stroke', this.dataset.certainty === 'approximate' || this.dataset.certainty === 'contested' ? ink.mark : ink.dotRim)
+          .attr('stroke-width', +this.dataset.sw0 / sp)
       }
     })
-  }, [hoveredCityId])
+    g.selectAll('.region-label').each(function() {
+      d3.select(this).attr('fill', this.dataset.place === hoveredPlaceId ? ink.glow : ink.region)
+    })
+  }, [hoveredPlaceId, ink, theme, activePeriods, selectedEventId])
 
   return (
     <div ref={containerRef} className="map-svg-wrapper" style={{ position: 'relative', width: '100%', height: '100%' }}>
@@ -1574,7 +1360,7 @@ export default function MapView({
         style={{ width: '100%', height: '100%' }}
       >
         <defs>
-          <filter id="city-glow" x="-80%" y="-80%" width="260%" height="260%">
+          <filter id="place-glow" x="-80%" y="-80%" width="260%" height="260%">
             <feGaussianBlur stdDeviation="4" result="blur" />
             <feMerge>
               <feMergeNode in="blur" />
@@ -1582,46 +1368,46 @@ export default function MapView({
             </feMerge>
           </filter>
         </defs>
-        <rect width={W} height={H} fill={isLight ? '#b8c8d4' : '#060d1a'} />
+        <rect width={W} height={H} fill={ink.sea} />
         <g ref={mapGRef} />
       </svg>
 
-      {/* Scale bar — fixed 50 km reference, bottom-right */}
+      {/* Scale bar — fixed 200 km reference, bottom-right */}
       <ScaleBar projection={projection} theme={theme} fitMode={fitMode} />
 
-      {segmentTip && !tooltipCity && (
-        <div className="city-tooltip" style={{
+      {segmentTip && !tooltipPlace && (
+        <div className="place-tooltip" style={{
           position: 'absolute',
           left: segmentTip.x + 16,
           top:  segmentTip.y - 12,
           pointerEvents: 'none',
         }}>
-          <div className="city-tooltip__name" style={{ fontSize: 11 }}>
+          <div className="place-tooltip__name" style={{ fontSize: 11 }}>
             {segmentTip.from} → {segmentTip.to}
           </div>
-          <div className="city-tooltip__desc" style={{ fontSize: 13, marginBottom: 0 }}>
+          <div className="place-tooltip__desc" style={{ fontSize: 13, marginBottom: 0 }}>
             ~{segmentTip.km.toLocaleString()} km
           </div>
         </div>
       )}
 
-      {tooltipCity && (
-        <div className="city-tooltip" style={{
+      {tooltipPlace && (
+        <div className="place-tooltip" style={{
           position: 'absolute',
           left: tooltipPos.x + 16,
           top:  tooltipPos.y - 12,
           pointerEvents: 'none',
         }}>
-          <div className="city-tooltip__name">{tooltipCity.name}</div>
-          {tooltipCity.modernName && (
-            <div className="city-tooltip__modern">{tooltipCity.modernName}</div>
+          <div className="place-tooltip__name">{tooltipPlace.name}</div>
+          {tooltipPlace.modernName && (
+            <div className="place-tooltip__modern">{tooltipPlace.modernName}</div>
           )}
-          <div className="city-tooltip__desc">{tooltipCity.description}</div>
-          {tooltipCity.ref && (
-            <div className="city-tooltip__ref">{tooltipCity.ref}</div>
-          )}
-          {hasSitePlan(tooltipCity.id) && (
-            <div className="city-tooltip__plan">Click for the town plan</div>
+          <div className={`place-tooltip__cert place-tooltip__cert--${tooltipPlace.certainty}`}>
+            {data.certaintyKey[tooltipPlace.certainty] ?? tooltipPlace.certainty}
+          </div>
+          <div className="place-tooltip__desc">{tooltipPlace.identification}</div>
+          {tooltipPlace.ref && (
+            <div className="place-tooltip__ref">{tooltipPlace.ref}</div>
           )}
         </div>
       )}

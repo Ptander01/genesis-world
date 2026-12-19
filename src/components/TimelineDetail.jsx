@@ -1,11 +1,11 @@
 import { useMemo, useRef, useEffect, useState } from 'react'
-import PaulStopTrack from './PaulStopTrack'
-import PaulEventTrack from './PaulEventTrack'
-import ChurchTrack from './ChurchTrack'
-import journeyData from '../data/gospels-data.json'
+import StopTrack from './StopTrack'
+import EventTrack from './EventTrack'
+import PlaceTrack from './PlaceTrack'
+import data from '../data/genesis-data.json'
 import { CATEGORY_LEGEND } from '../lib/eventCategory.js'
 
-const cityById = Object.fromEntries(journeyData.cities.map(c => [c.id, c]))
+const placeById = Object.fromEntries(data.places.map(c => [c.id, c]))
 
 function haversineKm([lon1, lat1], [lon2, lat2]) {
   const R = 6371
@@ -16,19 +16,19 @@ function haversineKm([lon1, lat1], [lon2, lat2]) {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
 }
 
-function JourneyStats({ journey }) {
+function PeriodStats({ period }) {
   const { totalDays, totalKm, cityCount } = useMemo(() => {
-    const wps = journey.waypoints
+    const wps = period.waypoints
     let km = 0
     for (let i = 1; i < wps.length; i++) {
-      const a = cityById[wps[i - 1].cityId]?.coords
-      const b = cityById[wps[i].cityId]?.coords
+      const a = placeById[wps[i - 1].placeId]?.coords
+      const b = placeById[wps[i].placeId]?.coords
       if (a && b) km += haversineKm(a, b)
     }
     const days = wps.reduce((s, w) => s + (w.durationDays || 0), 0)
-    const unique = new Set(wps.map(w => w.cityId)).size
+    const unique = new Set(wps.map(w => w.placeId)).size
     return { totalDays: days, totalKm: Math.round(km), cityCount: unique }
-  }, [journey])
+  }, [period])
 
   const years = Math.round(totalDays / 365 * 10) / 10
 
@@ -46,7 +46,7 @@ function JourneyStats({ journey }) {
       <span className="jstat-sep">·</span>
       <span className="jstat-item">
         <span className="jstat-val">{cityCount}</span>
-        <span className="jstat-unit">cities</span>
+        <span className="jstat-unit">places</span>
       </span>
     </div>
   )
@@ -108,7 +108,7 @@ function StopNoteCard({ stop, city, onClose }) {
   return (
     <div className="snc">
       <div className="snc-header">
-        <span className="snc-city">{city?.name ?? stop.cityId}</span>
+        <span className="snc-city">{city?.name ?? stop.placeId}</span>
         {city?.modernName && <span className="snc-modern">{city.modernName}</span>}
         <button className="snc-close" onClick={onClose}>✕</button>
       </div>
@@ -119,27 +119,27 @@ function StopNoteCard({ stop, city, onClose }) {
 }
 
 export default function TimelineDetail({
-  journey,
-  churchEvents,
-  activeChurchTracks,
-  onChurchTrackToggle,
+  period,
+  placeEvents,
+  activePlaceTracks,
+  onPlaceTrackToggle,
   timelineYear,
-  onCityHover,
-  hoveredCityId,
+  onPlaceHover,
+  hoveredPlaceId,
 }) {
-  const journeyChurchEvents = useMemo(
-    () => (journey ? churchEvents.filter(e => e.journeyId === journey.id) : []),
-    [churchEvents, journey]
+  const periodPlaceEvents = useMemo(
+    () => (period ? placeEvents.filter(e => e.periodId === period.id) : []),
+    [placeEvents, period]
   )
 
-  const churchIds = useMemo(() => {
+  const placeIds = useMemo(() => {
     const seen = new Set()
     const ids  = []
-    for (const ev of journeyChurchEvents) {
-      if (!seen.has(ev.churchId)) { seen.add(ev.churchId); ids.push(ev.churchId) }
+    for (const ev of periodPlaceEvents) {
+      if (!seen.has(ev.placeId)) { seen.add(ev.placeId); ids.push(ev.placeId) }
     }
     return ids
-  }, [journeyChurchEvents])
+  }, [periodPlaceEvents])
 
   // Scroll sync on the inner .tld-track-area elements
   const bodyRef    = useRef(null)
@@ -162,46 +162,46 @@ export default function TimelineDetail({
 
     containers.forEach(el => el.addEventListener('scroll', onScroll))
     return () => containers.forEach(el => el.removeEventListener('scroll', onScroll))
-  }, [activeChurchTracks])
+  }, [activePlaceTracks])
 
   const [selectedStop, setSelectedStop] = useState(null)
 
-  if (!journey) return null
+  if (!period) return null
 
-  const jColor = journey.color
+  const jColor = period.color
 
   return (
     <div className="tl-detail-body" ref={bodyRef}>
-      <JourneyStats journey={journey} />
+      <PeriodStats period={period} />
 
       {/* Row 1: stops + events */}
-      <div className="tld-journey-scroll">
+      <div className="tld-period-scroll">
         <LabelCol sections={[
           {
             name: 'STOPS',
             height: 130,
             items: [
               { shape: 'circle', color: jColor,    size: 3,   label: 'Stop (dot size = length of stay)' },
-              { shape: 'circle', color: '#c9a84c', size: 5,   label: 'Extended stay (>3 months) — gold glow when active' },
+              { shape: 'circle', color: 'var(--accent)', size: 5,   label: 'Extended stay (>3 months)' },
             ],
           },
           {
             name: 'EVENTS',
             flex: 1,
             items: [
-              { shape: 'circle',  color: '#c9a84c', size: 5,   label: 'Major moment in the ministry' },
-              { shape: 'circle',  color: '#7a6430', size: 3,   label: 'Lesser moment' },
+              { shape: 'circle',  color: 'var(--accent)', size: 5,   label: 'Flag event' },
+              { shape: 'circle',  color: 'var(--accent-dim)', size: 3,   label: 'Event in this period' },
             ],
           },
         ]} />
         <div className="tld-track-area">
-          <PaulStopTrack journey={journey} timelineYear={timelineYear} onCityHover={onCityHover} hoveredCityId={hoveredCityId} onStopClick={setSelectedStop} />
-          <PaulEventTrack journey={journey} timelineYear={timelineYear} onCityHover={onCityHover} hoveredCityId={hoveredCityId} />
+          <StopTrack period={period} timelineYear={timelineYear} onPlaceHover={onPlaceHover} hoveredPlaceId={hoveredPlaceId} onStopClick={setSelectedStop} />
+          <EventTrack period={period} timelineYear={timelineYear} onPlaceHover={onPlaceHover} hoveredPlaceId={hoveredPlaceId} />
         </div>
       </div>
 
       {/* Row 2: one thread per place touched in this period */}
-      {churchIds.length > 0 && (
+      {placeIds.length > 0 && (
         <div className="tld-letters-scroll">
           <LabelCol sections={[
             {
@@ -211,41 +211,41 @@ export default function TimelineDetail({
             },
           ]} />
           <div className="tld-track-area tld-track-area--letters">
-            <div className="tld-church-section">
+            <div className="tld-place-section">
               <div className="ct-pills">
-                {churchIds.map(churchId => {
-                  const active = activeChurchTracks.has(churchId)
+                {placeIds.map(placeId => {
+                  const active = activePlaceTracks.has(placeId)
                   return (
                     <button
-                      key={churchId}
-                      className={`ct-pill${active ? ' ct-pill--active' : ''}${hoveredCityId === churchId ? ' ct-pill--hot' : ''}`}
-                      style={{ '--pill-color': journey.color }}
-                      onClick={() => onChurchTrackToggle(churchId)}
-                      onMouseEnter={() => onCityHover?.(churchId)}
-                      onMouseLeave={() => onCityHover?.(null)}
+                      key={placeId}
+                      className={`ct-pill${active ? ' ct-pill--active' : ''}${hoveredPlaceId === placeId ? ' ct-pill--hot' : ''}`}
+                      style={{ '--pill-color': period.color }}
+                      onClick={() => onPlaceTrackToggle(placeId)}
+                      onMouseEnter={() => onPlaceHover?.(placeId)}
+                      onMouseLeave={() => onPlaceHover?.(null)}
                     >
                       <span
                         className="ct-pill-dot"
-                        style={{ background: active ? journey.color : undefined }}
+                        style={{ background: active ? period.color : undefined }}
                       />
-                      {churchId.charAt(0).toUpperCase() + churchId.slice(1)}
+                      {placeById[placeId]?.name ?? placeId}
                     </button>
                   )
                 })}
               </div>
 
-              {churchIds.some(id => activeChurchTracks.has(id)) &&
-                churchIds
-                  .filter(id => activeChurchTracks.has(id))
-                  .map(churchId => (
-                    <ChurchTrack
-                      key={churchId}
-                      journey={journey}
-                      churchId={churchId}
-                      events={journeyChurchEvents.filter(e => e.churchId === churchId)}
+              {placeIds.some(id => activePlaceTracks.has(id)) &&
+                placeIds
+                  .filter(id => activePlaceTracks.has(id))
+                  .map(placeId => (
+                    <PlaceTrack
+                      key={placeId}
+                      period={period}
+                      placeId={placeId}
+                      events={periodPlaceEvents.filter(e => e.placeId === placeId)}
                       timelineYear={timelineYear}
-                      onCityHover={onCityHover}
-                      hoveredCityId={hoveredCityId}
+                      onPlaceHover={onPlaceHover}
+                      hoveredPlaceId={hoveredPlaceId}
                     />
                   ))
               }
@@ -257,7 +257,7 @@ export default function TimelineDetail({
       {selectedStop && (
         <StopNoteCard
           stop={selectedStop}
-          city={cityById[selectedStop.cityId]}
+          city={placeById[selectedStop.placeId]}
           onClose={() => setSelectedStop(null)}
         />
       )}

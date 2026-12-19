@@ -1,12 +1,14 @@
 import { useRef, useEffect } from 'react'
 // Imported (not served from /public) so Vite content-hashes the filenames — a changed
 // image gets a new URL, so browser/CDN caches can never serve a stale layer.
-import image1Sky from '../assets/hero/image1_sky.webp'
-import image2Midground from '../assets/hero/image2_midground.webp'
-import image3Foreground from '../assets/hero/image3_foreground.webp'
+// The layers are generated SVG (scripts/build-hero-art.mjs): a Negev night over
+// Abraham's tents — "look now toward the sky, and count the stars" (Gen 15:5).
+import image1Sky from '../assets/hero/genesis-sky.svg'
+import image2Midground from '../assets/hero/genesis-ridges.svg'
+import image3Foreground from '../assets/hero/genesis-tents.svg'
 
-const GREEK = 'Ἐν ἀρχῇ ἦν ὁ λόγος'
-const GREEK_TRANS = 'In the beginning was the Word · John 1:1'
+const VERSE = 'בְּרֵאשִׁית בָּרָא אֱלֹהִים'
+const VERSE_TRANS = 'In the beginning, God created · Genesis 1:1'
 
 // ── Depth-glide parallax ─────────────────────────────────────────────────────
 // The scene is PINNED (sticky stage inside a tall scroll track). Scrolling glides
@@ -167,12 +169,12 @@ export default function HeroLanding({ onEnter }) {
           {/* Content Overlay — centered title area only */}
           <div className="hero-content" ref={contentRef}>
             <div className="hero-title-area">
-              <div className="hero-kicker">An Atlas of the Gospels</div>
-              <h1 className="hero-title">Jesus&rsquo;s World</h1>
-              <p className="hero-sub">The places, the people, and the four years that changed the world.</p>
+              <div className="hero-kicker">An Atlas of Genesis</div>
+              <h1 className="hero-title">Genesis World</h1>
+              <p className="hero-sub">From Ur to Egypt — the places, the people, and the promise.</p>
               <div className="hero-verse" tabIndex={0}>
-                <span className="hero-verse-text">{GREEK}</span>
-                <span className="hero-verse-tip">{GREEK_TRANS}</span>
+                <span className="hero-verse-text" lang="he" dir="rtl">{VERSE}</span>
+                <span className="hero-verse-tip">{VERSE_TRANS}</span>
               </div>
               <button className="hero-enter" onClick={enter} type="button">
                 <span>Enter the Atlas</span>

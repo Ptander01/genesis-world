@@ -1,15 +1,15 @@
-// NavTabs — the app-shell mode switcher (Atlas / Charts / Reader), rendered in the
-// header of each surface so every mode is one click from the others. Routes are
-// hash-based (see Root.jsx); `current` marks the active surface.
+// NavTabs — the app-shell mode switcher, rendered in the header of each surface
+// so every mode is one click from the others. Routes are hash-based (see
+// Root.jsx); `current` marks the active surface.
 //
-// One reader, not two: the curated Passion Week material briefly had its own
-// "Reader" tab alongside "Gospels", which read as two competing surfaces. Its
-// scenes are now folded into the days of the plan they belong to.
+// Context is listed only once it has studies: the pane's engine is kept, but a
+// tab leading to an empty page is worse than no tab.
+import { TOPICS } from '../data/context/index.js'
+
 const MODES = [
   { key: 'atlas', label: 'Atlas', hash: '' },
-  { key: 'charts', label: 'Charts', hash: '/visuals' },
-  { key: 'reader', label: 'Reader', hash: '/gospels' },
-  { key: 'context', label: 'Context', hash: '/context' },
+  { key: 'reader', label: 'Reader', hash: '/read' },
+  ...(TOPICS.length ? [{ key: 'context', label: 'Context', hash: '/context' }] : []),
 ]
 
 export default function NavTabs({ current }) {

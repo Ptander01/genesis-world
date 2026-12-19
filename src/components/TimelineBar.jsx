@@ -1,24 +1,23 @@
 import { useRef, useEffect, useState, useCallback } from 'react'
 import * as d3 from 'd3'
-import journeyData from '../data/gospels-data.json'
+import data from '../data/genesis-data.json'
 import TimelineDetail from './TimelineDetail'
 import TimelineDefs from './TimelineDefs'
 import { mat, bevelRect } from '../utils/timelineMaterial'
-import { categoryOf } from '../lib/eventCategory.js'
-import { inLens, isAllFour } from '../lib/attestation.js'
+import { formatYear, tickYear } from '../lib/years.js'
 
 const M  = mat('pbw')    // main overview SVG
-const MS = mat('tls')    // city story row
+const MS = mat('tls')    // place story row
 const MM = mat('tlm')    // detail-mode mini strip
 
 const TW = 1200
 const TH = 290
 
-// ── 4-state books layout (see src/data/TIMELINE-BOOKS-4STATE-PROTOTYPE.md) ──
+// ── 4-state flag layout (see src/data/TIMELINE-EVENTS-4STATE-PROTOTYPE.md) ──
 const PL = 80            // left edge of the year scale
 const PR = 60            // right margin (TW − 1140)
-const BY = 24            // journey bar band top
-const BH = 16            // journey bar band height
+const BY = 24            // period bar band top
+const BH = 16            // period bar band height
 const FAY = 8            // state-0/1 flag dot row (even books, above bars)
 const FBY = 48           // state-0/1 flag dot row (odd books, below bars)
 const AXIS_Y = 62
@@ -32,8 +31,8 @@ const S3_ROWS = 4
 const S3_BOTTOM = CR3_S3 + CH_S3
 
 const VIEWBOXES = [
-  [0, 0, TW, 78],    // state 0 — journey bars only
-  [0, 0, TW, 78],    // state 1 — bars + book flags
+  [0, 0, TW, 78],    // state 0 — period bars only
+  [0, 0, TW, 78],    // state 1 — bars + event flags
   [0, 0, TW, 150],   // state 2 — both rows, compact chips (chips end ~y=133)
   [0, 75, TW, S3_BOTTOM - 75],  // state 3 — events only, four shelves
 ]
@@ -44,32 +43,52 @@ const H_MIN = [72, 72, 112, 188]
 const H_MAX = [126, 126, 206, 306]
 const STATE_LABELS  = ['Periods', 'Events Appear', 'Periods + Events', 'The Events']
 
-const xScale = d3.scaleLinear().domain([29, 33.5]).range([80, 1140])
+// The BC axis, early chronology, padded a few years either side so the first
+// and last flags (Abram's birth year, Joseph's death) don't sit on the frame.
+// Negative years run left to right toward zero, so a plain linear scale works.
+const DOMAIN = [data.dateRange[0] - 14, data.dateRange[1] + 12]
+const xScale = d3.scaleLinear().domain(DOMAIN).range([80, 1140])
 
-// Minimum on-screen width for a capsule bar so a day-scale period (Passion
-// Week is barely a week on a 4.5-year axis) still shows a visible nub.
+// Minimum on-screen width for a capsule bar.
 const MIN_BAR_W = 7
 
-const CAPSULE_BARS = journeyData.journeys.map(j => ({
-  id: j.id, color: j.color, dr: j.dateRange, dashed: j.id === 'period-6',
-}))
+// Capsule bars for the dated periods, each in the first lane it fits without
+// overlapping. Abraham (2166–1991) and Isaac & Jacob (2006–1899) overlap by
+// fifteen years — Abraham dies when the twins are fifteen — so the band splits
+// into two lanes rather than letting one period paint over the other. The
+// undated primeval period has no bar on a BC axis.
+const LANE_GAP = 1
+const LANE_H = (BH - LANE_GAP) / 2
+const CAPSULE_BARS = (() => {
+  const laneEnds = []
+  return data.periods.filter(p => p.dateRange).map(p => {
+    let lane = laneEnds.findIndex(end => end <= p.dateRange[0])
+    if (lane < 0) { lane = laneEnds.length; laneEnds.push(p.dateRange[1]) }
+    else laneEnds[lane] = p.dateRange[1]
+    return { id: p.id, color: p.color, dr: p.dateRange, lane, y: BY + lane * (LANE_H + LANE_GAP), h: LANE_H }
+  })
+})()
+const barX = bar => {
+  const x1 = xScale(Math.max(DOMAIN[0], bar.dr[0])) + 1.5
+  const x2 = Math.max(xScale(Math.min(DOMAIN[1], bar.dr[1])) - 1.5, x1 + MIN_BAR_W)
+  return [x1, x2]
+}
 
-// Whole ministry years; Passovers (John 2:13; 6:4; 11:55) fall at 30, 32, 33.
-const YEAR_TICKS = [29, 30, 31, 32, 33]
+// Every fifty years, labelled as bare numbers; the axis says "BC" once.
+const YEAR_TICKS = d3.range(-2150, DOMAIN[1], 50)
 
 const jColor = {}
-journeyData.journeys.forEach(j => { jColor[j.id] = j.color })
+data.periods.forEach(j => { jColor[j.id] = j.color })
 
-const BOOKS = journeyData.books.map((b, i) => ({
+// The flag roster is `data.events` — one definition, so the flags cannot drift
+// from the list the panel and the reader use. Only dated events can sit on a BC
+// axis; the four primeval flags (Creation, the Fall, the Flood, Babel) belong
+// to the undated prologue band, which arrives with the January timeline work.
+const EVENTS = data.events.filter(e => e.year != null).map((b, i) => ({
   ...b,
   row: i % 2,
-  dt: (b.dateRange[0] + b.dateRange[1]) / 2,
+  dt: b.year,
 }))
-
-// How far a flag fades when the selected Gospel doesn't record it. Dimmed, not
-// removed — the row is a fixed chronological spine, so nothing may move or
-// vanish on a lens change; the gaps are the point.
-const LENS_DIM = 0.25
 
 // One-dimensional collision resolver — shared by the flag row, the state-2
 // chips and the state-3 shelves, so "several events land on the same pixel" is
@@ -104,13 +123,15 @@ function packRow(items, gap, lo, hi) {
 // inside a single dot, and only the last one painted stays clickable. Resolve
 // each row the way S3_CHIPS resolves its shelves: push right, clamp to the
 // right margin, push back left. `data-stem` then routes from the displaced dot
-// back to its true date, so the encoding stays honest.
+// back to its true date, so the encoding stays honest. Genesis clusters too:
+// Mamre and Sodom (18–19) are a day apart, Peniel and the meeting with Esau
+// (32–33) weeks apart, on a 360-year axis.
 const FLAG_GAP = 2 * 2.4 + 3             // clear the state-1 ring, plus a hair
 const FLAG_X = (() => {
   const out = {}
   ;[0, 1].forEach(row => {
     packRow(
-      BOOKS.filter(b => b.row === row)
+      EVENTS.filter(b => b.row === row)
         .map(b => ({ id: b.id, x: xScale(b.dt), w: 2 * FDR }))
         .sort((a, b) => a.x - b.x),
       FLAG_GAP, PL, TW - PR,
@@ -120,15 +141,15 @@ const FLAG_X = (() => {
 })()
 const flagX = b => FLAG_X[b.id]
 
-// State-3 chip layout — collision-resolved per row (prison epistles cluster at AD 60–62)
+// State-3 chip layout — collision-resolved per shelf
 const S3_CHIPS = (() => {
   const CPX = 7.8, CPAD = 28, GAP = 6
-  const chips = BOOKS.map(b => ({
+  const chips = EVENTS.map(b => ({
     id: b.id,
     idealCx: xScale(b.dt),
     cx: xScale(b.dt),
     x: xScale(b.dt),
-    w: Math.max(xScale(b.dateRange[1]) - xScale(b.dateRange[0]), b.name.length * CPX + CPAD),
+    w: b.name.length * CPX + CPAD,
     row: b.row,
   }))
   // Sixteen full-length event names outgrow two shelves (the Paul engine's 13
@@ -169,11 +190,11 @@ const S2_CHIPS = (() => {
   const out = {}
   ;[0, 1].forEach(row => {
     packRow(
-      BOOKS.filter(b => b.row === row)
+      EVENTS.filter(b => b.row === row)
         .map(b => ({
           id: b.id,
           x: xScale(b.dt),
-          w: Math.max(xScale(b.dateRange[1]) - xScale(b.dateRange[0]), 34),
+          w: Math.max(b.abbrev.length * 7 + 12, 34),
         }))
         .sort((a, b) => a.x - b.x),
       6, PL, TW - PR,
@@ -257,27 +278,10 @@ function dateAttrs(b, s) {
   return { ...na, o: 0 }
 }
 
-// `dateRange` is a fractional AD year (33.256 = Friday of Passion Week), which
-// is right for the axis and useless as a label — `when` carries the prose form.
-function dateLabel(b) {
-  const s = b.when ?? `AD ${Math.round(b.dateRange[0])}`
-  return b.dateDebated ? `c. ${s}` : s
-}
+// `when` is the display form, and already says "c." for an estimate.
+const dateLabel = b => b.when ?? formatYear(b.year, b.basis)
 
-// Maps a marquee event to the site where it happened (its "church" thread).
-// This is `recipientCityIds[0]` for every event — derived rather than restated
-// so adding an event to the roster can't leave the story row behind.
-const BOOK_CHURCH = Object.fromEntries(
-  journeyData.books.map(b => [b.id, b.recipientCityIds[0]])
-)
-
-const cityById = Object.fromEntries(journeyData.cities.map(c => [c.id, c]))
-
-// Sites without a "founding"-type event — story row shows a context note
-// instead of a first-act→moment bracket
-const ORIGIN_NOTES = {
-  'galilee-mountain': 'The appointed mountain where the eleven were sent · Matt 28:16',
-}
+const placeById = Object.fromEntries(data.places.map(c => [c.id, c]))
 
 function stopR(days) {
   if (!days || days < 7)  return 4
@@ -287,39 +291,27 @@ function stopR(days) {
   return 11
 }
 
-// Same events as the detail view's PLACES threads — coloured from the same
-// category vocabulary so a marker means the same thing in both places.
-
-function CityStoryRow({ selectedBook, onJourneyDrill }) {
+// When a flag is selected, a thread for its place: every time any period's
+// itinerary passes through it, and every dated period event set there. Bethel
+// is the clearest case — Abram's altar (2091), his return (2088), Jacob's
+// ladder (1930) and the return to Bethel (1902) on one line.
+function PlaceStoryRow({ selectedEvent, onPeriodDrill }) {
   const [hovered, setHovered] = useState(null)
-  const churchId = BOOK_CHURCH[selectedBook?.id]
-  if (!churchId) return null
+  const placeId = selectedEvent?.placeId
+  const place = placeById[placeId]
+  if (!place || selectedEvent.year == null) return null
 
-  const city = cityById[churchId]
-  const cityName = city?.name ?? churchId
-
-  // All waypoint visits to this city across all journeys
   const visits = []
-  journeyData.journeys.forEach(j => {
+  data.periods.forEach(j => {
     j.waypoints.forEach(wp => {
-      if (wp.cityId === churchId) {
-        visits.push({ key: `${j.id}-${wp.year}`, journeyId: j.id, year: wp.year, durationDays: wp.durationDays, color: j.color, shortName: j.shortName })
+      if (wp.placeId === placeId && wp.year != null) {
+        visits.push({ key: `${j.id}-${wp.year}-${visits.length}`, periodId: j.id, year: wp.year, durationDays: wp.durationDays, color: j.color, shortName: j.shortName, note: wp.note })
       }
     })
   })
+  const happenings = data.periodEvents.filter(e => e.placeId === placeId && e.year != null)
 
-  // Church events for this church
-  const churchEvts = journeyData.churchEvents.filter(e => e.churchId === churchId)
-
-  // Book letter marker
-  const bookMid = (selectedBook.dateRange[0] + selectedBook.dateRange[1]) / 2
-
-  // Planted → letter gap bracket (or origin note when Paul didn't plant the church)
-  const founding   = churchEvts.find(e => e.type === 'founding')
-  const originNote = !founding ? ORIGIN_NOTES[churchId] : null
-
-  // Thread line spans all touchpoints
-  const allYears = [...visits.map(v => v.year), ...churchEvts.map(e => e.year), selectedBook.dateRange[0], selectedBook.dateRange[1]]
+  const allYears = [...visits.map(v => v.year), ...happenings.map(e => e.year), selectedEvent.year]
   const threadX1 = xScale(Math.min(...allYears))
   const threadX2 = xScale(Math.max(...allYears))
 
@@ -340,40 +332,14 @@ function CityStoryRow({ selectedBook, onJourneyDrill }) {
       {/* Section label */}
       <text x={40} y={TRACK_Y + 4} textAnchor="middle"
         fontFamily="Cinzel, serif" fontSize={9} letterSpacing={1.5} fill="var(--muted)"
-      >{cityName.toUpperCase()}</text>
+      >{place.name.toUpperCase()}</text>
 
       {/* Thread line */}
       <line x1={threadX1} y1={TRACK_Y} x2={threadX2} y2={TRACK_Y}
-        stroke="#c9a84c" strokeWidth={0.8} strokeOpacity={0.18} strokeDasharray="4 4"
+        stroke="var(--accent)" strokeWidth={0.8} strokeOpacity={0.25} strokeDasharray="4 4"
         vectorEffect="non-scaling-stroke" />
 
-      {/* Planted → letter gap bracket */}
-      {founding && bookMid > founding.year && (() => {
-        const xF  = xScale(founding.year)
-        const xL  = xScale(bookMid)
-        const gap = bookMid - founding.year
-        const gapLabel = gap < 1 ? 'within the year' : `~${Math.round(gap)} yrs later`
-        const BR_Y = 9
-        return (
-          <g pointerEvents="none">
-            <path d={`M ${xF} ${BR_Y + 4} V ${BR_Y} H ${xL} V ${BR_Y + 4}`}
-              fill="none" stroke="#c9a84c" strokeWidth={0.8} strokeOpacity={0.35}
-              vectorEffect="non-scaling-stroke" shapeRendering="crispEdges" />
-            <text x={(xF + xL) / 2} y={BR_Y - 2.5} textAnchor="middle"
-              fontFamily="Cormorant Garamond, serif" fontStyle="italic" fontSize={9.5}
-              fill="#c9a84c" fillOpacity={0.85}
-            >planted AD {Math.round(founding.year)} · letter {gapLabel}</text>
-          </g>
-        )
-      })()}
-      {originNote && (
-        <text x={clamp((threadX1 + threadX2) / 2, 200, TW - 200)} y={6.5} textAnchor="middle"
-          fontFamily="Cormorant Garamond, serif" fontStyle="italic" fontSize={9.5}
-          fill="#4A7C6F" fillOpacity={0.9} pointerEvents="none"
-        >{originNote}</text>
-      )}
-
-      {/* Journey visit markers */}
+      {/* Itinerary visits */}
       {visits.map((v, i) => {
         const x  = xScale(v.year)
         const r  = stopR(v.durationDays)
@@ -383,7 +349,7 @@ function CityStoryRow({ selectedBook, onJourneyDrill }) {
           <g key={v.key} style={{ cursor: 'pointer' }}
             onMouseEnter={() => setHovered(v.key)}
             onMouseLeave={() => setHovered(null)}
-            onClick={() => onJourneyDrill(v.journeyId)}
+            onClick={() => onPeriodDrill(v.periodId)}
           >
             <circle cx={x} cy={TRACK_Y} r={isH ? r + 2 : r}
               fill={v.color} fillOpacity={isH ? 0.55 : 0.3}
@@ -400,15 +366,15 @@ function CityStoryRow({ selectedBook, onJourneyDrill }) {
               textAnchor="middle" fontFamily="Cinzel, serif" fontSize={8.5} letterSpacing={0.5}
               fill={v.color} fillOpacity={isH ? 1 : 0.65}
               style={{ pointerEvents: 'none' }}
-            >{isH ? v.shortName : `AD ${Math.round(v.year)}`}</text>
+            >{isH ? v.shortName : tickYear(v.year)}</text>
           </g>
         )
       })}
 
-      {/* Church event markers */}
-      {churchEvts.map((ev, i) => {
+      {/* Period events set at this place */}
+      {happenings.map((ev, i) => {
         const x    = xScale(ev.year)
-        const col  = categoryOf(ev).color
+        const col  = jColor[ev.periodId] ?? 'var(--cream-dim)'
         const isH  = hovered === ev.id
         const sz   = 6
         return (
@@ -438,16 +404,16 @@ function CityStoryRow({ selectedBook, onJourneyDrill }) {
         )
       })}
 
-      {/* Letter / book marker — gold diamond, always labelled */}
+      {/* The selected event — accent diamond, always labelled */}
       {(() => {
-        const x  = xScale(bookMid)
+        const x  = xScale(selectedEvent.year)
         const sz = 9
         return (
           <g>
             <polygon
               points={`${x},${TRACK_Y-sz} ${x+sz},${TRACK_Y} ${x},${TRACK_Y+sz} ${x-sz},${TRACK_Y}`}
-              fill="#c9a84c" fillOpacity={0.55}
-              stroke="#c9a84c" strokeWidth={1.5} strokeOpacity={0.9}
+              fill="var(--accent)" fillOpacity={0.55}
+              stroke="var(--accent)" strokeWidth={1.5} strokeOpacity={0.9}
               vectorEffect="non-scaling-stroke"
               filter={MS.cast}
             />
@@ -457,8 +423,8 @@ function CityStoryRow({ selectedBook, onJourneyDrill }) {
             />
             <text x={x} y={ABOVE_Y - 2}
               textAnchor="middle" fontFamily="Cinzel, serif" fontSize={10} letterSpacing={0.5}
-              fill="#e9c86c" style={{ pointerEvents: 'none' }}
-            >{selectedBook.abbrev}</text>
+              fill="var(--accent-lt)" style={{ pointerEvents: 'none' }}
+            >{selectedEvent.abbrev}</text>
           </g>
         )
       })()}
@@ -470,7 +436,7 @@ function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)) }
 
 function getSvgYear(clientX, svgEl) {
   const r = svgEl.getBoundingClientRect()
-  return clamp(xScale.invert(((clientX - r.left) / r.width) * TW), 29, 33.5)
+  return clamp(xScale.invert(((clientX - r.left) / r.width) * TW), data.dateRange[0], data.dateRange[1])
 }
 
 /**
@@ -492,37 +458,38 @@ function placeScrubber(node, year) {
   g.select('.s-line').attr('x1', x).attr('x2', x)
   g.select('.s-handle').attr('transform', `translate(${x},0)`)
   g.select('.s-tip').attr('transform', `translate(${tipX},0)`)
-  g.select('.s-tip text').text(paulNote(year))
+  g.select('.s-tip text').text(placeNote(year))
 }
 
-function paulNote(year) {
-  for (const j of journeyData.journeys) {
-    if (year < j.dateRange[0] || year > j.dateRange[1]) continue
+// The scrub pill: the year and where the story is. Periods overlap, so the
+// latest-starting period containing the year speaks.
+function placeNote(year) {
+  for (const j of [...data.periods].reverse()) {
+    if (!j.dateRange || year < j.dateRange[0] || year > j.dateRange[1]) continue
     const wp = [...j.waypoints].reverse().find(w => w.year <= year)
     if (wp) {
-      const city = journeyData.cities.find(c => c.id === wp.cityId)
-      return city ? `~AD ${Math.round(year)} · ${city.name}` : `~AD ${Math.round(year)}`
+      const place = placeById[wp.placeId]
+      return place ? `~${formatYear(year)} · ${place.name}` : `~${formatYear(year)}`
     }
   }
-  return `~AD ${Math.round(year)}`
+  return `~${formatYear(year)}`
 }
 
 export default function TimelineBar({
-  activeJourneys,
-  selectedBookId,
+  activePeriods,
+  selectedEventId,
   timelineYear,
   onYearChange,
-  onBookClick,
+  onEventClick,
   highlightRange,
   isPlaying,
-  detailJourneyId,
-  onDetailJourneyChange,
-  churchEvents,
-  activeChurchTracks,
-  onChurchTrackToggle,
-  onCityHover,
-  hoveredCityId,
-  lens = 'All',
+  detailPeriodId,
+  onDetailPeriodChange,
+  placeEvents,
+  activePlaceTracks,
+  onPlaceTrackToggle,
+  onPlaceHover,
+  hoveredPlaceId,
 }) {
   const svgRef          = useRef(null)
   const mainGRef        = useRef(null)
@@ -530,17 +497,16 @@ export default function TimelineBar({
   const defsRef         = useRef(null)
   const yearRef         = useRef(timelineYear)
   const timelineYearRef = useRef(timelineYear)
-  const revealedBooks   = useRef(new Set())
-  const lensRef         = useRef(lens)
+  const revealedEvents   = useRef(new Set())
 
   // 4-state books disclosure — local to the timeline (0=bars, 1=flags, 2=chips,
   // 3=events only). Opens on 0, the bare period bars, so the timeline starts as
   // the simplest thing it can be and the event flags arrive as the first step
   // the reader takes rather than as the state they walk in on.
-  const [bookState, setBookState] = useState(0)
-  const bookStateRef      = useRef(bookState)
-  const bookStateInit     = useRef(false)
-  const selectedBookIdRef = useRef(selectedBookId)
+  const [flagState, setFlagState] = useState(0)
+  const flagStateRef      = useRef(flagState)
+  const flagStateInit     = useRef(false)
+  const selectedEventIdRef = useRef(selectedEventId)
 
   // Card width drives per-state height (aspect-locked to the viewBox)
   const rootRef = useRef(null)
@@ -557,21 +523,8 @@ export default function TimelineBar({
   }, [])
 
   useEffect(() => {
-    selectedBookIdRef.current = selectedBookId
-  }, [selectedBookId])
-
-  // Gospel Lens — fade flags the selected Gospel doesn't record. Its own wrapper
-  // group, so it never contends with the play-mode reveal that owns `opacity` on
-  // the outer group; the fade itself is a CSS transition on [data-book-lens].
-  useEffect(() => {
-    lensRef.current = lens
-    const g = d3.select(mainGRef.current)
-    if (g.empty()) return
-    BOOKS.forEach(b => {
-      g.select(`[data-book-lens="${b.id}"]`)
-        .attr('opacity', inLens(b.gospels, lens) ? 1 : LENS_DIM)
-    })
-  }, [lens])
+    selectedEventIdRef.current = selectedEventId
+  }, [selectedEventId])
 
   useEffect(() => {
     yearRef.current         = timelineYear
@@ -580,7 +533,7 @@ export default function TimelineBar({
 
   // Reset revealed set when play stops so next play re-animates
   useEffect(() => {
-    if (!isPlaying) revealedBooks.current.clear()
+    if (!isPlaying) revealedEvents.current.clear()
   }, [isPlaying])
 
   // ── Scrubber position — fast imperative update ─────────────────────────
@@ -595,8 +548,7 @@ export default function TimelineBar({
     CAPSULE_BARS.forEach(bar => {
       const clipRect = defs.select(`[data-bar-clip="${bar.id}"]`)
       if (clipRect.empty()) return
-      const x1    = xScale(Math.max(xScale.domain()[0], bar.dr[0])) + 1.5
-      const x2    = Math.max(xScale(Math.min(xScale.domain()[1], bar.dr[1])) - 1.5, x1 + MIN_BAR_W)
+      const [x1, x2] = barX(bar)
       const fullW = Math.max(0, x2 - x1)
 
       if (timelineYear === null) {
@@ -611,34 +563,34 @@ export default function TimelineBar({
     })
   }, [timelineYear])
 
-  // ── Book diamond reveal ────────────────────────────────────────────────
+  // ── Event flag reveal ────────────────────────────────────────────────
   useEffect(() => {
     const g = d3.select(mainGRef.current)
 
-    journeyData.books.forEach(book => {
-      const bookG = g.select(`[data-book-group="${book.id}"]`)
-      if (bookG.empty()) return
+    EVENTS.forEach(ev => {
+      const eventG = g.select(`[data-event-group="${ev.id}"]`)
+      if (eventG.empty()) return
 
       if (timelineYear === null) {
-        bookG.interrupt('reveal').attr('opacity', 1).attr('transform', null)
+        eventG.interrupt('reveal').attr('opacity', 1).attr('transform', null)
         return
       }
 
-      const revealed    = book.dateRange[0] <= timelineYear
-      const wasRevealed = revealedBooks.current.has(book.id)
+      const revealed    = ev.year <= timelineYear
+      const wasRevealed = revealedEvents.current.has(ev.id)
 
       if (revealed && !wasRevealed) {
-        revealedBooks.current.add(book.id)
-        bookG
+        revealedEvents.current.add(ev.id)
+        eventG
           .attr('opacity', 0)
           .attr('transform', 'translate(0,-10)')
-        bookG.transition('reveal')
+        eventG.transition('reveal')
           .duration(420)
           .ease(d3.easeCubicOut)
           .attr('opacity', 1)
           .attr('transform', 'translate(0,0)')
       } else if (!revealed) {
-        bookG.interrupt('reveal').attr('opacity', 0).attr('transform', 'translate(0,-10)')
+        eventG.interrupt('reveal').attr('opacity', 0).attr('transform', 'translate(0,-10)')
       }
     })
   }, [timelineYear, isPlaying])
@@ -656,7 +608,7 @@ export default function TimelineBar({
 
     scrubG.append('line').attr('class', 's-line')
       .attr('y1', 0).attr('y2', TH)
-      .attr('stroke', '#c9a84c').attr('stroke-width', 1)
+      .attr('stroke', 'var(--accent)').attr('stroke-width', 1)
       .attr('stroke-dasharray', '4 3').attr('stroke-opacity', 0.7)
       .attr('vector-effect', 'non-scaling-stroke')
       .attr('shape-rendering', 'crispEdges')
@@ -665,7 +617,7 @@ export default function TimelineBar({
     const tip = scrubG.append('g').attr('class', 's-tip').attr('pointer-events', 'none')
     tip.append('rect')
       .attr('x', -54).attr('y', AXIS_Y + 2).attr('width', 108).attr('height', 14).attr('rx', 3)
-      .attr('fill', 'var(--tip-bg)').attr('stroke', '#c9a84c')
+      .attr('fill', 'var(--tip-bg)').attr('stroke', 'var(--accent)')
       .attr('stroke-width', 0.5).attr('stroke-opacity', 0.55)
       .attr('filter', M.cast)
     tip.append('rect')
@@ -676,14 +628,14 @@ export default function TimelineBar({
     tip.append('text')
       .attr('y', AXIS_Y + 12).attr('text-anchor', 'middle')
       .attr('font-family', 'Cinzel, serif').attr('font-size', 10.5)
-      .attr('fill', '#c9a84c').attr('fill-opacity', 0.95)
+      .attr('fill', 'var(--accent)').attr('fill-opacity', 0.95)
 
     // Scrub knob — gold core under a domed highlight and a bevelled rim, so the
     // one thing you actually grab reads as a physical control
     const knob = scrubG.append('g').attr('class', 's-handle')
     knob.append('circle')
       .attr('cy', AXIS_Y).attr('r', 5.5)
-      .attr('fill', '#c9a84c').attr('fill-opacity', 0.9)
+      .attr('fill', 'var(--accent)').attr('fill-opacity', 0.9)
       .attr('stroke', 'var(--bg)').attr('stroke-width', 1.5)
       .attr('filter', M.cast)
       .attr('pointer-events', 'all').style('cursor', 'ew-resize')
@@ -705,7 +657,7 @@ export default function TimelineBar({
 
     svg.call(
       d3.drag()
-        .filter(ev => !ev.target.closest('[data-book]') && !ev.target.closest('[data-bar-hit]'))
+        .filter(ev => !ev.target.closest('[data-event]') && !ev.target.closest('[data-bar-hit]'))
         .on('start', ev => { startClientX = ev.sourceEvent.clientX })
         .on('drag',  ev => {
           onYearChange(getSvgYear(ev.sourceEvent.clientX, svgRef.current))
@@ -731,12 +683,11 @@ export default function TimelineBar({
     defs.selectAll('*').remove()
 
     const currentYear = timelineYearRef.current
-    const bs = bookStateRef.current
+    const bs = flagStateRef.current
 
     // ── ClipPaths for progressive bar reveal ────────────────────────────
     CAPSULE_BARS.forEach(bar => {
-      const x1    = xScale(Math.max(xScale.domain()[0], bar.dr[0])) + 1.5
-      const x2    = Math.max(xScale(Math.min(xScale.domain()[1], bar.dr[1])) - 1.5, x1 + MIN_BAR_W)
+      const [x1, x2] = barX(bar)
       const fullW = Math.max(0, x2 - x1)
       let initialW = fullW
       if (currentYear !== null) {
@@ -749,9 +700,9 @@ export default function TimelineBar({
       defs.append('clipPath')
         .attr('id', `pbw-bar-clip-${bar.id}`)
         .append('rect')
-        .attr('x', x1).attr('y', BY - 2)
+        .attr('x', x1).attr('y', bar.y - 1)
         .attr('width', initialW)
-        .attr('height', BH + 4)
+        .attr('height', bar.h + 2)
         .attr('data-bar-clip', bar.id)
     })
 
@@ -761,65 +712,46 @@ export default function TimelineBar({
       .attr('opacity', bs === 3 ? 0.07 : 1)
 
     CAPSULE_BARS.forEach(bar => {
-      const x1 = xScale(Math.max(xScale.domain()[0], bar.dr[0])) + 1.5
-      const x2 = Math.max(xScale(Math.min(xScale.domain()[1], bar.dr[1])) - 1.5, x1 + MIN_BAR_W)
+      const [x1, x2] = barX(bar)
       if (x2 <= x1) return
-      const active = activeJourneys.has(bar.id)
+      const active = activePeriods.has(bar.id)
+      const { y, h } = bar
+      const rx = h / 2
 
-      if (bar.dashed) {
-        // Background track (always visible at low opacity)
-        barsG.append('rect')
-          .attr('x', x1).attr('y', BY).attr('width', x2 - x1).attr('height', BH).attr('rx', 5)
-          .attr('fill', 'none')
-          .attr('stroke', bar.color).attr('stroke-width', 1.5)
-          .attr('stroke-dasharray', '5 3')
-          .attr('stroke-opacity', active ? 0.15 : 0.08)
-          .attr('vector-effect', 'non-scaling-stroke')
-        // Clipped foreground
-        barsG.append('rect')
-          .attr('x', x1).attr('y', BY).attr('width', x2 - x1).attr('height', BH).attr('rx', 5)
-          .attr('fill', 'none')
-          .attr('stroke', bar.color).attr('stroke-width', 1.5)
-          .attr('stroke-dasharray', '5 3')
-          .attr('stroke-opacity', active ? 0.65 : 0.18)
-          .attr('vector-effect', 'non-scaling-stroke')
-          .attr('clip-path', `url(#pbw-bar-clip-${bar.id})`)
-      } else {
-        // Empty track, cut into the console — inner shadow reads as a groove the
-        // filled portion then sits inside
-        barsG.append('rect')
-          .attr('x', x1).attr('y', BY).attr('width', x2 - x1).attr('height', BH).attr('rx', 5)
-          .attr('fill', bar.color).attr('fill-opacity', active ? 0.12 : 0.06)
-          .attr('filter', M.groove)
-        // Clipped foreground
-        barsG.append('rect')
-          .attr('x', x1).attr('y', BY).attr('width', x2 - x1).attr('height', BH).attr('rx', 5)
-          .attr('fill', bar.color).attr('fill-opacity', active ? 0.72 : 0.18)
-          .attr('clip-path', `url(#pbw-bar-clip-${bar.id})`)
-          .attr('filter', active ? M.cast : null)
-        // Glass face + bevelled edge (luminance only — journey hue stays true)
-        const bev = bevelRect({ x: x1, y: BY, w: x2 - x1, h: BH, rx: 5 })
-        barsG.append('rect')
-          .attr('x', x1).attr('y', BY).attr('width', x2 - x1).attr('height', BH).attr('rx', 5)
-          .attr('fill', M.sheen)
-          .attr('opacity', active ? 1 : 0.4)
-          .attr('clip-path', `url(#pbw-bar-clip-${bar.id})`)
-          .attr('pointer-events', 'none')
-        barsG.append('rect')
-          .attr('x', bev.x).attr('y', bev.y).attr('width', bev.w).attr('height', bev.h)
-          .attr('rx', bev.rx)
-          .attr('fill', 'none')
-          .attr('stroke', M.bevel).attr('stroke-width', 1)
-          .attr('opacity', active ? 1 : 0.45)
-          .attr('vector-effect', 'non-scaling-stroke')
-          .attr('clip-path', `url(#pbw-bar-clip-${bar.id})`)
-          .attr('pointer-events', 'none')
-      }
+      // Empty track, cut into the console — inner shadow reads as a groove the
+      // filled portion then sits inside
+      barsG.append('rect')
+        .attr('x', x1).attr('y', y).attr('width', x2 - x1).attr('height', h).attr('rx', rx)
+        .attr('fill', bar.color).attr('fill-opacity', active ? 0.12 : 0.06)
+        .attr('filter', M.groove)
+      // Clipped foreground
+      barsG.append('rect')
+        .attr('x', x1).attr('y', y).attr('width', x2 - x1).attr('height', h).attr('rx', rx)
+        .attr('fill', bar.color).attr('fill-opacity', active ? 0.72 : 0.18)
+        .attr('clip-path', `url(#pbw-bar-clip-${bar.id})`)
+        .attr('filter', active ? M.cast : null)
+      // Glass face + bevelled edge (luminance only — period hue stays true)
+      const bev = bevelRect({ x: x1, y, w: x2 - x1, h, rx })
+      barsG.append('rect')
+        .attr('x', x1).attr('y', y).attr('width', x2 - x1).attr('height', h).attr('rx', rx)
+        .attr('fill', M.sheen)
+        .attr('opacity', active ? 1 : 0.4)
+        .attr('clip-path', `url(#pbw-bar-clip-${bar.id})`)
+        .attr('pointer-events', 'none')
+      barsG.append('rect')
+        .attr('x', bev.x).attr('y', bev.y).attr('width', bev.w).attr('height', bev.h)
+        .attr('rx', bev.rx)
+        .attr('fill', 'none')
+        .attr('stroke', M.bevel).attr('stroke-width', 1)
+        .attr('opacity', active ? 1 : 0.45)
+        .attr('vector-effect', 'non-scaling-stroke')
+        .attr('clip-path', `url(#pbw-bar-clip-${bar.id})`)
+        .attr('pointer-events', 'none')
 
       // Transparent hit area — click handled by React delegation on wrapper div
       barsG.append('rect')
-        .attr('x', x1 - 1).attr('y', BY - 3)
-        .attr('width', x2 - x1 + 2).attr('height', BH + 6).attr('rx', 5)
+        .attr('x', x1 - 1).attr('y', y - 1)
+        .attr('width', x2 - x1 + 2).attr('height', h + 2).attr('rx', rx)
         .attr('fill', 'transparent')
         .style('cursor', 'pointer')
         .attr('data-bar-hit', bar.id)
@@ -846,8 +778,15 @@ export default function TimelineBar({
         .attr('text-anchor', 'middle')
         .attr('font-family', 'Cinzel, serif').attr('font-size', 12)
         .attr('fill', 'var(--muted)')
-        .text(yr)
+        .text(tickYear(yr))
     })
+    // The axis says what its years are, and which chronology it counts by.
+    g.append('text')
+      .attr('x', TW - 48).attr('y', AXIS_Y - 5)
+      .attr('text-anchor', 'end')
+      .attr('font-family', 'Cinzel, serif').attr('font-size', 9).attr('letter-spacing', 1)
+      .attr('fill', 'var(--muted)').attr('fill-opacity', 0.85)
+      .text(`BC · ${data.chronology.label.toUpperCase()}`)
 
     // ── Highlight range ────────────────────────────────────────────────
     if (highlightRange) {
@@ -855,8 +794,8 @@ export default function TimelineBar({
       const x2 = xScale(highlightRange[1])
       g.append('rect')
         .attr('x', x1 - 2).attr('y', 3).attr('width', Math.max(6, x2 - x1 + 4)).attr('height', TH - 6)
-        .attr('fill', '#c9a84c').attr('fill-opacity', 0.06)
-        .attr('stroke', '#c9a84c').attr('stroke-width', 0.5).attr('stroke-opacity', 0.2)
+        .attr('fill', 'var(--accent)').attr('fill-opacity', 0.06)
+        .attr('stroke', 'var(--accent)').attr('stroke-width', 0.5).attr('stroke-opacity', 0.2)
         .attr('pointer-events', 'none').attr('rx', 2)
     }
 
@@ -868,7 +807,7 @@ export default function TimelineBar({
       .attr('shape-rendering', 'crispEdges')
     ;[
       { label: 'TIMELINE', cy: (BY + AXIS_Y) / 2,   cls: 'tl-lbl-timeline' },
-      { label: 'EVENTS',   cy: bs === 3 ? 180 : 110, cls: 'tl-lbl-books' },
+      { label: 'EVENTS',   cy: bs === 3 ? 180 : 110, cls: 'tl-lbl-events' },
     ].forEach(({ label, cy, cls }) =>
       g.append('text')
         .attr('class', cls)
@@ -887,7 +826,7 @@ export default function TimelineBar({
     poleMask.append('rect')
       .attr('x', 0).attr('y', 0).attr('width', TW).attr('height', S3_BOTTOM + 40)
       .attr('fill', 'white')
-    BOOKS.forEach(b => {
+    EVENTS.forEach(b => {
       const lay = S3_CHIPS[b.id]
       const cy  = s3Y(b)
       poleMask.append('rect')
@@ -909,42 +848,44 @@ export default function TimelineBar({
     // ── Shared hover tooltip ───────────────────────────────────────────
     const tipG = g.append('g').attr('pointer-events', 'none').style('display', 'none')
     const tipRect = tipG.append('rect').attr('rx', 3)
-      .attr('fill', 'var(--tip-bg)').attr('stroke', '#c9a84c')
+      .attr('fill', 'var(--tip-bg)').attr('stroke', 'var(--accent)')
       .attr('stroke-width', 0.5).attr('stroke-opacity', 0.75)
       .attr('filter', M.cast)
     const tipText = tipG.append('text')
       .attr('text-anchor', 'middle')
       .attr('font-family', 'Cinzel, serif').attr('font-size', 11)
-      .attr('fill', '#c9a84c').attr('fill-opacity', 0.95)
+      .attr('fill', 'var(--accent)').attr('fill-opacity', 0.95)
 
-    // ── Book chips (4-state system) ────────────────────────────────────
-    BOOKS.forEach(b => {
-      const col     = jColor[b.journeyId] ?? 'var(--cream-dim)'
-      const sel     = selectedBookId === b.id
-      const debated = !isAllFour(b.gospels)
+    // ── Event flags (4-state system) ────────────────────────────────────
+    EVENTS.forEach(b => {
+      const col     = jColor[b.periodId] ?? 'var(--cream-dim)'
+      const sel     = selectedEventId === b.id
+      // An estimated date is set in italic — the same convention the Events
+      // panel uses — so the flag says how firm its position is.
+      const debated = b.basis === 'estimate'
       const cx      = xScale(b.dt)
       const p       = getP(b, bs)
 
       // Determine initial visibility for play mode
-      const alreadyRevealed  = currentYear !== null && b.dateRange[0] <= currentYear
+      const alreadyRevealed  = currentYear !== null && b.year <= currentYear
       const initialOpacity   = (currentYear !== null && !alreadyRevealed) ? 0 : 1
       const initialTransform = (currentYear !== null && !alreadyRevealed) ? 'translate(0,-10)' : null
 
-      const bookG = g.append('g')
-        .attr('data-book-group', b.id)
+      const eventG = g.append('g')
+        .attr('data-event-group', b.id)
         .attr('opacity', initialOpacity)
 
-      if (initialTransform) bookG.attr('transform', initialTransform)
-      if (alreadyRevealed && currentYear !== null) revealedBooks.current.add(b.id)
+      if (initialTransform) eventG.attr('transform', initialTransform)
+      if (alreadyRevealed && currentYear !== null) revealedEvents.current.add(b.id)
 
-      // Lens dimming rides an inner wrapper — see the [lens] effect above.
-      const lensG = bookG.append('g')
-        .attr('data-book-lens', b.id)
-        .attr('opacity', inLens(b.gospels, lensRef.current) ? 1 : LENS_DIM)
+      // Inner wrapper: the play-mode reveal owns `opacity` and `transform` on
+      // the outer group, so anything else that fades a flag goes here.
+      const innerG = eventG.append('g')
+        .attr('data-event-inner', b.id)
 
       // State-3 flag pole + date anchor dot — non-scaling strokes stay crisp
       // under the stretched viewBox; poles are pure V/H so crispEdges is safe
-      lensG.append('path')
+      innerG.append('path')
         .attr('data-pole', b.id)
         .attr('d', polePath(b))
         .attr('fill', 'none')
@@ -954,16 +895,16 @@ export default function TimelineBar({
         .attr('shape-rendering', 'crispEdges')
         .attr('mask', 'url(#pbw-pole-mask)')
         .attr('pointer-events', 'none')
-      lensG.append('circle')
+      innerG.append('circle')
         .attr('data-adot', b.id)
         .attr('cx', cx).attr('cy', SEP).attr('r', 2.4)
         .attr('fill', col)
         .attr('fill-opacity', bs === 3 ? 0.95 : 0)
         .attr('pointer-events', 'none')
 
-      // Flag stem — connects the state-0/1 dot to the journey bar band, routed
+      // Flag stem — connects the state-0/1 dot to the period bar band, routed
       // back to the true date when the collision pass has nudged the dot aside
-      lensG.append('path')
+      innerG.append('path')
         .attr('data-stem', b.id)
         .attr('d', stemPath(b))
         .attr('fill', 'none')
@@ -974,7 +915,7 @@ export default function TimelineBar({
         .attr('pointer-events', 'none')
 
       // Flag ring — echoes the state-nav sequencer dots (visible in state 1)
-      lensG.append('circle')
+      innerG.append('circle')
         .attr('data-ring', b.id)
         .attr('cx', flagX(b)).attr('cy', b.row === 0 ? FAY : FBY)
         .attr('r', FDR + 2.4)
@@ -986,27 +927,27 @@ export default function TimelineBar({
         .attr('pointer-events', 'none')
 
       // Chip body — one rounded rect morphs dot → compact chip → full chip
-      lensG.append('rect')
+      innerG.append('rect')
         .attr('data-chip', b.id)
-        .attr('data-book', b.id)
+        .attr('data-event', b.id)
         .attr('x', p.x).attr('y', p.y)
         .attr('width', p.w).attr('height', p.h).attr('rx', p.rx)
         .attr('fill', col)
         .attr('fill-opacity', sel ? Math.min(p.fo + 0.2, 1) : p.fo)
-        .attr('stroke', sel ? '#e9c86c' : col)
+        .attr('stroke', sel ? 'var(--accent-lt)' : col)
         .attr('stroke-width', sel ? 1.8 : 1.25)
         .attr('stroke-opacity', sel ? Math.min(p.so + 0.3, 1) : p.so)
         .attr('vector-effect', 'non-scaling-stroke')
         .attr('filter', sel ? 'url(#pbw-chip-glow)' : M.cast)
         .style('cursor', 'pointer')
         .style('pointer-events', bs === 0 ? 'none' : 'all')
-        .on('click', ev => { ev.stopPropagation(); onBookClick(b.id) })
+        .on('click', ev => { ev.stopPropagation(); onEventClick(b.id) })
         .on('mouseenter', () => {
-          const s = bookStateRef.current
+          const s = flagStateRef.current
           const q = getP(b, s)
           tipText
             .attr('font-style', debated ? 'italic' : 'normal')
-            .attr('fill', sel ? '#e9c86c' : col)
+            .attr('fill', sel ? 'var(--accent-lt)' : col)
             .text(`${b.name} · ${dateLabel(b)}`)
           const tw  = tipText.node().getComputedTextLength()
           const rw  = tw + 16, rh = 14
@@ -1023,7 +964,7 @@ export default function TimelineBar({
       // transitions only have to morph a single extra element. Luminance-only, so
       // the journey hue underneath stays true.
       const bp = bevelRect(p)
-      lensG.append('rect')
+      innerG.append('rect')
         .attr('data-sheen', b.id)
         .attr('x', bp.x).attr('y', bp.y)
         .attr('width', bp.w).attr('height', bp.h).attr('rx', bp.rx)
@@ -1035,33 +976,33 @@ export default function TimelineBar({
 
       // Abbreviation — visible in state 2
       const aa = abbrevAttrs(b, bs)
-      lensG.append('text')
+      innerG.append('text')
         .attr('data-abbrev', b.id)
         .attr('x', aa.x).attr('y', aa.y)
         .attr('text-anchor', 'middle')
         .attr('font-family', 'Cinzel, serif').attr('font-size', 10.5)
         .attr('font-style', debated ? 'italic' : 'normal')
-        .attr('fill', sel ? '#e9c86c' : col)
+        .attr('fill', sel ? 'var(--accent-lt)' : col)
         .attr('fill-opacity', aa.o)
         .attr('pointer-events', 'none')
         .text(b.abbrev)
 
       // Full name + date — visible in state 3
       const na = nameAttrs(b, bs)
-      lensG.append('text')
+      innerG.append('text')
         .attr('data-name', b.id)
         .attr('x', na.x).attr('y', na.y)
         .attr('text-anchor', 'middle')
         .attr('font-family', 'Cinzel, serif').attr('font-size', 12.5)
         .attr('letter-spacing', 0.5)
         .attr('font-style', debated ? 'italic' : 'normal')
-        .attr('fill', sel ? '#e9c86c' : col)
+        .attr('fill', sel ? 'var(--accent-lt)' : col)
         .attr('fill-opacity', na.o)
         .attr('pointer-events', 'none')
         .text(b.name)
 
       const da = dateAttrs(b, bs)
-      lensG.append('text')
+      innerG.append('text')
         .attr('data-date', b.id)
         .attr('x', da.x).attr('y', da.y)
         .attr('text-anchor', 'middle')
@@ -1078,9 +1019,9 @@ export default function TimelineBar({
     // ── Dock magnification for state-1 flag dots ───────────────────────
     const svgSel = d3.select(svgRef.current)
     svgSel.on('mousemove.dock', ev => {
-      if (bookStateRef.current !== 1) return
+      if (flagStateRef.current !== 1) return
       const [mx] = d3.pointer(ev, svgRef.current)
-      BOOKS.forEach(b => {
+      EVENTS.forEach(b => {
         const cx = flagX(b)
         const r  = FDR * (1 + 1.5 * Math.exp(-(((cx - mx) / 45) ** 2)))
         const dy = b.row === 0 ? FAY : FBY
@@ -1092,8 +1033,8 @@ export default function TimelineBar({
       })
     })
     svgSel.on('mouseleave.dock', () => {
-      if (bookStateRef.current !== 1) return
-      BOOKS.forEach(b => {
+      if (flagStateRef.current !== 1) return
+      EVENTS.forEach(b => {
         const q  = getP(b, 1)
         const bp = bevelRect(q)
         g.select(`[data-chip="${b.id}"]`).attr('x', q.x).attr('y', q.y).attr('width', q.w).attr('height', q.h).attr('rx', q.rx)
@@ -1102,82 +1043,82 @@ export default function TimelineBar({
       })
     })
 
-  }, [activeJourneys, selectedBookId, highlightRange, onBookClick, isPlaying, detailJourneyId])
+  }, [activePeriods, selectedEventId, highlightRange, onEventClick, isPlaying, detailPeriodId])
 
   // ── 4-state transition — morph chips, poles, bars, and viewBox ────────
   useEffect(() => {
-    bookStateRef.current = bookState
+    flagStateRef.current = flagState
     const svg = d3.select(svgRef.current)
     const g   = d3.select(mainGRef.current)
 
-    if (!bookStateInit.current) {
-      bookStateInit.current = true
-      svg.attr('viewBox', VIEWBOXES[bookState].join(' '))
+    if (!flagStateInit.current) {
+      flagStateInit.current = true
+      svg.attr('viewBox', VIEWBOXES[flagState].join(' '))
       return
     }
 
     const dur = 650, ease = d3.easeCubicInOut
 
-    svg.transition('bookState').duration(dur).ease(ease)
-      .attr('viewBox', VIEWBOXES[bookState].join(' '))
+    svg.transition('flagState').duration(dur).ease(ease)
+      .attr('viewBox', VIEWBOXES[flagState].join(' '))
 
-    g.select('.tl-bars').transition('bookState').duration(dur).ease(ease)
-      .attr('opacity', bookState === 3 ? 0.07 : 1)
-    g.select('.tl-anchor-line').transition('bookState').duration(dur).ease(ease)
-      .attr('opacity', bookState === 3 ? 1 : 0)
-    g.select('.tl-lbl-books').transition('bookState').duration(dur).ease(ease)
-      .attr('y', (bookState === 3 ? 180 : 110) + 3)
+    g.select('.tl-bars').transition('flagState').duration(dur).ease(ease)
+      .attr('opacity', flagState === 3 ? 0.07 : 1)
+    g.select('.tl-anchor-line').transition('flagState').duration(dur).ease(ease)
+      .attr('opacity', flagState === 3 ? 1 : 0)
+    g.select('.tl-lbl-events').transition('flagState').duration(dur).ease(ease)
+      .attr('y', (flagState === 3 ? 180 : 110) + 3)
 
-    BOOKS.forEach(b => {
-      const bookG = g.select(`[data-book-group="${b.id}"]`)
-      if (bookG.empty()) return
-      const sel = selectedBookIdRef.current === b.id
-      const p   = getP(b, bookState)
+    EVENTS.forEach(b => {
+      const eventG = g.select(`[data-event-group="${b.id}"]`)
+      if (eventG.empty()) return
+      const sel = selectedEventIdRef.current === b.id
+      const p   = getP(b, flagState)
 
-      bookG.select('[data-chip]')
-        .style('pointer-events', bookState === 0 ? 'none' : 'all')
-        .transition('bookState').duration(dur).ease(ease)
+      eventG.select('[data-chip]')
+        .style('pointer-events', flagState === 0 ? 'none' : 'all')
+        .transition('flagState').duration(dur).ease(ease)
         .attr('x', p.x).attr('y', p.y)
         .attr('width', p.w).attr('height', p.h).attr('rx', p.rx)
         .attr('fill-opacity', sel ? Math.min(p.fo + 0.2, 1) : p.fo)
         .attr('stroke-opacity', sel ? Math.min(p.so + 0.3, 1) : p.so)
 
       const bp = bevelRect(p)
-      bookG.select('[data-sheen]').transition('bookState').duration(dur).ease(ease)
+      eventG.select('[data-sheen]').transition('flagState').duration(dur).ease(ease)
         .attr('x', bp.x).attr('y', bp.y)
         .attr('width', bp.w).attr('height', bp.h).attr('rx', bp.rx)
         .attr('opacity', p.so)
 
-      bookG.select('[data-stem]').transition('bookState').duration(dur).ease(ease)
+      eventG.select('[data-stem]').transition('flagState').duration(dur).ease(ease)
         .attr('stroke-opacity', p.sto)
-      bookG.select('[data-ring]').transition('bookState').duration(dur).ease(ease)
-        .attr('stroke-opacity', bookState === 1 ? 0.45 : 0)
-      bookG.select('[data-pole]').transition('bookState').duration(dur).ease(ease)
-        .attr('stroke-opacity', bookState === 3 ? 0.75 : 0)
-      bookG.select('[data-adot]').transition('bookState').duration(dur).ease(ease)
-        .attr('fill-opacity', bookState === 3 ? 0.95 : 0)
+      eventG.select('[data-ring]').transition('flagState').duration(dur).ease(ease)
+        .attr('stroke-opacity', flagState === 1 ? 0.45 : 0)
+      eventG.select('[data-pole]').transition('flagState').duration(dur).ease(ease)
+        .attr('stroke-opacity', flagState === 3 ? 0.75 : 0)
+      eventG.select('[data-adot]').transition('flagState').duration(dur).ease(ease)
+        .attr('fill-opacity', flagState === 3 ? 0.95 : 0)
 
-      const aa = abbrevAttrs(b, bookState)
-      bookG.select('[data-abbrev]').transition('bookState').duration(dur).ease(ease)
+      const aa = abbrevAttrs(b, flagState)
+      eventG.select('[data-abbrev]').transition('flagState').duration(dur).ease(ease)
         .attr('x', aa.x).attr('y', aa.y).attr('fill-opacity', aa.o)
-      const na = nameAttrs(b, bookState)
-      bookG.select('[data-name]').transition('bookState').duration(dur).ease(ease)
+      const na = nameAttrs(b, flagState)
+      eventG.select('[data-name]').transition('flagState').duration(dur).ease(ease)
         .attr('x', na.x).attr('y', na.y).attr('fill-opacity', na.o)
-      const da = dateAttrs(b, bookState)
-      bookG.select('[data-date]').transition('bookState').duration(dur).ease(ease)
+      const da = dateAttrs(b, flagState)
+      eventG.select('[data-date]').transition('flagState').duration(dur).ease(ease)
         .attr('x', da.x).attr('y', da.y).attr('fill-opacity', da.o)
     })
-  }, [bookState])
+  }, [flagState])
 
-  const detailJourney  = detailJourneyId ? journeyData.journeys.find(j => j.id === detailJourneyId) : null
-  const selectedBook   = selectedBookId  ? journeyData.books.find(b => b.id === selectedBookId)    : null
-  const showStoryRow   = !!selectedBook && !detailJourneyId && !!BOOK_CHURCH[selectedBookId]
+  const detailPeriod   = detailPeriodId ? data.periods.find(j => j.id === detailPeriodId) : null
+  const selectedEvent  = selectedEventId  ? data.events.find(b => b.id === selectedEventId)    : null
+  const showStoryRow   = !!selectedEvent?.placeId && selectedEvent.year != null && !detailPeriodId
 
   function handleBarClick(ev) {
     const hit = ev.target.closest('[data-bar-hit]')
     if (!hit) return
     const id = hit.getAttribute('data-bar-hit')
-    onDetailJourneyChange(detailJourneyId === id ? null : id)
+    onDetailPeriodChange(detailPeriodId === id ? null : id)
   }
 
   const [tlHeight, setTlHeight] = useState(null)
@@ -1205,13 +1146,13 @@ export default function TimelineBar({
 
   // Aspect-locked height: uniform x/y scale for the overview SVG, clamped
   const autoHeight = Math.round(Math.max(
-    H_MIN[bookState],
-    Math.min(H_MAX[bookState], tlWidth * VIEWBOXES[bookState][3] / TW)
+    H_MIN[flagState],
+    Math.min(H_MAX[flagState], tlWidth * VIEWBOXES[flagState][3] / TW)
   ))
 
   const barStyle = tlHeight
     ? { height: tlHeight }
-    : detailJourneyId
+    : detailPeriodId
       ? undefined
       : {
           height: autoHeight + (showStoryRow ? 68 : 0),
@@ -1220,15 +1161,15 @@ export default function TimelineBar({
 
   return (
     <>
-      {!detailJourneyId && (
+      {!detailPeriodId && (
         <div className="tl-state-nav">
-          <span className="tl-state-nav__label">{STATE_LABELS[bookState]}</span>
+          <span className="tl-state-nav__label">{STATE_LABELS[flagState]}</span>
           <div className="tl-state-nav__dots">
             {[0, 1, 2, 3].map(s => (
               <button
                 key={s}
-                className={`tl-state-dot${s === bookState ? ' tl-state-dot--active' : ''}`}
-                onClick={() => setBookState(s)}
+                className={`tl-state-dot${s === flagState ? ' tl-state-dot--active' : ''}`}
+                onClick={() => setFlagState(s)}
                 aria-label={STATE_LABELS[s]}
                 title={STATE_LABELS[s]}
               />
@@ -1236,23 +1177,23 @@ export default function TimelineBar({
           </div>
           <button
             className="tl-state-next"
-            onClick={() => setBookState((bookState + 1) % 4)}
+            onClick={() => setFlagState((flagState + 1) % 4)}
           >
-            {bookState < 3 ? 'Next ›' : '‹ Journeys'}
+            {flagState < 3 ? 'Next ›' : '‹ Periods'}
           </button>
         </div>
       )}
     <div
       ref={rootRef}
-      className={`timeline-bar${detailJourneyId ? ' timeline-bar--detail' : ''}${showStoryRow ? ' timeline-bar--story' : ''}`}
+      className={`timeline-bar${detailPeriodId ? ' timeline-bar--detail' : ''}${showStoryRow ? ' timeline-bar--story' : ''}`}
       style={barStyle}
       onClick={handleBarClick}
     >
       <div className="tl-resize-handle" onMouseDown={handleResizeStart} />
 
       {/* Overview area — flex column so story row shares vertical space */}
-      <div className="tl-overview-area" style={{ display: detailJourneyId ? 'none' : 'flex', flexDirection: 'column', height: '100%' }}>
-        {/* Main overview SVG — viewBox is set imperatively (animated per book state) */}
+      <div className="tl-overview-area" style={{ display: detailPeriodId ? 'none' : 'flex', flexDirection: 'column', height: '100%' }}>
+        {/* Main overview SVG — viewBox is set imperatively (animated per flag state) */}
         <svg
           ref={svgRef}
           preserveAspectRatio="none"
@@ -1276,24 +1217,24 @@ export default function TimelineBar({
           <g ref={scrubGRef} />
         </svg>
 
-        {/* City story row — shown when a book is selected */}
+        {/* Place story row — shown when a dated event is selected */}
         {showStoryRow && (
           <div className="tl-story-wrap">
-            <CityStoryRow
-              selectedBook={selectedBook}
-              onJourneyDrill={onDetailJourneyChange}
+            <PlaceStoryRow
+              selectedEvent={selectedEvent}
+              onPeriodDrill={onDetailPeriodChange}
             />
           </div>
         )}
       </div>
 
       {/* Detail view */}
-      {detailJourneyId && (
+      {detailPeriodId && (
         <div className="tl-detail">
           <div className="tl-mini-header">
             <button
               className="tl-breadcrumb"
-              onClick={() => onDetailJourneyChange(null)}
+              onClick={() => onDetailPeriodChange(null)}
             >
               ← Overview
             </button>
@@ -1304,15 +1245,15 @@ export default function TimelineBar({
             >
               <TimelineDefs id="tlm" />
               {CAPSULE_BARS.map(bar => {
-                const x1 = xScale(Math.max(xScale.domain()[0], bar.dr[0])) + 1.5
-                const x2 = Math.max(xScale(Math.min(xScale.domain()[1], bar.dr[1])) - 1.5, x1 + MIN_BAR_W)
+                const [x1, x2] = barX(bar)
                 if (x2 <= x1) return null
-                const isSelected = bar.id === detailJourneyId
-                const bev = bevelRect({ x: x1, y: 8, w: x2 - x1, h: 14, rx: 5 })
+                const isSelected = bar.id === detailPeriodId
+                const my = 8 + bar.lane * 7.5
+                const bev = bevelRect({ x: x1, y: my, w: x2 - x1, h: 6.5, rx: 3 })
                 return (
                   <g key={bar.id}>
                     <rect
-                      x={x1} y={8} width={x2 - x1} height={14} rx={5}
+                      x={x1} y={my} width={x2 - x1} height={6.5} rx={3}
                       fill={bar.color}
                       fillOpacity={isSelected ? 0.75 : 0.18}
                       stroke={isSelected ? bar.color : 'none'}
@@ -1333,17 +1274,17 @@ export default function TimelineBar({
               })}
             </svg>
             <span className="tl-detail-name">
-              {detailJourney?.shortName}
+              {detailPeriod?.shortName}
             </span>
           </div>
           <TimelineDetail
-            journey={detailJourney}
-            churchEvents={churchEvents ?? []}
-            activeChurchTracks={activeChurchTracks ?? new Set()}
-            onChurchTrackToggle={onChurchTrackToggle ?? (() => {})}
+            period={detailPeriod}
+            placeEvents={placeEvents ?? []}
+            activePlaceTracks={activePlaceTracks ?? new Set()}
+            onPlaceTrackToggle={onPlaceTrackToggle ?? (() => {})}
             timelineYear={timelineYear}
-            onCityHover={onCityHover}
-            hoveredCityId={hoveredCityId}
+            onPlaceHover={onPlaceHover}
+            hoveredPlaceId={hoveredPlaceId}
           />
         </div>
       )}

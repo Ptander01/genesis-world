@@ -1,78 +1,44 @@
 import { useState, useMemo } from 'react'
-import journeyData from '../data/gospels-data.json'
-import { attestationLabel, inLens, isAllFour } from '../lib/attestation.js'
+import data from '../data/genesis-data.json'
 import ScriptureReveal from './ScriptureReveal.jsx'
+import { formatYear } from '../lib/years.js'
 
-const LENSES = ['All', 'Synoptics', 'Matthew', 'Mark', 'Luke', 'John']
+const placeName = id => data.places.find(c => c.id === id)?.name ?? id
+const periodOf = id => data.periods.find(p => p.id === id)
+
+// The Places tab groups by how well each place is known, strongest first — the
+// honesty rule made browsable rather than buried in tooltips.
+const CERTAINTY_ORDER = ['secure', 'probable', 'approximate', 'traditional', 'contested', 'region', 'unknown']
 
 export default function FilterPanel({
-  activeJourneys,
-  selectedBookId,
+  activePeriods,
+  selectedEventId,
   viewMode,
-  showProvinces,
-  lens = 'All',
-  onLensChange,
-  onJourneyToggle,
-  onBookSelect,
+  onPeriodToggle,
+  onEventSelect,
   onViewModeChange,
-  onShowProvincesChange,
   onLocate,
 }) {
   const [mobileOpen, setMobileOpen] = useState(false)
 
-  // Parables grouped by topic, in first-appearance order. `topic` is a key
-  // ("kingdom"); parableTopics carries the display label. Groups that the Lens
-  // empties out are dropped rather than left as bare headings.
-  const parableThemes = useMemo(() => {
-    const groups = new Map()
-    for (const p of journeyData.parables ?? []) {
-      if (!inLens(p.gospels, lens)) continue
-      const label = journeyData.parableTopics?.[p.topic]?.label ?? p.topic
-      if (!groups.has(label)) groups.set(label, [])
-      groups.get(label).push(p)
-    }
-    return [...groups.entries()]
-  }, [lens])
+  // Period events grouped by period, in text order (the order Genesis tells
+  // them, which is not always the order they happened in).
+  const eventsByPeriod = useMemo(() => data.periods.map(p => [
+    p, data.periodEvents.filter(e => e.periodId === p.id),
+  ]).filter(([, list]) => list.length), [])
 
-  // How much of the located corpus the current Lens keeps — shown as a live readout
-  // so the Lens states its own cost.
-  const lensCounts = useMemo(() => {
-    const located = journeyData.churchEvents.filter(e => e.gospels)
-    return {
-      shown: located.filter(e => inLens(e.gospels, lens)).length,
-      total: located.length,
-    }
-  }, [lens])
+  const placesByCertainty = useMemo(() => CERTAINTY_ORDER.map(c => [
+    c, data.places.filter(p => p.certainty === c).sort((a, b) => a.name.localeCompare(b.name)),
+  ]).filter(([, list]) => list.length), [])
 
-  const cityName = id => journeyData.cities.find(c => c.id === id)?.name ?? id
-
-  // Located content grouped by category for the Events browser (marquee "event"
-  // items are already the chips above, so they're excluded here)
-  const eventCategories = useMemo(() => {
-    const meta = [
-      ['miracle',   'Miracles',   '#c9a84c'],
-      ['teaching',  'Teachings',  '#4A7C6F'],
-      ['encounter', 'Encounters', '#7B6FA0'],
-    ]
-    const groups = {}
-    for (const e of journeyData.churchEvents ?? []) {
-      if (!inLens(e.gospels, lens)) continue
-      if (!groups[e.category]) groups[e.category] = []
-      groups[e.category].push(e)
-    }
-    return meta
-      .filter(([cat]) => groups[cat]?.length)
-      .map(([cat, label, color]) => [label, color, groups[cat].sort((a, b) => a.year - b.year)])
-  }, [lens])
-
-  const allActive  = journeyData.journeys.every(j => activeJourneys.has(j.id))
-  const noneActive = journeyData.journeys.every(j => !activeJourneys.has(j.id))
+  const allActive  = data.periods.every(j => activePeriods.has(j.id))
+  const noneActive = data.periods.every(j => !activePeriods.has(j.id))
 
   function selectAll() {
-    journeyData.journeys.filter(j => !activeJourneys.has(j.id)).forEach(j => onJourneyToggle(j.id))
+    data.periods.filter(j => !activePeriods.has(j.id)).forEach(j => onPeriodToggle(j.id))
   }
   function clearAll() {
-    journeyData.journeys.filter(j => activeJourneys.has(j.id)).forEach(j => onJourneyToggle(j.id))
+    data.periods.filter(j => activePeriods.has(j.id)).forEach(j => onPeriodToggle(j.id))
   }
 
   return (
@@ -92,45 +58,24 @@ export default function FilterPanel({
       )}
 
       <aside className={`fp${mobileOpen ? ' fp--open' : ''}`}>
-        {/* ── Gospel Lens — sits above the tabs because it governs all of them,
-             plus the map and the timeline ── */}
-        <div className="fp-lens">
-          <div className="fp-lens-head">Gospel Lens</div>
-          <div className="fp-lens-pills">
-            {LENSES.map(l => (
-              <button
-                key={l}
-                type="button"
-                className={`fp-lens-pill${lens === l ? ' fp-lens-pill--active' : ''}`}
-                onClick={() => onLensChange?.(l)}
-              >{l}</button>
-            ))}
-          </div>
-          <div className="fp-lens-note">
-            {lens === 'All'
-              ? `All ${lensCounts.total} located events`
-              : `${lensCounts.shown} of ${lensCounts.total} events · places this Gospel records nothing go dark`}
-          </div>
-        </div>
-
         {/* ── Mode toggle ── */}
         <div className="fp-tabs">
           <button
-            className={`fp-tab ${viewMode === 'journeys' ? 'fp-tab--active' : ''}`}
-            onClick={() => onViewModeChange('journeys')}
-          >Journeys</button>
+            className={`fp-tab ${viewMode === 'periods' ? 'fp-tab--active' : ''}`}
+            onClick={() => onViewModeChange('periods')}
+          >Periods</button>
           <button
-            className={`fp-tab ${viewMode === 'books' ? 'fp-tab--active' : ''}`}
-            onClick={() => onViewModeChange('books')}
+            className={`fp-tab ${viewMode === 'events' ? 'fp-tab--active' : ''}`}
+            onClick={() => onViewModeChange('events')}
           >Events</button>
           <button
-            className={`fp-tab ${viewMode === 'parables' ? 'fp-tab--active' : ''}`}
-            onClick={() => onViewModeChange('parables')}
-          >Parables</button>
+            className={`fp-tab ${viewMode === 'places' ? 'fp-tab--active' : ''}`}
+            onClick={() => onViewModeChange('places')}
+          >Places</button>
         </div>
 
-        {/* ── Journey mode ── */}
-        {viewMode === 'journeys' && (
+        {/* ── Periods ── */}
+        {viewMode === 'periods' && (
           <>
             <div className="fp-toolbar">
               <button className="fp-link" onClick={selectAll} disabled={allActive}>
@@ -142,84 +87,85 @@ export default function FilterPanel({
               </button>
             </div>
 
-            <div className="fp-journey-list">
-              {journeyData.journeys.map(journey => {
-                const active = activeJourneys.has(journey.id)
-                const isPostRome = journey.id === 'period-6'
-                const drStart = Math.round(journey.dateRange[0])
-                const drEnd   = Math.round(journey.dateRange[1])
+            <div className="fp-period-list">
+              {data.periods.map(period => {
+                const active = activePeriods.has(period.id)
+                const undated = !period.dateRange
                 return (
                   <label
-                    key={journey.id}
-                    className={`fp-journey-row ${active ? '' : 'fp-journey-row--dim'}`}
-                    style={{ '--jc': journey.color, background: 'transparent' }}
+                    key={period.id}
+                    className={`fp-period-row ${active ? '' : 'fp-period-row--dim'}`}
+                    style={{ '--jc': period.color, background: 'transparent' }}
                   >
                     <input
                       type="checkbox"
                       className="fp-check"
                       checked={active}
-                      onChange={() => onJourneyToggle(journey.id)}
+                      onChange={() => onPeriodToggle(period.id)}
                     />
                     <svg className="fp-line-swatch" width="36" height="10" aria-hidden="true">
                       <line
                         x1="2" y1="5" x2="34" y2="5"
-                        stroke={journey.color}
-                        strokeWidth={isPostRome ? 1.5 : 2.5}
-                        strokeDasharray={isPostRome ? '5 3' : undefined}
+                        stroke={period.color}
+                        strokeWidth={undated ? 1.5 : 2.5}
+                        strokeDasharray={undated ? '5 3' : undefined}
                         strokeLinecap="round"
                         strokeOpacity="0.9"
                       />
                     </svg>
-                    <span className="fp-journey-text">
-                      <span className={`fp-journey-name ${isPostRome ? 'fp-em' : ''}`}>
-                        {journey.shortName}
-                        {isPostRome && <span className="fp-muted"> (traditional)</span>}
+                    <span className="fp-period-text">
+                      <span className={`fp-period-name ${undated ? 'fp-em' : ''}`}>
+                        {period.name}
                       </span>
-                      <span className="fp-journey-date">
-                        AD {drStart === drEnd ? drStart : `${drStart}–${drEnd}`}
+                      <span className="fp-period-date">
+                        Gen {period.chapters} · {undated
+                          ? 'undated'
+                          : `${formatYear(period.dateRange[0])}–${formatYear(period.dateRange[1])}`}
                       </span>
                     </span>
                   </label>
                 )
               })}
             </div>
+            <div className="fp-attr-legend">
+              <span className="fp-muted">
+                The primeval history has no itinerary and no dates; its places
+                (Ararat, Babel) show when it is on.
+              </span>
+            </div>
           </>
         )}
 
-        {/* ── Book mode ── */}
-        {viewMode === 'books' && (
+        {/* ── Events ── */}
+        {viewMode === 'events' && (
           <>
             <div className="fp-book-grid">
-              {journeyData.books.map(book => {
-                const journey = journeyData.journeys.find(j => j.id === book.journeyId)
-                const color   = journey?.color ?? '#a09a8e'
-                const selected = selectedBookId === book.id
-                const debated  = !isAllFour(book.gospels)
-                const inThisLens = inLens(book.gospels, lens)
+              {data.events.map(ev => {
+                const color    = periodOf(ev.periodId)?.color ?? '#a89a88'
+                const selected = selectedEventId === ev.id
                 return (
                   <button
-                    key={book.id}
-                    className={`fp-pill ${selected ? 'fp-pill--on' : ''} ${debated ? 'fp-em' : ''} ${inThisLens ? '' : 'fp-pill--out'}`}
-                    onClick={() => onBookSelect(selected ? null : book.id)}
-                    title={book.name}
+                    key={ev.id}
+                    className={`fp-pill ${selected ? 'fp-pill--on' : ''} ${ev.year == null ? 'fp-em' : ''}`}
+                    onClick={() => onEventSelect(selected ? null : ev.id)}
+                    title={`${ev.name} · ${ev.when}`}
                   >
                     <span className="fp-pill-dot" style={{ background: color }} />
-                    {book.abbrev}
+                    {ev.abbrev}
                   </button>
                 )
               })}
             </div>
 
             <div className="fp-attr-legend">
-              <span className="fp-muted">Regular = in all four Gospels</span>
-              <span className="fp-muted fp-em">Italic = fewer than four Gospels</span>
+              <span className="fp-muted fp-em">Italic = undated (Genesis 1–11)</span>
             </div>
 
-            {eventCategories.map(([label, color, list]) => (
-              <div key={label} className="fp-evt-cat">
+            {eventsByPeriod.map(([period, list]) => (
+              <div key={period.id} className="fp-evt-cat">
                 <div className="fp-evt-cat-head">
-                  <span className="fp-evt-dot" style={{ background: color }} />
-                  {label}
+                  <span className="fp-evt-dot" style={{ background: period.color }} />
+                  {period.name}
                   <span className="fp-evt-count">{list.length}</span>
                 </div>
                 {list.map(e => (
@@ -227,11 +173,12 @@ export default function FilterPanel({
                     <button
                       type="button"
                       className="fp-evt-row"
-                      onClick={() => onLocate?.(e.cityId)}
+                      onClick={() => e.placeId && onLocate?.(e.placeId)}
+                      disabled={!e.placeId}
                       title={`${e.label} — ${e.ref}`}
                     >
                       <span className="fp-evt-name">{e.label}</span>
-                      <span className="fp-evt-loc">{cityName(e.cityId)}</span>
+                      <span className="fp-evt-loc">{e.placeId ? placeName(e.placeId) : '—'}</span>
                     </button>
                     <ScriptureReveal passageRef={e.ref} dense />
                   </div>
@@ -241,57 +188,39 @@ export default function FilterPanel({
           </>
         )}
 
-        {/* ── Parables mode (thematic index — decoupled from the map) ── */}
-        {viewMode === 'parables' && (
-          <div className="fp-parables">
-            {parableThemes.map(([theme, list]) => (
-              <div key={theme} className="fp-parable-theme">
-                <div className="fp-parable-theme-head">{theme}</div>
+        {/* ── Places, by certainty ── */}
+        {viewMode === 'places' && (
+          <>
+            {placesByCertainty.map(([cert, list]) => (
+              <div key={cert} className="fp-evt-cat">
+                <div className="fp-evt-cat-head fp-cert-head">
+                  <span className={`fp-cert-mark fp-cert-mark--${cert}`} aria-hidden="true" />
+                  {cert}
+                  <span className="fp-evt-count">{list.length}</span>
+                </div>
+                <div className="fp-cert-note">{data.certaintyKey[cert]}</div>
                 {list.map(p => (
-                  <div key={p.id} className="fp-parable">
-                    <div className="fp-parable-name">{p.name}</div>
-                    {p.lesson && <div className="fp-parable-lesson">{p.lesson}</div>}
-                    <div className="fp-parable-meta">
-                      <span className="fp-parable-ref">{p.ref.split(';')[0]}</span>
-                      <span className="fp-parable-gospels">{attestationLabel(p.gospels)}</span>
-                    </div>
-                    <div className="fp-parable-actions">
-                      {p.occasion && (
-                        <button
-                          type="button"
-                          className="fp-parable-occasion"
-                          onClick={() => onLocate?.(p.occasion.cityId)}
-                          title={p.occasion.note}
-                        >
-                          ◎ {cityName(p.occasion.cityId)}
-                        </button>
-                      )}
-                      <ScriptureReveal passageRef={p.ref} dense />
-                    </div>
+                  <div key={p.id} className="fp-evt-item">
+                    <button
+                      type="button"
+                      className="fp-evt-row"
+                      onClick={() => p.coords && onLocate?.(p.id)}
+                      disabled={!p.coords}
+                      title={p.identification}
+                    >
+                      <span className="fp-evt-name">{p.name}</span>
+                      <span className="fp-evt-loc">{p.modernName}</span>
+                    </button>
                   </div>
                 ))}
               </div>
             ))}
-            <div className="fp-attr-legend">
-              <span className="fp-muted">Parables have no fixed location — grouped by theme, linked to the teaching setting where known (◎).</span>
-            </div>
-          </div>
+          </>
         )}
 
-        {/* ── Map layer toggles ── */}
         <div className="fp-layer-divider" />
-        <label className="fp-layer-row">
-          <input
-            type="checkbox"
-            className="fp-check"
-            checked={showProvinces}
-            onChange={() => onShowProvincesChange(!showProvinces)}
-          />
-          <span className="fp-province-swatch" />
-          <span className="fp-journey-name">Provincial Boundaries</span>
-        </label>
         <div className="fp-attr-credit">
-          Region boundaries:{' '}
+          Place identifications checked against{' '}
           <a href="https://www.openbible.info/geo/" target="_blank" rel="noreferrer">OpenBible.info</a>
           {' '}(CC BY 4.0)
         </div>
