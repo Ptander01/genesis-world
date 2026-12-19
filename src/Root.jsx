@@ -76,6 +76,10 @@ export default function Root() {
     body = (
       <Suspense fallback={null}>
         <Reader
+          // Keyed by the requested day so a link to another day remounts on it.
+          // The reader's own paging uses replaceState, which fires no
+          // hashchange, so turning pages never remounts it.
+          key={reader[1] ?? 'today'}
           theme={theme}
           onThemeChange={setTheme}
           initialDay={reader[1] ? Number(reader[1]) : null}

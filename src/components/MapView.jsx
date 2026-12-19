@@ -333,9 +333,12 @@ function getPlayZoom(location) {
 
 // How close to come in when the reader or search pans to a place. Regions are
 // lands, not points, so they get a wider frame.
+// Outside Canaan the places are far apart and the ground has little to show
+// until the river and terrain layers land, so the frame stays wider there —
+// enough to keep a coastline or a neighbouring place in view.
 function panScaleFor(place) {
-  if (place.kind === 'region') return 2.4
-  return inCanaan(place.coords) ? 5 : 3.2
+  if (place.kind === 'region') return 1.8
+  return inCanaan(place.coords) ? 4.5 : 2.2
 }
 
 // Scale bar showing a fixed reference in the bottom-right corner
@@ -389,6 +392,10 @@ export default function MapView({
   onMapReady,
   theme,
   initialFocus,
+  // The reader's focus: when set, only these places are labelled (and at every
+  // zoom), so a day in Canaan names its own handful of sites instead of all
+  // forty. Dots still draw for everything. null = the atlas's tiered labels.
+  labelPlaceIds = null,
   // How the 1200×680 viewBox fits its container. 'meet' letterboxes so the whole
   // frame shows — right for the Atlas, whose container is landscape. The reader
   // gives the map a tall half-width column, where 'meet' would letterbox a
@@ -631,13 +638,15 @@ export default function MapView({
     const RIFT_MULT = isLight ? 0.45 : 1
     const RELIEF_HIGHLANDS = [
       // [lon, lat, radiusPx at k=1, weight]
-      [37.6, 37.9, 120, 0.15],  // Taurus
-      [43.2, 39.0, 140, 0.17],  // Armenian highlands (Urartu)
-      [46.8, 34.6, 150, 0.15],  // Zagros
-      [35.9, 34.0, 45, 0.13],   // Lebanon and Anti-Lebanon
-      [35.15, 31.7, 26, 0.12],  // Judean and Samarian hills
-      [35.85, 31.0, 40, 0.11],  // Transjordan plateau (Moab, Edom)
-      [33.9, 28.7, 60, 0.13],   // Sinai massif
+      // Kept faint: at the opening view these are a hint of high ground, and
+      // any stronger they read as fog blotches rather than terrain.
+      [37.6, 37.9, 120, 0.08],  // Taurus
+      [43.2, 39.0, 140, 0.09],  // Armenian highlands (Urartu)
+      [46.8, 34.6, 150, 0.08],  // Zagros
+      [35.9, 34.0, 45, 0.08],   // Lebanon and Anti-Lebanon
+      [35.15, 31.7, 26, 0.08],  // Judean and Samarian hills
+      [35.85, 31.0, 40, 0.07],  // Transjordan plateau (Moab, Edom)
+      [33.9, 28.7, 60, 0.08],   // Sinai massif
     ]
     const RELIEF_RIFT = [
       [35.48, 31.5, 14, 0.30 * RIFT_MULT],  // Dead Sea — the lowest land on earth
@@ -1009,6 +1018,7 @@ export default function MapView({
 
     // Regions first: an area label under everything, never a dot.
     places.filter(p => p.kind === 'region').forEach(place => {
+      if (labelPlaceIds && !labelPlaceIds.has(place.id)) return
       const [x, y] = projection(place.coords)
       const isActive = activePlaceIds.has(place.id)
       regionG.append('text')
@@ -1017,7 +1027,7 @@ export default function MapView({
         // Tier decides how far in a region name waits before showing, like the
         // point labels: the big lands at the opening view, the small districts
         // once there is room for them.
-        .attr('data-kmin', place.tier === 1 ? 0 : place.tier === 2 ? 1.8 : 3.2)
+        .attr('data-kmin', labelPlaceIds || place.tier === 1 ? 0 : place.tier === 2 ? 1.8 : 3.2)
         .attr('x', x).attr('y', y)
         .attr('text-anchor', 'middle')
         .attr('dominant-baseline', 'middle')
@@ -1112,23 +1122,25 @@ export default function MapView({
 
       // Labels: greedy placement for every tier, highest tier first, so the
       // Canaan cluster (Shechem, Bethel, Moriah, Hebron within ~100 km) never
-      // stacks names on top of each other.
-      const size = place.tier === 1 ? 13 : place.tier === 2 ? 11 : 9
+      // stacks names on top of each other. In the reader, only the day's places.
+      if (labelPlaceIds && !labelPlaceIds.has(place.id)) return
+      const tier = labelPlaceIds ? 1 : place.tier
+      const size = tier === 1 ? 13 : tier === 2 ? 11 : 9
       const { lx, ly, ta } = greedyLabelPos(x, y, place.name, size, placedBoxes)
       const label = labsG.append('text')
-        .attr('class', `place-label label-t${place.tier}`)
+        .attr('class', `place-label label-t${tier}`)
         .attr('data-place', place.id)
         .attr('x', lx).attr('y', ly)
         .attr('text-anchor', ta)
         .attr('font-family', 'Cinzel, serif')
         .attr('font-size', size)
-        .attr('fill', place.tier === 3 ? ink.labelDim : ink.label)
-        .attr('fill-opacity', place.tier === 1 ? 0.9 : place.tier === 2 ? 0.8 : 0.75)
+        .attr('fill', tier === 3 ? ink.labelDim : ink.label)
+        .attr('fill-opacity', tier === 1 ? 0.9 : tier === 2 ? 0.8 : 0.75)
         .attr('paint-order', 'stroke')
         .attr('stroke', haloColor)
         .attr('stroke-opacity', 0.75)
         .attr('stroke-linejoin', 'round')
-        .attr('opacity', place.tier === 1 ? null : 0)
+        .attr('opacity', tier === 1 ? null : 0)
       label.append('tspan').text(place.name)
       // Honesty in the label itself: a traditional site says so, and a
       // contested one says it is contested. These sit on a second line.
@@ -1180,7 +1192,7 @@ export default function MapView({
 
     applyZoomStyling(mapGRef.current, kRef.current)
 
-  }, [projection, pathGen, land, borders, water, terrain, activePeriods, selectedEventId, placeById, lineGen, theme, isLight, ink, segModes])
+  }, [projection, pathGen, land, borders, water, terrain, activePeriods, selectedEventId, placeById, lineGen, theme, isLight, ink, segModes, labelPlaceIds])
 
   // ── Progressive reveal — synchronized to timelineYear ─────────────────
   useEffect(() => {

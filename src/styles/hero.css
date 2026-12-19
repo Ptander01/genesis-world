@@ -47,8 +47,8 @@
 }
 
 .hero-layer-1 { z-index: 1; transform: scale(1.05); } /* sky (furthest) */
-.hero-layer-2 { z-index: 2; transform: scale(1.12); } /* midground: Sea of Galilee */
-.hero-layer-3 { z-index: 3; transform: translate3d(0, 55vh, 0) scale(1.12); } /* foreground hill — waits below the fold */
+.hero-layer-2 { z-index: 2; transform: scale(1.12); } /* midground: distant ridges */
+.hero-layer-3 { z-index: 3; transform: translate3d(0, 55vh, 0) scale(1.12); } /* foreground: the tents — waits below the fold */
 
 /* ── Living light: breathing glow + slowly sweeping rays over the sun ──
    The wrapper is moved by JS (rides the sky layer); the children carry their own
@@ -355,3 +355,9 @@
   }
   .hero-birds { display: none; }
 }
+
+/* Genesis: the scene is night — "count the stars" (Gen 15:5) — so the sweeping
+   sun rays Jesus's World used are off, and only a low ember glow on the horizon
+   remains. */
+.hero-rays { display: none; }
+.hero-glow-core { opacity: 0.35; }

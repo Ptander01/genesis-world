@@ -49,7 +49,10 @@ function loadDay(day) {
  */
 function Mark({ mark, on, refCb }) {
   const own = mark.placeId ? PLACE.get(mark.placeId) : null
-  const where = own?.name ?? (mark.mapPlaceId ? placeName(mark.mapPlaceId) : null)
+  // Only the mark's own place is named. A mark with none (Isaac's birth, which
+  // Genesis does not locate) leaves the map where it was, and must not borrow
+  // that place's name as though the text put the event there.
+  const where = own?.name ?? null
   const unpinned = own && !own.coords
   return (
     <div className={`rd-mark${on ? ' rd-mark--on' : ''}`} ref={refCb}>
@@ -250,6 +253,9 @@ export default function Reader({ theme = 'dark', onThemeChange, initialDay = nul
   const mapYear = undated ? BEFORE_ABRAHAM : (story?.year ?? meta.year ?? BEFORE_ABRAHAM)
   const totalVerses = useMemo(() => DAYS.reduce((a, d) => a + d.verseCount, 0), [])
   const dayPlaces = meta.placeIds.map(placeName).filter(Boolean)
+  // The map labels only today's places (memoised per day: a new Set every
+  // render would rebuild the whole map on every scroll stop).
+  const labelPlaceIds = useMemo(() => new Set(meta.placeIds), [meta.placeIds])
 
   return (
     <div className="rd gr" data-theme={theme}>
@@ -271,6 +277,7 @@ export default function Reader({ theme = 'dark', onThemeChange, initialDay = nul
             }}
             theme={theme}
             fitMode="slice"
+            labelPlaceIds={labelPlaceIds}
           />
         </div>
         <div className="rd-map-scrim" />

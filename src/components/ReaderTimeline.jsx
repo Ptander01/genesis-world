@@ -44,7 +44,9 @@ const PERIODS = (() => {
   })
 })()
 
-const YEAR_TICKS = d3.range(-2150, DOMAIN[1], 50)
+// Every fifty years — except where the chronology caption sits at the right end.
+const CHRON_W = 120
+const YEAR_TICKS = d3.range(-2150, DOMAIN[1], 50).filter(y => xScale(y) < X1 - CHRON_W)
 const HINT_KEY = 'gw-reader-tl-hint'
 
 /**

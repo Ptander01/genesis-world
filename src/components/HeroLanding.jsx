@@ -145,8 +145,8 @@ export default function HeroLanding({ onEnter }) {
       {/* Tall track gives the scroll distance; the stage pins to the top of it. */}
       <div className="hero-track">
         <div className="hero-stage" ref={stageRef}>
-          <div ref={layer1Ref} className="hero-layer hero-layer-1" style={{ backgroundImage: `url(${image1Sky})` }} />
-          <div ref={layer2Ref} className="hero-layer hero-layer-2" style={{ backgroundImage: `url(${image2Midground})` }}>
+          <div ref={layer1Ref} className="hero-layer hero-layer-1" style={{ backgroundImage: `url("${image1Sky}")` }} />
+          <div ref={layer2Ref} className="hero-layer hero-layer-2" style={{ backgroundImage: `url("${image2Midground}")` }}>
             {/* Living details ride the midground's parallax as children of layer 2 */}
             <div className="hero-mist hero-mist-1" aria-hidden="true" />
             <div className="hero-mist hero-mist-2" aria-hidden="true" />
@@ -159,7 +159,7 @@ export default function HeroLanding({ onEnter }) {
               </svg>
             </div>
           </div>
-          <div ref={layer3Ref} className="hero-layer hero-layer-3" style={{ backgroundImage: `url(${image3Foreground})` }} />
+          <div ref={layer3Ref} className="hero-layer hero-layer-3" style={{ backgroundImage: `url("${image3Foreground}")` }} />
           {/* Living light: breathing glow + sweeping rays, anchored over the sun */}
           <div ref={glowRef} className="hero-glow" aria-hidden="true">
             <div className="hero-glow-core" />
