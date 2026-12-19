@@ -39,6 +39,12 @@ record of the green→crimson CSS migration, not something to re-run.
 Patrick reviews on localhost and says "push" / "deploy" explicitly. Commit
 freely; don't push unasked.
 
+Live at **https://genesis-world-lime.vercel.app** (Vercel project
+`genesis-world`; `genesis-world.vercel.app` belongs to someone else). Repo
+github.com/Ptander01/genesis-world; Vercel deploys `main` on push. Git pushes
+over HTTPS with a fine-grained PAT ("anderson-dashboard mac") scoped to
+selected repos — a new repo must be added to that token or pushes 403.
+
 ## Architecture
 
 React 19 + Vite, JSX only, `d3` v7, `topojson-client`, `world-atlas` (50m for
