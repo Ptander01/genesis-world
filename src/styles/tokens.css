@@ -1,0 +1,171 @@
+:root {
+  --bg:           #0e2017;
+  --surface:      #16352a;
+  --surface-2:    #1e4033;
+  --surface-3:    #264b3c;
+  --accent:       #c9a84c;
+  --accent-dim:   #7a6430;
+  --accent-lt:    #e9c86c;
+  --cream:        #eef0e2;
+  --cream-dim:    #a4b298;
+  --muted:        #7c8c72;
+  --border:       #2a5340;
+  --border-lt:    #3a6650;
+
+  --font-body:    'Lora', Georgia, serif;
+  --font-display: 'Cinzel', serif;
+  --font-serif:   'Cormorant Garamond', Georgia, serif;
+
+  /* ── Glass / lip token system ── */
+  --glass-bg:      rgba(14,32,23,0.60);
+  --glass-blur:    blur(20px);
+  --glass-shine:   rgba(255,255,255,0.06);
+  --glass-border:  rgba(255,255,255,0.07);
+
+  /* Pill backgrounds — directional gradient gives material depth */
+  --pill-bg:        linear-gradient(150deg, #1a3a2c 0%, #123023 50%, #0e2419 100%);
+  --pill-bg-active: linear-gradient(150deg, #0c1e15 0%, #163628 50%, #1e4433 100%);
+
+  /* 3-D lip shadows — outer raised, inner pressed, hover lift, gold focus */
+  --lip-out:
+    -1px -1px 3px rgba(255,255,255,0.04),
+     1px  1px 6px rgba(0,0,0,0.65),
+    inset 0  1px 0 rgba(255,255,255,0.07),
+    inset 0 -1px 0 rgba(0,0,0,0.40),
+    inset 0  0   0 1px rgba(255,255,255,0.025);
+  --lip-in:
+    inset 0  3px 8px rgba(0,0,0,0.65),
+    inset 0  1px 0 rgba(0,0,0,0.35),
+    inset 0 -1px 0 rgba(255,255,255,0.03),
+     0 1px 3px rgba(0,0,0,0.30);
+  --lip-hover:
+    -1px -1px 5px rgba(255,255,255,0.06),
+     1px  1px 9px rgba(0,0,0,0.70),
+    inset 0  1px 0 rgba(255,255,255,0.09),
+    inset 0 -1px 0 rgba(0,0,0,0.45),
+    inset 0  0   0 1px rgba(255,255,255,0.04),
+    0 0 12px rgba(201,168,76,0.08);
+  --lip-in-gold:
+    inset 0  3px 8px rgba(0,0,0,0.60),
+    inset 0  1px 0 rgba(0,0,0,0.30),
+    inset 0 -1px 0 rgba(201,168,76,0.05),
+     0 0 12px rgba(201,168,76,0.15),
+     0 0  4px rgba(201,168,76,0.08);
+
+  /* ── Timeline material ──
+     Recessed "wells" (track grooves) and raised rails, plus the light values the
+     timeline SVGs read through var() in their gradient stops so bevels flip with
+     the theme. See src/components/timelineMaterial.jsx. */
+  --well-bg:   rgba(4,13,9,0.62);
+  --well-lip:
+    inset 0  2px 5px rgba(0,0,0,0.55),
+    inset 0  1px 0   rgba(0,0,0,0.40),
+    inset 0 -1px 0   rgba(255,255,255,0.045);
+  --rail-bg:   linear-gradient(180deg, rgba(28,55,41,0.85) 0%, rgba(15,33,23,0.92) 100%);
+  --tip-bg:    rgba(9,22,15,0.96);
+  --tour-scrim: rgba(4,12,8,0.78);
+
+  /* Face sheen — top highlight falling to a base shadow */
+  --sheen-hi:  rgba(255,255,255,0.17);
+  --sheen-mid: rgba(255,255,255,0.02);
+  --sheen-lo:  rgba(0,0,0,0.14);
+  /* Edge bevel — a lit top lip and a shadowed bottom lip, transparent between */
+  --bevel-hi:   rgba(255,255,255,0.40);
+  --bevel-hi-0: rgba(255,255,255,0);
+  --bevel-lo-0: rgba(0,0,0,0);
+  --bevel-lo:   rgba(0,0,0,0.45);
+  /* Filter flood colours — inner groove shadow and cast shadow */
+  --groove-shadow: rgba(0,0,0,0.60);
+  --cast-shadow:   rgba(0,0,0,0.55);
+
+  /* Film grain — one tiled fractal-noise tile, laid over the timeline console at
+     ~3% so the surface has tooth instead of reading as flat paint. */
+  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23g)'/></svg>");
+
+  /* Period swatches — mirrors journeys[].color in gospels-data.json; the two
+     must move together. Generated as one system in OKLCH at L=0.66 / C=0.082,
+     so all six carry equal perceived weight rather than equal HSL lightness,
+     which is why the old set had a gold that outshone everything and a teal
+     that sank into the land. Hues sit at least 45 degrees apart, 48 from the land's own
+     hue and 20 from the — --j1 used to *be* --accent, so the opening route was the same
+     colour as every gold element of the chrome. */
+  --j1:    #B5885B;
+  --j2:    #4DA1A7;
+  --j3:    #9289C1;
+  --j4:    #B27FA5;
+  --j-rom: #BF7E7C;
+  --j-pst: #6797C2;
+
+  --city-writing:   #e9c86c;
+  --city-recipient: #4A7C6F;
+  --city-major:     #c9a84c;
+  --city-minor:     #2e5240;
+}
+
+[data-theme="light"] {
+  --bg:           #f5f0e8;
+  --surface:      #ede7d9;
+  --surface-2:    #e4ddd0;
+  --surface-3:    #d9d1c2;
+  --accent:       #a07828;
+  --accent-dim:   #7a5c1e;
+  --accent-lt:    #c9980e;
+  --cream:        #2a2420;
+  --cream-dim:    #5a5048;
+  --muted:        #8a8070;
+  --border:       #cec5b2;
+  --border-lt:    #b8ae9e;
+
+  /* Parchment glass + pills — without these the dark-green pill/lip tokens leak
+     into light mode and nav/chips render dark-on-dark against the light shell. */
+  --glass-bg:      rgba(245, 240, 232, 0.72);
+  --glass-shine:   rgba(255, 255, 255, 0.55);
+  --glass-border:  rgba(90, 80, 60, 0.18);
+  --pill-bg:        linear-gradient(150deg, #f6f0e3 0%, #ece3d2 50%, #e0d6c4 100%);
+  --pill-bg-active: linear-gradient(150deg, #d9d0bf 0%, #e6ddcc 50%, #efe8da 100%);
+  --lip-out:
+    -1px -1px 3px rgba(255,255,255,0.75),
+     1px  1px 6px rgba(90,75,50,0.28),
+    inset 0  1px 0 rgba(255,255,255,0.65),
+    inset 0 -1px 0 rgba(120,100,70,0.18),
+    inset 0  0   0 1px rgba(255,255,255,0.25);
+  --lip-in:
+    inset 0  3px 8px rgba(90,75,50,0.24),
+    inset 0  1px 0 rgba(90,75,50,0.14),
+    inset 0 -1px 0 rgba(255,255,255,0.45),
+     0 1px 3px rgba(90,75,50,0.12);
+  --lip-hover:
+    -1px -1px 5px rgba(255,255,255,0.85),
+     1px  1px 9px rgba(90,75,50,0.32),
+    inset 0  1px 0 rgba(255,255,255,0.75),
+    inset 0 -1px 0 rgba(120,100,70,0.20),
+    inset 0  0   0 1px rgba(255,255,255,0.30),
+    0 0 12px rgba(160,120,40,0.10);
+  --lip-in-gold:
+    inset 0  3px 8px rgba(90,75,50,0.20),
+    inset 0  1px 0 rgba(90,75,50,0.12),
+    inset 0 -1px 0 rgba(160,120,40,0.10),
+     0 0 12px rgba(160,120,40,0.18),
+     0 0  4px rgba(160,120,40,0.10);
+
+  /* Timeline material, parchment cut — wells darken with warm brown rather than
+     black, and the bevel highlight goes bright white against the light surface. */
+  --well-bg:   rgba(120,102,74,0.15);
+  --well-lip:
+    inset 0  2px 5px rgba(90,75,50,0.20),
+    inset 0  1px 0   rgba(90,75,50,0.12),
+    inset 0 -1px 0   rgba(255,255,255,0.60);
+  --rail-bg:   linear-gradient(180deg, rgba(250,246,238,0.88) 0%, rgba(230,222,208,0.92) 100%);
+  --tip-bg:    rgba(248,244,236,0.97);
+  --tour-scrim: rgba(40,32,20,0.55);
+
+  --sheen-hi:  rgba(255,255,255,0.55);
+  --sheen-mid: rgba(255,255,255,0.06);
+  --sheen-lo:  rgba(90,75,50,0.13);
+  --bevel-hi:   rgba(255,255,255,0.90);
+  --bevel-hi-0: rgba(255,255,255,0);
+  --bevel-lo-0: rgba(90,75,50,0);
+  --bevel-lo:   rgba(90,75,50,0.32);
+  --groove-shadow: rgba(90,75,50,0.32);
+  --cast-shadow:   rgba(90,75,50,0.28);
+}

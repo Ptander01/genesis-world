@@ -1,0 +1,3123 @@
+{
+  "_readme": "Gospels Data — Jesus's life and ministry, compiled for the 'Jesus's World' interactive map (sister app of Paul's World). All dates AD. Coordinates [longitude, latitude]. Chronology follows a common reconstruction: baptism ~AD 29, four Passovers (John 2:13; 5:1; 6:4; 11:55), crucifixion Friday 14 Nisan = 3 April AD 33. Passion Week and Resurrection are encoded at day granularity as fractional years (1 day ~= 0.00274 yr). SEMANTIC REMAP of engine keys: 'journeys' = ministry periods; 'books' = marquee events/discourses (the 4-state chip system); 'churchEvents' = per-site event tracks, each with a `category` (miracle|teaching|encounter|event); 'paulEvents' = per-period narrative beats. `parables` is a separate thematic array (grouped by `theme`, each with ref/gospels/lesson and optional `occasion` cross-link), kept off the map because parables lack firm locations. Field names (writingLocationId, recipientCityIds, attribution, dateDebated, churchId) are kept as-is so the file is drop-in for the existing engine; see the code checklist for the copy relabel.",
+  "version": "0.1",
+  "dateRange": [
+    29,
+    33.4
+  ],
+  "cities": [
+    {
+      "id": "nazareth",
+      "name": "Nazareth",
+      "fullName": "Nazareth of Galilee",
+      "modernName": "Nazareth, Israel",
+      "province": "galilee",
+      "coords": [
+        35.301,
+        32.702
+      ],
+      "tier": 1,
+      "labelAnchor": "left",
+      "description": "Jesus's hometown, where he grew up; twice rejected here — 'no prophet is accepted in his own country'",
+      "ref": "Luke 4:16-30; Matt 13:54-58"
+    },
+    {
+      "id": "bethlehem",
+      "name": "Bethlehem",
+      "fullName": "Bethlehem of Judea",
+      "modernName": "Bethlehem, West Bank",
+      "province": "judea",
+      "coords": [
+        35.2,
+        31.705
+      ],
+      "tier": 2,
+      "description": "City of David and place of Jesus's birth; the shepherds and the Magi",
+      "ref": "Luke 2:1-20; Matt 2:1-12"
+    },
+    {
+      "id": "bethany-beyond-jordan",
+      "name": "Bethany beyond Jordan",
+      "fullName": "Bethany beyond the Jordan (Bethabara)",
+      "modernName": "Al-Maghtas, Jordan",
+      "province": "perea",
+      "coords": [
+        35.545,
+        31.837
+      ],
+      "tier": 2,
+      "labelAnchor": "right",
+      "description": "The Jordan ford where John baptized; site of Jesus's baptism and of his later withdrawal beyond the Jordan",
+      "ref": "John 1:28; 10:40"
+    },
+    {
+      "id": "judean-wilderness",
+      "name": "Judean Wilderness",
+      "fullName": "Wilderness of Judea",
+      "modernName": "Judean Desert, West Bank",
+      "province": "judea",
+      "coords": [
+        35.437,
+        31.822
+      ],
+      "tier": 3,
+      "description": "The desert where the Spirit led Jesus to be tempted forty days by the devil",
+      "ref": "Matt 4:1-11; Luke 4:1-13"
+    },
+    {
+      "id": "cana",
+      "name": "Cana",
+      "fullName": "Cana of Galilee",
+      "modernName": "Khirbet Qana / Kafr Kanna, Israel",
+      "province": "galilee",
+      "coords": [
+        35.342,
+        32.747
+      ],
+      "tier": 2,
+      "description": "Site of the first sign — water turned to wine — and of the healing of the official's son at a distance",
+      "ref": "John 2:1-11; 4:46-54"
+    },
+    {
+      "id": "capernaum",
+      "name": "Capernaum",
+      "fullName": "Capernaum on the Sea of Galilee",
+      "modernName": "Tell Hum, Israel",
+      "province": "galilee",
+      "coords": [
+        35.575,
+        32.881
+      ],
+      "tier": 1,
+      "labelAnchor": "right",
+      "description": "Jesus's ministry headquarters — 'his own city'; synagogue teaching, many healings, and the calling of Matthew",
+      "ref": "Matt 4:13; 9:1; Mark 2:1-12"
+    },
+    {
+      "id": "jerusalem",
+      "name": "Jerusalem",
+      "fullName": "Jerusalem",
+      "modernName": "Jerusalem",
+      "province": "judea",
+      "coords": [
+        35.234,
+        31.777
+      ],
+      "tier": 1,
+      "labelAnchor": "bottom-right",
+      "description": "The holy city and temple; goal of the feast pilgrimages and stage of the Passion, death, and resurrection",
+      "ref": "Luke 2:41-52; John 2:13; Luke 19:28-24:53"
+    },
+    {
+      "id": "sychar",
+      "name": "Sychar",
+      "fullName": "Sychar in Samaria (near Jacob's Well)",
+      "modernName": "Near Nablus, West Bank",
+      "province": "samaria",
+      "coords": [
+        35.281,
+        32.207
+      ],
+      "tier": 2,
+      "description": "Samaritan town by Jacob's well where Jesus spoke with the woman about living water; many believed",
+      "ref": "John 4:1-42"
+    },
+    {
+      "id": "nain",
+      "name": "Nain",
+      "fullName": "Nain of Galilee",
+      "modernName": "Nein, Israel",
+      "province": "galilee",
+      "coords": [
+        35.371,
+        32.641
+      ],
+      "tier": 2,
+      "description": "Town at whose gate Jesus raised a widow's only son from the funeral bier",
+      "ref": "Luke 7:11-17"
+    },
+    {
+      "id": "chorazin",
+      "name": "Chorazin",
+      "fullName": "Chorazin",
+      "modernName": "Khirbet Karraza, Israel",
+      "province": "galilee",
+      "coords": [
+        35.564,
+        32.91
+      ],
+      "tier": 3,
+      "description": "Galilean town on which Jesus pronounced a woe for refusing to repent despite his mighty works",
+      "ref": "Matt 11:21; Luke 10:13"
+    },
+    {
+      "id": "bethsaida",
+      "name": "Bethsaida",
+      "fullName": "Bethsaida Julias",
+      "modernName": "et-Tell, Golan Heights",
+      "province": "iturea",
+      "coords": [
+        35.63,
+        32.911
+      ],
+      "tier": 2,
+      "description": "Home of Peter, Andrew, and Philip; near here Jesus fed the five thousand and healed a blind man in stages",
+      "ref": "John 1:44; Luke 9:10; Mark 8:22-26"
+    },
+    {
+      "id": "magdala",
+      "name": "Magdala",
+      "fullName": "Magdala (Taricheae)",
+      "modernName": "Migdal, Israel",
+      "province": "galilee",
+      "coords": [
+        35.517,
+        32.824
+      ],
+      "tier": 3,
+      "description": "Fishing town on the west shore, home of Mary Magdalene, from whom seven demons were cast out",
+      "ref": "Luke 8:2; Matt 15:39"
+    },
+    {
+      "id": "gergesa",
+      "name": "Gergesa",
+      "fullName": "Gergesa, country of the Gadarenes",
+      "modernName": "Kursi, Golan Heights",
+      "province": "decapolis",
+      "coords": [
+        35.651,
+        32.826
+      ],
+      "tier": 2,
+      "description": "East-shore region of the Decapolis where Jesus cast a legion of demons into the swine",
+      "ref": "Mark 5:1-20; Luke 8:26-39"
+    },
+    {
+      "id": "tyre",
+      "name": "Tyre",
+      "fullName": "Tyre",
+      "modernName": "Tyre (Sur), Lebanon",
+      "province": "phoenicia",
+      "coords": [
+        35.196,
+        33.271
+      ],
+      "tier": 2,
+      "description": "Phoenician coastal city; Jesus withdrew to its region, where the Syrophoenician woman's faith won her daughter's healing",
+      "ref": "Mark 7:24-30; Matt 15:21-28"
+    },
+    {
+      "id": "sidon",
+      "name": "Sidon",
+      "fullName": "Sidon",
+      "modernName": "Sidon (Saida), Lebanon",
+      "province": "phoenicia",
+      "coords": [
+        35.376,
+        33.563
+      ],
+      "tier": 3,
+      "description": "Northernmost point of Jesus's travels; he passed through Sidon toward the Decapolis",
+      "ref": "Mark 7:31"
+    },
+    {
+      "id": "caesarea-philippi",
+      "name": "Caesarea Philippi",
+      "fullName": "Caesarea Philippi (Paneas)",
+      "modernName": "Banias, Golan Heights",
+      "province": "iturea",
+      "coords": [
+        35.694,
+        33.248
+      ],
+      "tier": 1,
+      "labelAnchor": "right",
+      "description": "At the springs of the Jordan, Peter confessed 'You are the Christ'; here Jesus first foretold the cross",
+      "ref": "Matt 16:13-28; Mark 8:27-38"
+    },
+    {
+      "id": "mount-hermon",
+      "name": "Mount Hermon",
+      "fullName": "Mount Hermon (Mount of Transfiguration)",
+      "modernName": "Jabal al-Shaykh",
+      "province": "iturea",
+      "coords": [
+        35.851,
+        33.416
+      ],
+      "tier": 3,
+      "description": "High mountain near Caesarea Philippi, the likely site of the Transfiguration before Peter, James, and John",
+      "ref": "Matt 17:1-13; Mark 9:2-13"
+    },
+    {
+      "id": "jericho",
+      "name": "Jericho",
+      "fullName": "Jericho",
+      "modernName": "Jericho, West Bank",
+      "province": "judea",
+      "coords": [
+        35.444,
+        31.871
+      ],
+      "tier": 2,
+      "description": "Oasis city on the ascent to Jerusalem; blind Bartimaeus received sight and Zacchaeus welcomed Jesus",
+      "ref": "Luke 18:35-19:10; Mark 10:46-52"
+    },
+    {
+      "id": "ephraim",
+      "name": "Ephraim",
+      "fullName": "Ephraim near the wilderness",
+      "modernName": "et-Taiyiba, West Bank",
+      "province": "judea",
+      "coords": [
+        35.3,
+        31.955
+      ],
+      "tier": 3,
+      "description": "Town near the wilderness where Jesus withdrew with the disciples as the plot against him hardened",
+      "ref": "John 11:54"
+    },
+    {
+      "id": "bethany",
+      "name": "Bethany",
+      "fullName": "Bethany near Jerusalem",
+      "modernName": "al-Eizariya, West Bank",
+      "province": "judea",
+      "coords": [
+        35.263,
+        31.771
+      ],
+      "tier": 1,
+      "labelAnchor": "bottom-right",
+      "description": "Home of Mary, Martha, and Lazarus, whom Jesus raised; his lodging during Passion Week and place of the Ascension",
+      "ref": "John 11:1-44; 12:1-8; Luke 24:50-51"
+    },
+    {
+      "id": "bethphage",
+      "name": "Bethphage",
+      "fullName": "Bethphage on the Mount of Olives",
+      "modernName": "et-Tur (east slope), Jerusalem",
+      "province": "judea",
+      "coords": [
+        35.253,
+        31.775
+      ],
+      "tier": 3,
+      "description": "Village on the Mount of Olives from which Jesus sent for the colt and began the Triumphal Entry",
+      "ref": "Matt 21:1-11; Mark 11:1-11"
+    },
+    {
+      "id": "mount-of-olives",
+      "name": "Mount of Olives",
+      "fullName": "Mount of Olives (with Gethsemane)",
+      "modernName": "Jerusalem",
+      "province": "judea",
+      "coords": [
+        35.245,
+        31.778
+      ],
+      "tier": 2,
+      "labelAnchor": "top-right",
+      "description": "Ridge east of the temple; place of the Olivet Discourse over the city and, at its foot, the garden of Gethsemane",
+      "ref": "Matt 24-25; Luke 21:37"
+    },
+    {
+      "id": "gethsemane",
+      "name": "Gethsemane",
+      "fullName": "Garden of Gethsemane",
+      "modernName": "Kidron valley, Jerusalem",
+      "province": "judea",
+      "coords": [
+        35.24,
+        31.779
+      ],
+      "tier": 3,
+      "description": "Olive garden across the Kidron where Jesus prayed in agony and was betrayed and arrested",
+      "ref": "Matt 26:36-56; John 18:1-12"
+    },
+    {
+      "id": "emmaus",
+      "name": "Emmaus",
+      "fullName": "Emmaus",
+      "modernName": "Imwas / Nicopolis, Israel",
+      "province": "judea",
+      "coords": [
+        34.989,
+        31.839
+      ],
+      "tier": 2,
+      "description": "Village on the road from Jerusalem where the risen Jesus was made known to two disciples in the breaking of bread",
+      "ref": "Luke 24:13-35"
+    },
+    {
+      "id": "tiberias",
+      "name": "Tiberias",
+      "fullName": "Tiberias on the Sea of Galilee",
+      "modernName": "Tiberias, Israel",
+      "province": "galilee",
+      "coords": [
+        35.531,
+        32.795
+      ],
+      "tier": 2,
+      "description": "City giving its name to the lake; by its shore the risen Jesus gave the miraculous catch and restored Peter",
+      "ref": "John 6:23; 21:1-23"
+    },
+    {
+      "id": "galilee-mountain",
+      "name": "Mountain in Galilee",
+      "fullName": "The appointed mountain in Galilee",
+      "modernName": "Galilee highlands, Israel",
+      "province": "galilee",
+      "coords": [
+        35.455,
+        32.812
+      ],
+      "tier": 3,
+      "description": "The mountain in Galilee where the risen Jesus met the eleven and gave the Great Commission",
+      "ref": "Matt 28:16-20"
+    }
+  ],
+  "journeys": [
+    {
+      "id": "period-1",
+      "name": "Preparation & Early Ministry",
+      "shortName": "Early Ministry",
+      "dateRange": [
+        29,
+        30.3
+      ],
+      "color": "#B5885B",
+      "colorDim": "#7a6430",
+      "companions": [
+        "John the Baptist",
+        "Andrew",
+        "Simon Peter",
+        "Philip",
+        "Nathanael"
+      ],
+      "reference": "Matt 3-4; John 1-4; Luke 3-4",
+      "description": "From the Jordan baptism and wilderness temptation to the first sign at Cana, the first Passover cleansing of the temple, and the Samaritan mission — ending with rejection at Nazareth and the move to Capernaum",
+      "waypoints": [
+        {
+          "cityId": "nazareth",
+          "year": 29,
+          "durationDays": 14,
+          "note": "Jesus leaves Nazareth, about thirty years old, and comes to the Jordan",
+          "ref": "Luke 3:23; Mark 1:9"
+        },
+        {
+          "cityId": "bethany-beyond-jordan",
+          "year": 29.05,
+          "durationDays": 3,
+          "note": "Baptized by John; the Spirit descends as a dove and the Father's voice is heard",
+          "ref": "Matt 3:13-17; John 1:29-34"
+        },
+        {
+          "cityId": "judean-wilderness",
+          "year": 29.1,
+          "durationDays": 40,
+          "note": "Led by the Spirit into the desert; forty days of fasting and temptation by the devil",
+          "ref": "Matt 4:1-11; Luke 4:1-13"
+        },
+        {
+          "cityId": "bethany-beyond-jordan",
+          "year": 29.22,
+          "durationDays": 3,
+          "note": "The first disciples follow — Andrew, John, Simon Peter, Philip, Nathanael",
+          "ref": "John 1:35-51"
+        },
+        {
+          "cityId": "cana",
+          "year": 29.27,
+          "durationDays": 3,
+          "note": "The wedding: water becomes wine, the first of his signs; his glory revealed",
+          "ref": "John 2:1-11"
+        },
+        {
+          "cityId": "capernaum",
+          "year": 29.3,
+          "durationDays": 5,
+          "note": "Down to Capernaum with his mother, brothers, and disciples for a few days",
+          "ref": "John 2:12"
+        },
+        {
+          "cityId": "jerusalem",
+          "year": 30,
+          "durationDays": 12,
+          "note": "First Passover: he cleanses the temple; Nicodemus comes by night ('you must be born again')",
+          "ref": "John 2:13-3:21"
+        },
+        {
+          "cityId": "sychar",
+          "year": 30.08,
+          "durationDays": 2,
+          "note": "Passing through Samaria: the woman at the well; many Samaritans believe",
+          "ref": "John 4:1-42"
+        },
+        {
+          "cityId": "cana",
+          "year": 30.15,
+          "durationDays": 2,
+          "note": "Back in Cana he heals the royal official's son at Capernaum, at a distance — the second sign",
+          "ref": "John 4:46-54"
+        },
+        {
+          "cityId": "nazareth",
+          "year": 30.2,
+          "durationDays": 2,
+          "note": "In the synagogue he reads Isaiah; rejected and driven to the brow of the hill",
+          "ref": "Luke 4:16-30"
+        },
+        {
+          "cityId": "capernaum",
+          "year": 30.28,
+          "durationDays": 10,
+          "note": "He leaves Nazareth and settles in Capernaum, making it the base of the Galilean ministry",
+          "ref": "Matt 4:12-16"
+        }
+      ]
+    },
+    {
+      "id": "period-2",
+      "name": "Great Galilean Ministry",
+      "shortName": "Galilean Ministry",
+      "dateRange": [
+        30.3,
+        32.1
+      ],
+      "color": "#4DA1A7",
+      "colorDim": "#2d5048",
+      "companions": [
+        "The Twelve"
+      ],
+      "reference": "Matt 5-15; Mark 1-6; Luke 5-9; John 6",
+      "description": "Capernaum as headquarters: the calling of the Twelve, the Sermon on the Mount, circuits of Galilee with healings and parables, the storm stilled and Legion cast out, and the feeding of the five thousand at the Passover of John 6",
+      "waypoints": [
+        {
+          "cityId": "capernaum",
+          "year": 30.35,
+          "durationDays": 40,
+          "note": "Calls Peter, Andrew, James, and John by the sea; drives out an unclean spirit; heals many at evening",
+          "ref": "Mark 1:16-34; Luke 5:1-11"
+        },
+        {
+          "cityId": "chorazin",
+          "year": 30.6,
+          "durationDays": 4,
+          "note": "'Let us go to the next towns' — preaching through the villages of Galilee",
+          "ref": "Mark 1:38-39"
+        },
+        {
+          "cityId": "capernaum",
+          "year": 30.8,
+          "durationDays": 20,
+          "note": "On the mountain he appoints the Twelve and gives the Sermon on the Mount to the crowds",
+          "ref": "Matt 5-7; Mark 3:13-19"
+        },
+        {
+          "cityId": "nain",
+          "year": 31.2,
+          "durationDays": 2,
+          "note": "At the town gate he raises a widow's only son; 'a great prophet has arisen among us'",
+          "ref": "Luke 7:11-17"
+        },
+        {
+          "cityId": "magdala",
+          "year": 31.3,
+          "durationDays": 2,
+          "note": "Mary Magdalene and the women who followed and supported him out of their means",
+          "ref": "Luke 8:1-3"
+        },
+        {
+          "cityId": "capernaum",
+          "year": 31.35,
+          "durationDays": 25,
+          "note": "Teaches the parables from a boat; sends out the Twelve two by two",
+          "ref": "Mark 4:1-34; 6:7-13"
+        },
+        {
+          "cityId": "gergesa",
+          "year": 31.5,
+          "durationDays": 3,
+          "note": "Crossing the sea he stills the storm, then casts the legion of demons into the swine",
+          "ref": "Mark 4:35-5:20",
+          "legMode": "sea"
+        },
+        {
+          "cityId": "capernaum",
+          "year": 31.6,
+          "durationDays": 30,
+          "note": "Back across the lake: Jairus's daughter raised, the woman with the flow of blood healed",
+          "ref": "Mark 5:21-43",
+          "legMode": "sea"
+        },
+        {
+          "cityId": "bethsaida",
+          "year": 32,
+          "durationDays": 3,
+          "note": "At Passover he feeds the five thousand near Bethsaida, then walks on the sea",
+          "ref": "John 6:1-21; Mark 6:30-52"
+        },
+        {
+          "cityId": "capernaum",
+          "year": 32.05,
+          "durationDays": 10,
+          "note": "The Bread of Life discourse in the synagogue; many disciples turn back",
+          "ref": "John 6:22-71",
+          "legMode": "sea"
+        }
+      ]
+    },
+    {
+      "id": "period-3",
+      "name": "Withdrawals & Beyond Galilee",
+      "shortName": "Withdrawals",
+      "dateRange": [
+        32.1,
+        32.5
+      ],
+      "color": "#9289C1",
+      "colorDim": "#4a4166",
+      "companions": [
+        "The Twelve",
+        "Peter",
+        "James",
+        "John"
+      ],
+      "reference": "Matt 15-18; Mark 7-9; Luke 9",
+      "description": "Withdrawals into Gentile regions — Tyre and Sidon, the Decapolis, and the far north at Caesarea Philippi, where Peter confesses the Christ and the Transfiguration reveals his glory before the turn toward Jerusalem",
+      "waypoints": [
+        {
+          "cityId": "tyre",
+          "year": 32.12,
+          "durationDays": 4,
+          "note": "Into the region of Tyre: the Syrophoenician woman's faith wins her daughter's deliverance",
+          "ref": "Mark 7:24-30; Matt 15:21-28"
+        },
+        {
+          "cityId": "sidon",
+          "year": 32.16,
+          "durationDays": 2,
+          "note": "Northward through Sidon, then back toward the Sea of Galilee by way of the Decapolis",
+          "ref": "Mark 7:31"
+        },
+        {
+          "cityId": "gergesa",
+          "year": 32.2,
+          "durationDays": 4,
+          "note": "In the Decapolis he heals a deaf man and feeds the four thousand",
+          "ref": "Mark 7:31-8:9"
+        },
+        {
+          "cityId": "bethsaida",
+          "year": 32.25,
+          "durationDays": 2,
+          "note": "A blind man healed in two stages — first men 'like trees walking,' then clearly",
+          "ref": "Mark 8:22-26"
+        },
+        {
+          "cityId": "caesarea-philippi",
+          "year": 32.3,
+          "durationDays": 4,
+          "note": "'Who do you say that I am?' Peter: 'You are the Christ.' He foretells the cross",
+          "ref": "Matt 16:13-28; Mark 8:27-9:1"
+        },
+        {
+          "cityId": "mount-hermon",
+          "year": 32.35,
+          "durationDays": 2,
+          "note": "Transfigured before Peter, James, and John; Moses and Elijah appear; 'This is my beloved Son'",
+          "ref": "Matt 17:1-13; Mark 9:2-13"
+        },
+        {
+          "cityId": "capernaum",
+          "year": 32.42,
+          "durationDays": 8,
+          "note": "Home to Capernaum: the temple tax from the fish's mouth; 'who is the greatest?' and forgiveness",
+          "ref": "Matt 17:24-18:35"
+        }
+      ]
+    },
+    {
+      "id": "period-4",
+      "name": "Later Judean & Perean Ministry",
+      "shortName": "Judea & Perea",
+      "dateRange": [
+        32.5,
+        33.24
+      ],
+      "color": "#B27FA5",
+      "colorDim": "#7a4a28",
+      "companions": [
+        "The Twelve",
+        "Mary",
+        "Martha",
+        "Lazarus"
+      ],
+      "reference": "Luke 10-19; John 7-12",
+      "description": "The road to Jerusalem: the feasts of Tabernacles and Dedication, the man born blind, the Perean ministry and parables, the raising of Lazarus, the withdrawal to Ephraim, and Jericho on the final ascent",
+      "waypoints": [
+        {
+          "cityId": "jerusalem",
+          "year": 32.6,
+          "durationDays": 10,
+          "note": "Feast of Tabernacles: 'if anyone thirsts, let him come to me'; the woman caught in adultery",
+          "ref": "John 7:1-8:59"
+        },
+        {
+          "cityId": "jerusalem",
+          "year": 32.9,
+          "durationDays": 6,
+          "note": "Feast of Dedication: heals the man born blind; 'I and the Father are one'",
+          "ref": "John 9:1-10:39"
+        },
+        {
+          "cityId": "bethany-beyond-jordan",
+          "year": 33,
+          "durationDays": 25,
+          "note": "Withdraws beyond the Jordan where John first baptized; the Perean parables — lost sheep, prodigal son",
+          "ref": "John 10:40-42; Luke 15"
+        },
+        {
+          "cityId": "bethany",
+          "year": 33.08,
+          "durationDays": 3,
+          "note": "'Lazarus, come out' — raised after four days in the tomb; the Sanhedrin resolves on his death",
+          "ref": "John 11:1-53"
+        },
+        {
+          "cityId": "ephraim",
+          "year": 33.1,
+          "durationDays": 14,
+          "note": "No longer walking openly, he withdraws with the disciples to Ephraim near the wilderness",
+          "ref": "John 11:54"
+        },
+        {
+          "cityId": "jericho",
+          "year": 33.18,
+          "durationDays": 2,
+          "note": "Blind Bartimaeus receives sight; Zacchaeus climbs the sycamore; 'today salvation has come to this house'",
+          "ref": "Luke 18:35-19:27"
+        },
+        {
+          "cityId": "bethany",
+          "year": 33.22,
+          "durationDays": 3,
+          "note": "Six days before the Passover, Mary anoints his feet at Bethany for his burial",
+          "ref": "John 12:1-8"
+        }
+      ]
+    },
+    {
+      "id": "period-5",
+      "name": "Passion Week",
+      "shortName": "Passion Week",
+      "dateRange": [
+        33.24,
+        33.258
+      ],
+      "color": "#BF7E7C",
+      "colorDim": "#7a3530",
+      "companions": [
+        "The Twelve",
+        "The Eleven"
+      ],
+      "reference": "Matt 21-27; Mark 11-15; Luke 19-23; John 12-19",
+      "description": "The final week in Jerusalem at day granularity — Triumphal Entry, the temple cleansed, the Olivet Discourse, the Last Supper and Gethsemane, the trials, and the crucifixion on Friday",
+      "waypoints": [
+        {
+          "cityId": "bethphage",
+          "year": 33.24,
+          "durationDays": 1,
+          "note": "Sunday — the Triumphal Entry: he rides the colt into Jerusalem to shouts of 'Hosanna'",
+          "ref": "Matt 21:1-11; John 12:12-19"
+        },
+        {
+          "cityId": "jerusalem",
+          "year": 33.243,
+          "durationDays": 1,
+          "note": "Monday — cleanses the temple a second time; curses the barren fig tree",
+          "ref": "Mark 11:12-19"
+        },
+        {
+          "cityId": "mount-of-olives",
+          "year": 33.246,
+          "durationDays": 1,
+          "note": "Tuesday — temple confrontations by day; the Olivet Discourse on the end of the age",
+          "ref": "Matt 24-25; Mark 13"
+        },
+        {
+          "cityId": "bethany",
+          "year": 33.249,
+          "durationDays": 1,
+          "note": "Wednesday — lodging at Bethany; Judas agrees to betray him for thirty pieces of silver",
+          "ref": "Matt 26:6-16"
+        },
+        {
+          "cityId": "jerusalem",
+          "year": 33.252,
+          "durationDays": 1,
+          "note": "Thursday — the Last Supper in the upper room; the new covenant in his blood; the washing of feet",
+          "ref": "Luke 22:7-38; John 13-17"
+        },
+        {
+          "cityId": "gethsemane",
+          "year": 33.254,
+          "durationDays": 1,
+          "note": "Thursday night — agony in the garden; 'not my will but yours'; betrayed with a kiss and arrested",
+          "ref": "Matt 26:36-56; John 18:1-12"
+        },
+        {
+          "cityId": "jerusalem",
+          "year": 33.256,
+          "durationDays": 1,
+          "note": "Friday — trials before Caiaphas and Pilate; crucified at Golgotha; buried before the Sabbath",
+          "ref": "Mark 14:53-15:47; John 18:28-19:42"
+        }
+      ]
+    },
+    {
+      "id": "period-6",
+      "name": "Resurrection Appearances",
+      "shortName": "Resurrection",
+      "dateRange": [
+        33.258,
+        33.37
+      ],
+      "color": "#6797C2",
+      "colorDim": "#3a5c78",
+      "uncertainty": "traditional",
+      "reference": "Matt 28; Mark 16; Luke 24; John 20-21; Acts 1",
+      "companions": [
+        "Mary Magdalene",
+        "The Eleven",
+        "the women",
+        "two disciples"
+      ],
+      "description": "From the empty tomb through forty days of appearances — Mary Magdalene, the Emmaus road, the upper room, the shore of Galilee, the mountain of the Great Commission, and the Ascension from Bethany. Rendered dashed, like a journey reconstructed from many witnesses.",
+      "waypoints": [
+        {
+          "cityId": "jerusalem",
+          "year": 33.258,
+          "durationDays": 1,
+          "note": "Sunday at dawn — the empty tomb; he appears first to Mary Magdalene: 'do not cling to me'",
+          "ref": "John 20:1-18; Mark 16:1-8"
+        },
+        {
+          "cityId": "emmaus",
+          "year": 33.259,
+          "durationDays": 1,
+          "note": "That same day he walks unrecognized with two disciples, then is known in the breaking of bread",
+          "ref": "Luke 24:13-35"
+        },
+        {
+          "cityId": "jerusalem",
+          "year": 33.262,
+          "durationDays": 8,
+          "note": "In the upper room, 'Peace be with you'; a week later Thomas: 'My Lord and my God'",
+          "ref": "John 20:19-29; Luke 24:36-49"
+        },
+        {
+          "cityId": "tiberias",
+          "year": 33.3,
+          "durationDays": 3,
+          "note": "By the Sea of Galilee: the miraculous catch of fish; Peter restored — 'Feed my sheep'",
+          "ref": "John 21:1-23"
+        },
+        {
+          "cityId": "galilee-mountain",
+          "year": 33.33,
+          "durationDays": 1,
+          "note": "On the appointed mountain the eleven worship; the Great Commission — 'make disciples of all nations'",
+          "ref": "Matt 28:16-20"
+        },
+        {
+          "cityId": "bethany",
+          "year": 33.37,
+          "durationDays": 1,
+          "note": "Forty days after Passover he leads them to Bethany, blesses them, and is taken up",
+          "ref": "Luke 24:50-53; Acts 1:1-12"
+        }
+      ]
+    }
+  ],
+  "books": [
+    {
+      "id": "baptism-of-jesus",
+      "name": "The Baptism of Jesus",
+      "abbrev": "Baptism",
+      "writingLocationId": "bethany-beyond-jordan",
+      "dateRange": [
+        29.05,
+        29.05
+      ],
+      "when": "AD 29",
+      "dateDebated": false,
+      "dateNote": "Opens the public ministry; the Spirit descends and the Father's voice affirms the Son.",
+      "journeyId": "period-1",
+      "recipientCityIds": [
+        "bethany-beyond-jordan"
+      ],
+      "recipientRegion": "perea",
+      "theme": "The Father's voice and the Spirit anoint the Son at the threshold of his ministry",
+      "keyVerse": "Matt 3:17",
+      "ref": "Matt 3:13-17; Mark 1:9-11; Luke 3:21-22; John 1:29-34",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke",
+        "John"
+      ]
+    },
+    {
+      "id": "cana-wine",
+      "name": "The Wedding at Cana",
+      "abbrev": "Cana",
+      "writingLocationId": "cana",
+      "dateRange": [
+        29.27,
+        29.27
+      ],
+      "when": "AD 29",
+      "dateDebated": false,
+      "dateNote": "The first of the signs in John's Gospel, near the start of the ministry.",
+      "journeyId": "period-1",
+      "recipientCityIds": [
+        "cana"
+      ],
+      "recipientRegion": "galilee",
+      "theme": "The first sign: water into wine reveals his glory and the disciples believe",
+      "keyVerse": "John 2:11",
+      "ref": "John 2:1-11",
+      "gospels": [
+        "John"
+      ]
+    },
+    {
+      "id": "woman-at-well",
+      "name": "The Woman at the Well",
+      "abbrev": "The Well",
+      "writingLocationId": "sychar",
+      "dateRange": [
+        30.08,
+        30.08
+      ],
+      "when": "AD 30",
+      "dateDebated": false,
+      "dateNote": "On the return through Samaria after the first Passover.",
+      "journeyId": "period-1",
+      "recipientCityIds": [
+        "sychar"
+      ],
+      "recipientRegion": "samaria",
+      "theme": "Living water offered across the Jew–Samaritan divide; worship in spirit and truth",
+      "keyVerse": "John 4:14",
+      "ref": "John 4:1-42",
+      "gospels": [
+        "John"
+      ]
+    },
+    {
+      "id": "call-of-disciples",
+      "name": "The Call of the First Disciples",
+      "abbrev": "The Call",
+      "writingLocationId": "capernaum",
+      "dateRange": [
+        30.35,
+        30.35
+      ],
+      "when": "AD 30",
+      "dateDebated": false,
+      "dateNote": "By the Sea of Galilee at the outset of the Galilean ministry; John 1:35-51 records an earlier first meeting in Perea.",
+      "journeyId": "period-2",
+      "recipientCityIds": [
+        "capernaum"
+      ],
+      "recipientRegion": "galilee",
+      "theme": "'Follow me, and I will make you fishers of men' — four fishermen leave the nets",
+      "keyVerse": "Mark 1:17",
+      "ref": "Matt 4:18-22; Mark 1:16-20; Luke 5:1-11",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke"
+      ]
+    },
+    {
+      "id": "sermon-on-mount",
+      "name": "The Sermon on the Mount",
+      "abbrev": "Sermon",
+      "writingLocationId": "capernaum",
+      "dateRange": [
+        30.8,
+        30.8
+      ],
+      "when": "AD 30",
+      "dateDebated": false,
+      "dateNote": "The great discourse of the Galilean ministry (Luke's parallel is the Sermon on the Plain).",
+      "journeyId": "period-2",
+      "recipientCityIds": [
+        "capernaum"
+      ],
+      "recipientRegion": "galilee",
+      "theme": "The Beatitudes and the ethics of the kingdom — salt, light, and the Father's will",
+      "keyVerse": "Matt 5:3-10",
+      "ref": "Matt 5-7; Luke 6:20-49",
+      "gospels": [
+        "Matthew",
+        "Luke"
+      ]
+    },
+    {
+      "id": "calming-storm",
+      "name": "Calming the Storm",
+      "abbrev": "The Storm",
+      "writingLocationId": "capernaum",
+      "dateRange": [
+        31.5,
+        31.5
+      ],
+      "when": "AD 31",
+      "dateDebated": false,
+      "dateNote": "During a crossing of the Sea of Galilee toward the Decapolis.",
+      "journeyId": "period-2",
+      "recipientCityIds": [
+        "gergesa"
+      ],
+      "recipientRegion": "decapolis",
+      "theme": "'Who then is this, that even wind and sea obey him?' — authority over chaos",
+      "keyVerse": "Mark 4:41",
+      "ref": "Mark 4:35-41; Matt 8:23-27; Luke 8:22-25",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke"
+      ]
+    },
+    {
+      "id": "feeding-5000",
+      "name": "Feeding the Five Thousand",
+      "abbrev": "The 5,000",
+      "writingLocationId": "bethsaida",
+      "dateRange": [
+        32,
+        32
+      ],
+      "when": "AD 32",
+      "dateDebated": false,
+      "dateNote": "At the Passover of John 6 — the only miracle before the resurrection told in all four Gospels.",
+      "journeyId": "period-2",
+      "recipientCityIds": [
+        "bethsaida"
+      ],
+      "recipientRegion": "galilee",
+      "theme": "Five loaves and two fish feed a multitude; 'I am the bread of life'",
+      "keyVerse": "John 6:35",
+      "ref": "Matt 14:13-21; Mark 6:30-44; Luke 9:10-17; John 6:1-15",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke",
+        "John"
+      ]
+    },
+    {
+      "id": "peters-confession",
+      "name": "Peter's Confession",
+      "abbrev": "Confess",
+      "writingLocationId": "caesarea-philippi",
+      "dateRange": [
+        32.3,
+        32.3
+      ],
+      "when": "AD 32",
+      "dateDebated": false,
+      "dateNote": "At Caesarea Philippi, the hinge of the ministry toward the cross.",
+      "journeyId": "period-3",
+      "recipientCityIds": [
+        "caesarea-philippi"
+      ],
+      "recipientRegion": "iturea",
+      "theme": "'You are the Christ, the Son of the living God'; the first passion prediction",
+      "keyVerse": "Matt 16:16",
+      "ref": "Matt 16:13-28; Mark 8:27-38; Luke 9:18-27",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke"
+      ]
+    },
+    {
+      "id": "transfiguration",
+      "name": "The Transfiguration",
+      "abbrev": "Transfig",
+      "writingLocationId": "mount-hermon",
+      "dateRange": [
+        32.35,
+        32.35
+      ],
+      "when": "AD 32",
+      "dateDebated": false,
+      "dateNote": "About a week after Peter's confession, on a high mountain.",
+      "journeyId": "period-3",
+      "recipientCityIds": [
+        "mount-hermon"
+      ],
+      "recipientRegion": "iturea",
+      "theme": "His face shines; Moses and Elijah attend; 'This is my beloved Son; listen to him'",
+      "keyVerse": "Mark 9:7",
+      "ref": "Matt 17:1-13; Mark 9:2-13; Luke 9:28-36",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke"
+      ]
+    },
+    {
+      "id": "raising-lazarus",
+      "name": "The Raising of Lazarus",
+      "abbrev": "Lazarus",
+      "writingLocationId": "bethany",
+      "dateRange": [
+        33.08,
+        33.08
+      ],
+      "when": "AD 33",
+      "dateDebated": false,
+      "dateNote": "At Bethany shortly before Passion Week; in John, the sign that seals the plot to kill him.",
+      "journeyId": "period-4",
+      "recipientCityIds": [
+        "bethany"
+      ],
+      "recipientRegion": "judea",
+      "theme": "'I am the resurrection and the life'; a dead man called out of the tomb",
+      "keyVerse": "John 11:25",
+      "ref": "John 11:1-44",
+      "gospels": [
+        "John"
+      ]
+    },
+    {
+      "id": "triumphal-entry",
+      "name": "The Triumphal Entry",
+      "abbrev": "Entry",
+      "writingLocationId": "jerusalem",
+      "dateRange": [
+        33.24,
+        33.24
+      ],
+      "when": "AD 33 · Palm Sunday",
+      "dateDebated": false,
+      "dateNote": "Palm Sunday — the opening of Passion Week, in all four Gospels.",
+      "journeyId": "period-5",
+      "recipientCityIds": [
+        "jerusalem"
+      ],
+      "recipientRegion": "judea",
+      "theme": "The humble king on a colt; 'Blessed is he who comes in the name of the Lord'",
+      "keyVerse": "Matt 21:9",
+      "ref": "Matt 21:1-11; Mark 11:1-11; Luke 19:28-40; John 12:12-19",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke",
+        "John"
+      ]
+    },
+    {
+      "id": "last-supper",
+      "name": "The Last Supper",
+      "abbrev": "Supper",
+      "writingLocationId": "jerusalem",
+      "dateRange": [
+        33.252,
+        33.252
+      ],
+      "when": "AD 33 · Thursday",
+      "dateDebated": false,
+      "dateNote": "Thursday evening of Passion Week, in the upper room.",
+      "journeyId": "period-5",
+      "recipientCityIds": [
+        "jerusalem"
+      ],
+      "recipientRegion": "judea",
+      "theme": "The new covenant in bread and cup; the new commandment to love one another",
+      "keyVerse": "Luke 22:19-20",
+      "ref": "Matt 26:17-30; Mark 14:12-26; Luke 22:7-38; John 13-17",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke",
+        "John"
+      ]
+    },
+    {
+      "id": "crucifixion",
+      "name": "The Crucifixion",
+      "abbrev": "The Cross",
+      "writingLocationId": "jerusalem",
+      "dateRange": [
+        33.256,
+        33.256
+      ],
+      "when": "AD 33 · Friday",
+      "dateDebated": false,
+      "dateNote": "Friday, 14 Nisan; crucified at Golgotha outside the city wall.",
+      "journeyId": "period-5",
+      "recipientCityIds": [
+        "jerusalem"
+      ],
+      "recipientRegion": "judea",
+      "theme": "'It is finished' — the death of the Son and the torn veil",
+      "keyVerse": "John 19:30",
+      "ref": "Matt 27:32-56; Mark 15:21-41; Luke 23:26-49; John 19:16-37",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke",
+        "John"
+      ]
+    },
+    {
+      "id": "resurrection",
+      "name": "The Resurrection",
+      "abbrev": "Risen",
+      "writingLocationId": "jerusalem",
+      "dateRange": [
+        33.258,
+        33.258
+      ],
+      "when": "AD 33 · the third day",
+      "dateDebated": false,
+      "dateNote": "The third day; the empty tomb and the first appearances.",
+      "journeyId": "period-6",
+      "recipientCityIds": [
+        "jerusalem"
+      ],
+      "recipientRegion": "judea",
+      "theme": "'He is not here, for he has risen' — death undone and the tomb empty",
+      "keyVerse": "Matt 28:6",
+      "ref": "Matt 28:1-10; Mark 16:1-8; Luke 24:1-12; John 20:1-18",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke",
+        "John"
+      ]
+    },
+    {
+      "id": "great-commission",
+      "name": "The Great Commission",
+      "abbrev": "Commission",
+      "writingLocationId": "galilee-mountain",
+      "dateRange": [
+        33.33,
+        33.33
+      ],
+      "when": "AD 33",
+      "dateDebated": false,
+      "dateNote": "On the mountain in Galilee to which he had directed them; Luke gives the commissioning words at Jerusalem, and Mark's parallel falls in the disputed longer ending.",
+      "journeyId": "period-6",
+      "recipientCityIds": [
+        "galilee-mountain"
+      ],
+      "recipientRegion": "galilee",
+      "theme": "'All authority has been given to me' — go, make disciples, baptize, and teach",
+      "keyVerse": "Matt 28:19",
+      "ref": "Matt 28:16-20; Luke 24:44-49",
+      "gospels": [
+        "Matthew",
+        "Luke"
+      ]
+    },
+    {
+      "id": "ascension",
+      "name": "The Ascension",
+      "abbrev": "Ascension",
+      "writingLocationId": "bethany",
+      "dateRange": [
+        33.37,
+        33.37
+      ],
+      "when": "AD 33",
+      "dateDebated": false,
+      "dateNote": "Led out as far as Bethany on the Mount of Olives ridge; Luke tells it twice, closing the Gospel and opening Acts.",
+      "journeyId": "period-6",
+      "recipientCityIds": [
+        "bethany"
+      ],
+      "recipientRegion": "judea",
+      "theme": "Lifted up and hidden by a cloud; the disciples return to Jerusalem with great joy",
+      "keyVerse": "Luke 24:51",
+      "ref": "Luke 24:50-53; Acts 1:9-11",
+      "gospels": [
+        "Luke"
+      ]
+    }
+  ],
+  "churchEvents": [
+    {
+      "id": "cana-first-sign",
+      "churchId": "cana",
+      "cityId": "cana",
+      "year": 29.27,
+      "journeyId": "period-1",
+      "label": "Water into wine",
+      "sublabel": "The first sign · John 2",
+      "type": "founding",
+      "ref": "John 2:1-11",
+      "category": "miracle",
+      "miracleType": "nature",
+      "gospels": [
+        "John"
+      ]
+    },
+    {
+      "id": "jerusalem-nicodemus",
+      "churchId": "jerusalem",
+      "cityId": "jerusalem",
+      "year": 30.01,
+      "journeyId": "period-1",
+      "label": "Nicodemus by night",
+      "sublabel": "'You must be born again'",
+      "type": "leadership",
+      "category": "encounter",
+      "ref": "John 3:1-21",
+      "gospels": [
+        "John"
+      ]
+    },
+    {
+      "id": "sychar-living-water",
+      "churchId": "sychar",
+      "cityId": "sychar",
+      "year": 30.08,
+      "journeyId": "period-1",
+      "label": "Living water",
+      "sublabel": "The Samaritan woman · John 4",
+      "type": "letter-received",
+      "ref": "John 4:1-42",
+      "category": "encounter",
+      "gospels": [
+        "John"
+      ]
+    },
+    {
+      "id": "cana-officials-son",
+      "churchId": "cana",
+      "cityId": "cana",
+      "year": 30.15,
+      "journeyId": "period-1",
+      "label": "Official's son healed",
+      "sublabel": "The second sign, at a distance",
+      "type": "support",
+      "ref": "John 4:46-54",
+      "category": "miracle",
+      "miracleType": "healing",
+      "gospels": [
+        "John"
+      ]
+    },
+    {
+      "id": "capernaum-hq",
+      "churchId": "capernaum",
+      "cityId": "capernaum",
+      "year": 30.3,
+      "journeyId": "period-1",
+      "label": "Ministry headquarters",
+      "sublabel": "'His own city' · Matt 9:1",
+      "type": "founding",
+      "ref": "Matt 4:13",
+      "category": "event",
+      "gospels": [
+        "Matthew"
+      ]
+    },
+    {
+      "id": "capernaum-call-four",
+      "churchId": "capernaum",
+      "cityId": "capernaum",
+      "year": 30.35,
+      "journeyId": "period-2",
+      "label": "Calls the first disciples",
+      "sublabel": "Peter, Andrew, James, John",
+      "type": "leadership",
+      "category": "encounter",
+      "ref": "Mark 1:16-20",
+      "gospels": [
+        "Matthew",
+        "Mark"
+      ]
+    },
+    {
+      "id": "capernaum-first-catch",
+      "churchId": "capernaum",
+      "cityId": "capernaum",
+      "year": 30.36,
+      "journeyId": "period-2",
+      "label": "First Catch of Fish",
+      "sublabel": "The first catch of fish · Luke 5",
+      "type": "support",
+      "ref": "Luke 5:1-11",
+      "category": "miracle",
+      "miracleType": "provision",
+      "gospels": [
+        "Luke"
+      ]
+    },
+    {
+      "id": "capernaum-unclean-spirit",
+      "churchId": "capernaum",
+      "cityId": "capernaum",
+      "year": 30.4,
+      "journeyId": "period-2",
+      "label": "Drives out an unclean spirit",
+      "sublabel": "In the synagogue",
+      "type": "support",
+      "category": "miracle",
+      "ref": "Mark 1:21-28",
+      "miracleType": "exorcism",
+      "gospels": [
+        "Mark",
+        "Luke"
+      ]
+    },
+    {
+      "id": "capernaum-peters-mother",
+      "churchId": "capernaum",
+      "cityId": "capernaum",
+      "year": 30.42,
+      "journeyId": "period-2",
+      "label": "Peter's mother-in-law healed",
+      "sublabel": "Fever leaves her",
+      "type": "support",
+      "category": "miracle",
+      "ref": "Mark 1:29-31",
+      "miracleType": "healing",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke"
+      ]
+    },
+    {
+      "id": "capernaum-matthew",
+      "churchId": "capernaum",
+      "cityId": "capernaum",
+      "year": 30.5,
+      "journeyId": "period-2",
+      "label": "Matthew called",
+      "sublabel": "From the tax booth · Mark 2:14",
+      "type": "leadership",
+      "ref": "Mark 2:13-17",
+      "category": "encounter",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke"
+      ]
+    },
+    {
+      "id": "capernaum-paralytic",
+      "churchId": "capernaum",
+      "cityId": "capernaum",
+      "year": 30.6,
+      "journeyId": "period-2",
+      "label": "Paralytic forgiven & healed",
+      "sublabel": "Lowered through the roof",
+      "type": "support",
+      "ref": "Mark 2:1-12",
+      "category": "miracle",
+      "miracleType": "healing",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke"
+      ]
+    },
+    {
+      "id": "capernaum-leper",
+      "churchId": "capernaum",
+      "cityId": "capernaum",
+      "year": 30.7,
+      "journeyId": "period-2",
+      "label": "A leper cleansed",
+      "sublabel": "'If you are willing'",
+      "type": "support",
+      "category": "miracle",
+      "ref": "Mark 1:40-45",
+      "miracleType": "healing",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke"
+      ]
+    },
+    {
+      "id": "capernaum-withered-hand",
+      "churchId": "capernaum",
+      "cityId": "capernaum",
+      "year": 30.9,
+      "journeyId": "period-2",
+      "label": "Withered hand restored",
+      "sublabel": "On the Sabbath",
+      "type": "support",
+      "category": "miracle",
+      "ref": "Mark 3:1-6",
+      "miracleType": "healing",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke"
+      ]
+    },
+    {
+      "id": "capernaum-centurion",
+      "churchId": "capernaum",
+      "cityId": "capernaum",
+      "year": 31.05,
+      "journeyId": "period-2",
+      "label": "Centurion's servant healed",
+      "sublabel": "'Such faith'",
+      "type": "support",
+      "category": "miracle",
+      "ref": "Luke 7:1-10",
+      "miracleType": "healing",
+      "gospels": [
+        "Matthew",
+        "Luke"
+      ]
+    },
+    {
+      "id": "nain-widows-son",
+      "churchId": "nain",
+      "cityId": "nain",
+      "year": 31.2,
+      "journeyId": "period-2",
+      "label": "Widow's son raised",
+      "sublabel": "At the town gate · Luke 7",
+      "type": "support",
+      "ref": "Luke 7:11-17",
+      "category": "miracle",
+      "miracleType": "resurrection",
+      "gospels": [
+        "Luke"
+      ]
+    },
+    {
+      "id": "capernaum-kingdom-parables",
+      "churchId": "capernaum",
+      "cityId": "capernaum",
+      "year": 31.3,
+      "journeyId": "period-2",
+      "label": "Parables of the Kingdom",
+      "sublabel": "Taught from a boat, Matt 13",
+      "type": "letter-received",
+      "category": "teaching",
+      "ref": "Matthew 13:1-52",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke"
+      ]
+    },
+    {
+      "id": "sea-calm-storm",
+      "churchId": "capernaum",
+      "cityId": "capernaum",
+      "year": 31.48,
+      "journeyId": "period-2",
+      "label": "Calming the Storm",
+      "sublabel": "'Peace! Be still!' · crossing to Gergesa",
+      "type": "support",
+      "ref": "Mark 4:35-41",
+      "category": "miracle",
+      "miracleType": "nature",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke"
+      ]
+    },
+    {
+      "id": "gergesa-legion",
+      "churchId": "gergesa",
+      "cityId": "gergesa",
+      "year": 31.5,
+      "journeyId": "period-2",
+      "label": "Legion cast out",
+      "sublabel": "Into the herd of swine",
+      "type": "support",
+      "ref": "Mark 5:1-20",
+      "category": "miracle",
+      "miracleType": "exorcism",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke"
+      ]
+    },
+    {
+      "id": "jerusalem-bethesda",
+      "churchId": "jerusalem",
+      "cityId": "jerusalem",
+      "year": 31.5,
+      "journeyId": "period-2",
+      "label": "Invalid healed at Bethesda",
+      "sublabel": "After 38 years",
+      "type": "support",
+      "category": "miracle",
+      "ref": "John 5:1-15",
+      "miracleType": "healing",
+      "gospels": [
+        "John"
+      ]
+    },
+    {
+      "id": "capernaum-bleeding-woman",
+      "churchId": "capernaum",
+      "cityId": "capernaum",
+      "year": 31.64,
+      "journeyId": "period-2",
+      "label": "Woman with the Bleeding",
+      "sublabel": "Twelve years of bleeding · Mark 5",
+      "type": "support",
+      "ref": "Mark 5:25-34",
+      "category": "miracle",
+      "miracleType": "healing",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke"
+      ]
+    },
+    {
+      "id": "capernaum-jairus",
+      "churchId": "capernaum",
+      "cityId": "capernaum",
+      "year": 31.65,
+      "journeyId": "period-2",
+      "label": "Jairus's daughter raised",
+      "sublabel": "'Talitha cumi' · Mark 5",
+      "type": "support",
+      "ref": "Mark 5:21-43",
+      "category": "miracle",
+      "miracleType": "resurrection",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke"
+      ]
+    },
+    {
+      "id": "capernaum-two-blind",
+      "churchId": "capernaum",
+      "cityId": "capernaum",
+      "year": 31.66,
+      "journeyId": "period-2",
+      "label": "Two Blind Men",
+      "sublabel": "'According to your faith' · Matt 9",
+      "type": "support",
+      "ref": "Matt 9:27-31",
+      "category": "miracle",
+      "miracleType": "healing",
+      "gospels": [
+        "Matthew"
+      ],
+      "optional": true
+    },
+    {
+      "id": "capernaum-mute-demoniac",
+      "churchId": "capernaum",
+      "cityId": "capernaum",
+      "year": 31.67,
+      "journeyId": "period-2",
+      "label": "A Mute Demoniac",
+      "sublabel": "The mute man speaks · Matt 9",
+      "type": "support",
+      "ref": "Matt 9:32-34",
+      "category": "miracle",
+      "miracleType": "exorcism",
+      "gospels": [
+        "Matthew"
+      ],
+      "optional": true
+    },
+    {
+      "id": "chorazin-woe",
+      "churchId": "chorazin",
+      "cityId": "chorazin",
+      "year": 31.8,
+      "journeyId": "period-2",
+      "label": "Woe pronounced",
+      "sublabel": "'Woe to you, Chorazin!'",
+      "type": "letter-received",
+      "ref": "Matt 11:21; Luke 10:13",
+      "category": "teaching",
+      "gospels": [
+        "Matthew",
+        "Luke"
+      ]
+    },
+    {
+      "id": "bethsaida-5000",
+      "churchId": "bethsaida",
+      "cityId": "bethsaida",
+      "year": 32,
+      "journeyId": "period-2",
+      "label": "Five thousand fed",
+      "sublabel": "Five loaves, two fish · John 6",
+      "type": "founding",
+      "ref": "Matt 14:13-21; John 6:1-15",
+      "category": "miracle",
+      "miracleType": "provision",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke",
+        "John"
+      ]
+    },
+    {
+      "id": "sea-walk-water",
+      "churchId": "bethsaida",
+      "cityId": "bethsaida",
+      "year": 32.02,
+      "journeyId": "period-2",
+      "label": "Walks on the water",
+      "sublabel": "'Take heart, it is I'",
+      "type": "support",
+      "category": "miracle",
+      "ref": "Matt 14:22-33",
+      "miracleType": "nature",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "John"
+      ]
+    },
+    {
+      "id": "bethsaida-woe",
+      "churchId": "bethsaida",
+      "cityId": "bethsaida",
+      "year": 32.05,
+      "journeyId": "period-2",
+      "label": "Woe pronounced",
+      "sublabel": "'Woe to you, Bethsaida!'",
+      "type": "letter-received",
+      "ref": "Matt 11:21",
+      "category": "teaching",
+      "gospels": [
+        "Matthew",
+        "Luke"
+      ]
+    },
+    {
+      "id": "capernaum-bread-life",
+      "churchId": "capernaum",
+      "cityId": "capernaum",
+      "year": 32.06,
+      "journeyId": "period-2",
+      "label": "Bread of Life discourse",
+      "sublabel": "In the synagogue",
+      "type": "letter-received",
+      "category": "teaching",
+      "ref": "John 6:22-59",
+      "gospels": [
+        "John"
+      ]
+    },
+    {
+      "id": "tyre-syrophoenician",
+      "churchId": "tyre",
+      "cityId": "tyre",
+      "year": 32.12,
+      "journeyId": "period-3",
+      "label": "Syrophoenician's daughter healed",
+      "sublabel": "'Great is your faith' · Mark 7",
+      "type": "support",
+      "ref": "Mark 7:24-30",
+      "category": "miracle",
+      "miracleType": "exorcism",
+      "gospels": [
+        "Matthew",
+        "Mark"
+      ]
+    },
+    {
+      "id": "decapolis-deaf",
+      "churchId": "gergesa",
+      "cityId": "gergesa",
+      "year": 32.18,
+      "journeyId": "period-3",
+      "label": "A deaf man healed",
+      "sublabel": "'Ephphatha!'",
+      "type": "support",
+      "category": "miracle",
+      "ref": "Mark 7:31-37",
+      "miracleType": "healing",
+      "gospels": [
+        "Mark"
+      ]
+    },
+    {
+      "id": "decapolis-4000",
+      "churchId": "gergesa",
+      "cityId": "gergesa",
+      "year": 32.2,
+      "journeyId": "period-3",
+      "label": "The four thousand fed",
+      "sublabel": "Seven loaves",
+      "type": "support",
+      "category": "miracle",
+      "ref": "Mark 8:1-9",
+      "miracleType": "provision",
+      "gospels": [
+        "Matthew",
+        "Mark"
+      ]
+    },
+    {
+      "id": "bethsaida-blind",
+      "churchId": "bethsaida",
+      "cityId": "bethsaida",
+      "year": 32.25,
+      "journeyId": "period-3",
+      "label": "Blind man healed in stages",
+      "sublabel": "'Men like trees walking'",
+      "type": "support",
+      "ref": "Mark 8:22-26",
+      "category": "miracle",
+      "miracleType": "healing",
+      "gospels": [
+        "Mark"
+      ]
+    },
+    {
+      "id": "caesarea-confession",
+      "churchId": "caesarea-philippi",
+      "cityId": "caesarea-philippi",
+      "year": 32.3,
+      "journeyId": "period-3",
+      "label": "Peter's confession",
+      "sublabel": "'You are the Christ' · Matt 16",
+      "type": "founding",
+      "ref": "Matt 16:13-20",
+      "category": "event",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke"
+      ]
+    },
+    {
+      "id": "hermon-transfiguration",
+      "churchId": "mount-hermon",
+      "cityId": "mount-hermon",
+      "year": 32.35,
+      "journeyId": "period-3",
+      "label": "The Transfiguration",
+      "sublabel": "'This is my beloved Son'",
+      "type": "founding",
+      "ref": "Matt 17:1-8",
+      "category": "event",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke"
+      ]
+    },
+    {
+      "id": "hermon-boy-spirit",
+      "churchId": "mount-hermon",
+      "cityId": "mount-hermon",
+      "year": 32.36,
+      "journeyId": "period-3",
+      "label": "Boy with a Spirit",
+      "sublabel": "'I believe; help my unbelief' · Mark 9",
+      "type": "support",
+      "ref": "Mark 9:14-29",
+      "category": "miracle",
+      "miracleType": "exorcism",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke"
+      ]
+    },
+    {
+      "id": "capernaum-tax-fish",
+      "churchId": "capernaum",
+      "cityId": "capernaum",
+      "year": 32.4,
+      "journeyId": "period-3",
+      "label": "Coin in the fish's mouth",
+      "sublabel": "For the temple tax",
+      "type": "support",
+      "category": "miracle",
+      "ref": "Matt 17:24-27",
+      "miracleType": "nature",
+      "gospels": [
+        "Matthew"
+      ],
+      "optional": true
+    },
+    {
+      "id": "jerusalem-adulteress",
+      "churchId": "jerusalem",
+      "cityId": "jerusalem",
+      "year": 32.61,
+      "journeyId": "period-4",
+      "label": "The woman caught in adultery",
+      "sublabel": "'Neither do I condemn you'",
+      "type": "leadership",
+      "category": "encounter",
+      "ref": "John 8:1-11",
+      "gospels": [
+        "John"
+      ]
+    },
+    {
+      "id": "jerusalem-light-world",
+      "churchId": "jerusalem",
+      "cityId": "jerusalem",
+      "year": 32.62,
+      "journeyId": "period-4",
+      "label": "'I am the light of the world'",
+      "sublabel": "At the Feast of Tabernacles",
+      "type": "letter-received",
+      "category": "teaching",
+      "ref": "John 8:12-30",
+      "gospels": [
+        "John"
+      ]
+    },
+    {
+      "id": "jerusalem-blind-born",
+      "churchId": "jerusalem",
+      "cityId": "jerusalem",
+      "year": 32.66,
+      "journeyId": "period-4",
+      "label": "Man born blind healed",
+      "sublabel": "Mud and Siloam",
+      "type": "support",
+      "category": "miracle",
+      "ref": "John 9:1-41",
+      "miracleType": "healing",
+      "gospels": [
+        "John"
+      ]
+    },
+    {
+      "id": "samaria-ten-lepers",
+      "churchId": "sychar",
+      "cityId": "sychar",
+      "year": 32.72,
+      "journeyId": "period-4",
+      "label": "Ten lepers cleansed",
+      "sublabel": "Only one returns to thank",
+      "type": "support",
+      "category": "miracle",
+      "ref": "Luke 17:11-19",
+      "miracleType": "healing",
+      "gospels": [
+        "Luke"
+      ]
+    },
+    {
+      "id": "jerusalem-good-shepherd",
+      "churchId": "jerusalem",
+      "cityId": "jerusalem",
+      "year": 32.9,
+      "journeyId": "period-4",
+      "label": "'I am the good shepherd'",
+      "sublabel": "Feast of Dedication",
+      "type": "letter-received",
+      "category": "teaching",
+      "ref": "John 10:1-21",
+      "gospels": [
+        "John"
+      ]
+    },
+    {
+      "id": "bethany-mary-martha",
+      "churchId": "bethany",
+      "cityId": "bethany",
+      "year": 32.95,
+      "journeyId": "period-4",
+      "label": "Mary and Martha",
+      "sublabel": "'One thing is necessary'",
+      "type": "leadership",
+      "category": "encounter",
+      "ref": "Luke 10:38-42",
+      "gospels": [
+        "Luke"
+      ]
+    },
+    {
+      "id": "perea-bent-woman",
+      "churchId": "bethany-beyond-jordan",
+      "cityId": "bethany-beyond-jordan",
+      "year": 33,
+      "journeyId": "period-4",
+      "label": "Woman Bent 18 Years",
+      "sublabel": "Bent double for eighteen years · Luke 13",
+      "type": "support",
+      "ref": "Luke 13:10-17",
+      "category": "miracle",
+      "miracleType": "healing",
+      "gospels": [
+        "Luke"
+      ],
+      "optional": true
+    },
+    {
+      "id": "perea-dropsy",
+      "churchId": "bethany-beyond-jordan",
+      "cityId": "bethany-beyond-jordan",
+      "year": 33.01,
+      "journeyId": "period-4",
+      "label": "Man with Dropsy",
+      "sublabel": "Healed on the Sabbath · Luke 14",
+      "type": "support",
+      "ref": "Luke 14:1-6",
+      "category": "miracle",
+      "miracleType": "healing",
+      "gospels": [
+        "Luke"
+      ],
+      "optional": true
+    },
+    {
+      "id": "perea-rich-ruler",
+      "churchId": "bethany-beyond-jordan",
+      "cityId": "bethany-beyond-jordan",
+      "year": 33.02,
+      "journeyId": "period-4",
+      "label": "The rich young ruler",
+      "sublabel": "Goes away sorrowful",
+      "type": "leadership",
+      "category": "encounter",
+      "ref": "Mark 10:17-27",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke"
+      ]
+    },
+    {
+      "id": "bethany-lazarus",
+      "churchId": "bethany",
+      "cityId": "bethany",
+      "year": 33.08,
+      "journeyId": "period-4",
+      "label": "Lazarus raised",
+      "sublabel": "Dead four days · John 11",
+      "type": "support",
+      "ref": "John 11:1-44",
+      "category": "miracle",
+      "miracleType": "resurrection",
+      "gospels": [
+        "John"
+      ]
+    },
+    {
+      "id": "jericho-bartimaeus",
+      "churchId": "jericho",
+      "cityId": "jericho",
+      "year": 33.18,
+      "journeyId": "period-4",
+      "label": "Blind Bartimaeus healed",
+      "sublabel": "'Your faith has made you well'",
+      "type": "support",
+      "ref": "Mark 10:46-52",
+      "category": "miracle",
+      "miracleType": "healing",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke"
+      ]
+    },
+    {
+      "id": "jericho-zacchaeus",
+      "churchId": "jericho",
+      "cityId": "jericho",
+      "year": 33.19,
+      "journeyId": "period-4",
+      "label": "Zacchaeus welcomes Jesus",
+      "sublabel": "'Salvation has come to this house'",
+      "type": "leadership",
+      "ref": "Luke 19:1-10",
+      "category": "encounter",
+      "gospels": [
+        "Luke"
+      ]
+    },
+    {
+      "id": "jerusalem-fig-tree",
+      "churchId": "jerusalem",
+      "cityId": "jerusalem",
+      "year": 33.243,
+      "journeyId": "period-5",
+      "label": "The barren fig tree cursed",
+      "sublabel": "Withered by morning",
+      "type": "support",
+      "category": "miracle",
+      "ref": "Mark 11:12-21",
+      "miracleType": "nature",
+      "gospels": [
+        "Matthew",
+        "Mark"
+      ]
+    },
+    {
+      "id": "jerusalem-woes",
+      "churchId": "jerusalem",
+      "cityId": "jerusalem",
+      "year": 33.246,
+      "journeyId": "period-5",
+      "label": "Seven woes to the Pharisees",
+      "sublabel": "'Blind guides'",
+      "type": "letter-received",
+      "category": "teaching",
+      "ref": "Matthew 23:1-39",
+      "gospels": [
+        "Matthew"
+      ]
+    },
+    {
+      "id": "gethsemane-ear",
+      "churchId": "gethsemane",
+      "cityId": "gethsemane",
+      "year": 33.254,
+      "journeyId": "period-5",
+      "label": "The servant's ear healed",
+      "sublabel": "His last miracle before the cross",
+      "type": "support",
+      "category": "miracle",
+      "ref": "Luke 22:50-51",
+      "miracleType": "healing",
+      "gospels": [
+        "Luke"
+      ]
+    },
+    {
+      "id": "jerusalem-crucifixion",
+      "churchId": "jerusalem",
+      "cityId": "jerusalem",
+      "year": 33.256,
+      "journeyId": "period-5",
+      "label": "Crucified at Golgotha",
+      "sublabel": "'It is finished' · John 19",
+      "type": "founding",
+      "ref": "John 19:16-37",
+      "category": "event",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke",
+        "John"
+      ]
+    },
+    {
+      "id": "jerusalem-resurrection",
+      "churchId": "jerusalem",
+      "cityId": "jerusalem",
+      "year": 33.258,
+      "journeyId": "period-6",
+      "label": "Risen from the dead",
+      "sublabel": "The empty tomb · Matt 28",
+      "type": "founding",
+      "ref": "Matt 28:1-10",
+      "category": "event",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke",
+        "John"
+      ]
+    },
+    {
+      "id": "tiberias-second-catch",
+      "churchId": "tiberias",
+      "cityId": "tiberias",
+      "year": 33.29,
+      "journeyId": "period-6",
+      "label": "Second Catch of Fish",
+      "sublabel": "153 fish at daybreak · John 21",
+      "type": "support",
+      "ref": "John 21:1-14",
+      "category": "miracle",
+      "miracleType": "provision",
+      "gospels": [
+        "John"
+      ]
+    },
+    {
+      "id": "tiberias-restoration",
+      "churchId": "tiberias",
+      "cityId": "tiberias",
+      "year": 33.3,
+      "journeyId": "period-6",
+      "label": "Peter restored",
+      "sublabel": "'Feed my sheep' · John 21",
+      "type": "leadership",
+      "ref": "John 21:15-23",
+      "category": "encounter",
+      "gospels": [
+        "John"
+      ]
+    }
+  ],
+  "paulEvents": [
+    {
+      "id": "p1-baptism",
+      "journeyId": "period-1",
+      "year": 29.05,
+      "label": "Baptized in the Jordan",
+      "sublabel": "The Spirit descends as a dove",
+      "ref": "Matt 3:16-17",
+      "type": "major"
+    },
+    {
+      "id": "p1-temptation",
+      "journeyId": "period-1",
+      "year": 29.1,
+      "label": "Tempted in the wilderness",
+      "sublabel": "Forty days, three temptations",
+      "ref": "Matt 4:1-11",
+      "type": "minor"
+    },
+    {
+      "id": "p1-cana",
+      "journeyId": "period-1",
+      "year": 29.27,
+      "label": "First sign at Cana",
+      "sublabel": "Water into wine",
+      "ref": "John 2:11",
+      "type": "major"
+    },
+    {
+      "id": "p1-temple",
+      "journeyId": "period-1",
+      "year": 30,
+      "label": "Temple cleansed at Passover",
+      "sublabel": "'Zeal for your house'",
+      "ref": "John 2:13-22",
+      "type": "minor"
+    },
+    {
+      "id": "p1-nicodemus",
+      "journeyId": "period-1",
+      "year": 30.02,
+      "label": "Nicodemus by night",
+      "sublabel": "'You must be born again'",
+      "ref": "John 3:1-21",
+      "type": "minor"
+    },
+    {
+      "id": "p1-samaria",
+      "journeyId": "period-1",
+      "year": 30.08,
+      "label": "The woman at the well",
+      "sublabel": "Living water in Samaria",
+      "ref": "John 4:1-42",
+      "type": "major"
+    },
+    {
+      "id": "p1-nazareth-reject",
+      "journeyId": "period-1",
+      "year": 30.2,
+      "label": "Rejected at Nazareth",
+      "sublabel": "'No prophet is accepted at home'",
+      "ref": "Luke 4:16-30",
+      "type": "minor"
+    },
+    {
+      "id": "p2-call-four",
+      "journeyId": "period-2",
+      "year": 30.35,
+      "label": "Calls the first disciples",
+      "sublabel": "Fishers of men",
+      "ref": "Mark 1:16-20",
+      "type": "major"
+    },
+    {
+      "id": "p2-sermon",
+      "journeyId": "period-2",
+      "year": 30.8,
+      "label": "Sermon on the Mount",
+      "sublabel": "The Beatitudes",
+      "ref": "Matt 5-7",
+      "type": "major"
+    },
+    {
+      "id": "p2-nain",
+      "journeyId": "period-2",
+      "year": 31.2,
+      "label": "Widow's son raised at Nain",
+      "sublabel": "Compassion at the gate",
+      "ref": "Luke 7:11-17",
+      "type": "minor"
+    },
+    {
+      "id": "p2-parables",
+      "journeyId": "period-2",
+      "year": 31.35,
+      "label": "Parables of the kingdom",
+      "sublabel": "Taught from a boat",
+      "ref": "Mark 4:1-34",
+      "type": "minor"
+    },
+    {
+      "id": "p2-storm",
+      "journeyId": "period-2",
+      "year": 31.5,
+      "label": "Storm stilled; Legion cast out",
+      "sublabel": "Authority over sea and demons",
+      "ref": "Mark 4:35-5:20",
+      "type": "major"
+    },
+    {
+      "id": "p2-jairus",
+      "journeyId": "period-2",
+      "year": 31.65,
+      "label": "Jairus's daughter raised",
+      "sublabel": "'Talitha cumi'",
+      "ref": "Mark 5:21-43",
+      "type": "minor"
+    },
+    {
+      "id": "p2-5000",
+      "journeyId": "period-2",
+      "year": 32,
+      "label": "Feeds the five thousand",
+      "sublabel": "Then walks on the sea",
+      "ref": "John 6:1-21",
+      "type": "major"
+    },
+    {
+      "id": "p3-syrophoenician",
+      "journeyId": "period-3",
+      "year": 32.12,
+      "label": "Syrophoenician woman's faith",
+      "sublabel": "Ministry beyond Israel",
+      "ref": "Mark 7:24-30",
+      "type": "minor"
+    },
+    {
+      "id": "p3-4000",
+      "journeyId": "period-3",
+      "year": 32.2,
+      "label": "Feeds the four thousand",
+      "sublabel": "In the Decapolis",
+      "ref": "Mark 8:1-9",
+      "type": "minor"
+    },
+    {
+      "id": "p3-confession",
+      "journeyId": "period-3",
+      "year": 32.3,
+      "label": "Peter's confession",
+      "sublabel": "'You are the Christ'",
+      "ref": "Matt 16:16",
+      "type": "major"
+    },
+    {
+      "id": "p3-transfig",
+      "journeyId": "period-3",
+      "year": 32.35,
+      "label": "The Transfiguration",
+      "sublabel": "Glory on the mountain",
+      "ref": "Matt 17:1-8",
+      "type": "major"
+    },
+    {
+      "id": "p4-tabernacles",
+      "journeyId": "period-4",
+      "year": 32.6,
+      "label": "Feast of Tabernacles",
+      "sublabel": "'Rivers of living water'",
+      "ref": "John 7:37-39",
+      "type": "minor"
+    },
+    {
+      "id": "p4-blind-man",
+      "journeyId": "period-4",
+      "year": 32.92,
+      "label": "Man born blind healed",
+      "sublabel": "'I am the light of the world'",
+      "ref": "John 9",
+      "type": "minor"
+    },
+    {
+      "id": "p4-lazarus",
+      "journeyId": "period-4",
+      "year": 33.08,
+      "label": "Lazarus raised",
+      "sublabel": "'I am the resurrection'",
+      "ref": "John 11:1-44",
+      "type": "major"
+    },
+    {
+      "id": "p4-zacchaeus",
+      "journeyId": "period-4",
+      "year": 33.19,
+      "label": "Zacchaeus at Jericho",
+      "sublabel": "'Salvation has come'",
+      "ref": "Luke 19:1-10",
+      "type": "minor"
+    },
+    {
+      "id": "p5-entry",
+      "journeyId": "period-5",
+      "year": 33.24,
+      "label": "Triumphal Entry",
+      "sublabel": "Sunday — 'Hosanna'",
+      "ref": "Matt 21:1-11",
+      "type": "major"
+    },
+    {
+      "id": "p5-temple",
+      "journeyId": "period-5",
+      "year": 33.243,
+      "label": "Temple cleansed",
+      "sublabel": "Monday",
+      "ref": "Mark 11:15-18",
+      "type": "minor"
+    },
+    {
+      "id": "p5-olivet",
+      "journeyId": "period-5",
+      "year": 33.246,
+      "label": "Olivet Discourse",
+      "sublabel": "Tuesday — the last things",
+      "ref": "Matt 24-25",
+      "type": "minor"
+    },
+    {
+      "id": "p5-supper",
+      "journeyId": "period-5",
+      "year": 33.252,
+      "label": "The Last Supper",
+      "sublabel": "Thursday — the new covenant",
+      "ref": "Luke 22:19-20",
+      "type": "major"
+    },
+    {
+      "id": "p5-gethsemane",
+      "journeyId": "period-5",
+      "year": 33.254,
+      "label": "Gethsemane & arrest",
+      "sublabel": "'Not my will but yours'",
+      "ref": "Matt 26:36-56",
+      "type": "minor"
+    },
+    {
+      "id": "p5-crucifixion",
+      "journeyId": "period-5",
+      "year": 33.256,
+      "label": "The Crucifixion",
+      "sublabel": "Friday — 'It is finished'",
+      "ref": "John 19:30",
+      "type": "major"
+    },
+    {
+      "id": "p6-empty-tomb",
+      "journeyId": "period-6",
+      "year": 33.258,
+      "label": "The empty tomb",
+      "sublabel": "Appears to Mary Magdalene",
+      "ref": "John 20:1-18",
+      "type": "major"
+    },
+    {
+      "id": "p6-emmaus",
+      "journeyId": "period-6",
+      "year": 33.259,
+      "label": "The Emmaus road",
+      "sublabel": "Known in the breaking of bread",
+      "ref": "Luke 24:13-35",
+      "type": "minor"
+    },
+    {
+      "id": "p6-thomas",
+      "journeyId": "period-6",
+      "year": 33.27,
+      "label": "Thomas believes",
+      "sublabel": "'My Lord and my God'",
+      "ref": "John 20:24-29",
+      "type": "minor"
+    },
+    {
+      "id": "p6-galilee",
+      "journeyId": "period-6",
+      "year": 33.33,
+      "label": "The Great Commission",
+      "sublabel": "'Make disciples of all nations'",
+      "ref": "Matt 28:16-20",
+      "type": "major"
+    },
+    {
+      "id": "p6-ascension",
+      "journeyId": "period-6",
+      "year": 33.37,
+      "label": "The Ascension",
+      "sublabel": "Taken up from Bethany",
+      "ref": "Acts 1:9-11",
+      "type": "major"
+    }
+  ],
+  "provinces": {
+    "description": "Herodian tetrarchies and neighboring regions during Jesus's ministry (~AD 29-33), replacing Paul's Roman provinces.",
+    "recommendedSource": "Herodian-era boundaries; adapt from klokantech Roman Empire GeoJSON or AWMC political data for the reign of Tiberius.",
+    "regions": [
+      {
+        "id": "galilee",
+        "name": "Galilee",
+        "ruler": "Herod Antipas (tetrarch)"
+      },
+      {
+        "id": "judea",
+        "name": "Judea",
+        "ruler": "Pontius Pilate (Roman prefect)"
+      },
+      {
+        "id": "samaria",
+        "name": "Samaria",
+        "ruler": "Pontius Pilate (Roman prefect)"
+      },
+      {
+        "id": "perea",
+        "name": "Perea",
+        "ruler": "Herod Antipas (tetrarch)"
+      },
+      {
+        "id": "iturea",
+        "name": "Iturea & Trachonitis",
+        "ruler": "Herod Philip (tetrarch)"
+      },
+      {
+        "id": "decapolis",
+        "name": "Decapolis",
+        "ruler": "League of ten cities (Roman Syria)"
+      },
+      {
+        "id": "phoenicia",
+        "name": "Phoenicia",
+        "ruler": "Province of Syria"
+      }
+    ],
+    "renderingNotes": "Render as semi-transparent fills; tint regions Jesus visited (Galilee, Judea, Samaria, Perea, Iturea, Decapolis, Phoenicia) with the 'provinceVisited' gold. Replace public/provinces.geojson with a Herodian dataset whose feature properties.name maps via normalizeProvinceName."
+  },
+  "mapConfig": {
+    "projection": "geoMercator",
+    "center": [
+      35.35,
+      32.35
+    ],
+    "scaleHint": 11000,
+    "viewBox": "0 0 1200 680",
+    "note": "The whole drama fits within ~200 km — from Sidon (33.56N) to Bethlehem (31.7N), Emmaus (34.99E) to Mount Hermon (35.86E). Tune scale in MapView's d3.geoMercator so all sites sit inside the viewport; the 10m coastline swap matters most at this zoom.",
+    "boundingBox": {
+      "west": 34.7,
+      "east": 36.1,
+      "south": 31.5,
+      "north": 33.7
+    }
+  },
+  "colorSystem": {
+    "period1": {
+      "primary": "#B5885B",
+      "dim": "#6F4921",
+      "light": "#E2BC98",
+      "label": "Early Ministry"
+    },
+    "period2": {
+      "primary": "#4DA1A7",
+      "dim": "#005E64",
+      "light": "#91D1D6",
+      "label": "Galilean Ministry"
+    },
+    "period3": {
+      "primary": "#9289C1",
+      "dim": "#534A79",
+      "light": "#C4BDEC",
+      "label": "Withdrawals"
+    },
+    "period4": {
+      "primary": "#B27FA5",
+      "dim": "#6C4262",
+      "light": "#E0B5D4",
+      "label": "Judea & Perea"
+    },
+    "period5": {
+      "primary": "#BF7E7C",
+      "dim": "#774140",
+      "light": "#ECB4B2",
+      "label": "Passion Week"
+    },
+    "period6": {
+      "primary": "#6797C2",
+      "dim": "#2C567A",
+      "light": "#A2C9ED",
+      "label": "Resurrection"
+    },
+    "cityMajor": "#c9a84c",
+    "cityMinor": "#a09a8e",
+    "writingLocation": "#e9c86c",
+    "recipientCity": "#4A7C6F",
+    "provinceVisited": {
+      "fill": "#c9a84c",
+      "opacity": 0.07
+    },
+    "provinceUnvisited": {
+      "fill": "#a09a8e",
+      "opacity": 0.04
+    },
+    "provinceBorder": {
+      "stroke": "#c9a84c",
+      "opacity": 0.25,
+      "width": 0.8
+    }
+  },
+  "parables": [
+    {
+      "id": "sower",
+      "name": "The Sower",
+      "topic": "kingdom",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke"
+      ],
+      "ref": "Matt 13:1-23",
+      "lesson": "The same word bears fruit or not depending on the soil of the heart.",
+      "journeyId": "period-2",
+      "occasion": {
+        "cityId": "capernaum",
+        "year": 31.3,
+        "note": "Taught in parables from a boat by the Sea of Galilee (Matthew 13)"
+      },
+      "locationNote": "Taught from a boat near Capernaum."
+    },
+    {
+      "id": "weeds",
+      "name": "Weeds Among Wheat",
+      "topic": "kingdom",
+      "gospels": [
+        "Matthew"
+      ],
+      "ref": "Matt 13:24-30",
+      "lesson": "Good and evil grow together until the final harvest.",
+      "journeyId": "period-2",
+      "occasion": {
+        "cityId": "capernaum",
+        "year": 31.3,
+        "note": "Taught in parables from a boat by the Sea of Galilee (Matthew 13)"
+      }
+    },
+    {
+      "id": "mustard",
+      "name": "Mustard Seed",
+      "topic": "kingdom",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke"
+      ],
+      "ref": "Matt 13:31-32",
+      "lesson": "The kingdom starts small and grows beyond all expectation.",
+      "journeyId": "period-2",
+      "occasion": {
+        "cityId": "capernaum",
+        "year": 31.3,
+        "note": "Taught in parables from a boat by the Sea of Galilee (Matthew 13)"
+      }
+    },
+    {
+      "id": "leaven",
+      "name": "The Leaven",
+      "topic": "kingdom",
+      "gospels": [
+        "Matthew",
+        "Luke"
+      ],
+      "ref": "Matt 13:33",
+      "lesson": "Hidden, quiet, total — the kingdom works through the whole.",
+      "journeyId": "period-2"
+    },
+    {
+      "id": "treasure",
+      "name": "Hidden Treasure",
+      "topic": "kingdom",
+      "gospels": [
+        "Matthew"
+      ],
+      "ref": "Matt 13:44",
+      "lesson": "Worth selling everything to possess.",
+      "journeyId": "period-2",
+      "occasion": {
+        "cityId": "capernaum",
+        "year": 31.3,
+        "note": "Taught in parables from a boat by the Sea of Galilee (Matthew 13)"
+      }
+    },
+    {
+      "id": "pearl",
+      "name": "Pearl of Great Price",
+      "topic": "kingdom",
+      "gospels": [
+        "Matthew"
+      ],
+      "ref": "Matt 13:45-46",
+      "lesson": "One find so precious the merchant liquidates all he has.",
+      "journeyId": "period-2",
+      "occasion": {
+        "cityId": "capernaum",
+        "year": 31.3,
+        "note": "Taught in parables from a boat by the Sea of Galilee (Matthew 13)"
+      }
+    },
+    {
+      "id": "dragnet",
+      "name": "The Dragnet",
+      "topic": "kingdom",
+      "gospels": [
+        "Matthew"
+      ],
+      "ref": "Matt 13:47-50",
+      "lesson": "The final sorting of the righteous and the wicked.",
+      "journeyId": "period-2",
+      "occasion": {
+        "cityId": "capernaum",
+        "year": 31.3,
+        "note": "Taught in parables from a boat by the Sea of Galilee (Matthew 13)"
+      }
+    },
+    {
+      "id": "growing-seed",
+      "name": "Growing Seed",
+      "topic": "kingdom",
+      "gospels": [
+        "Mark"
+      ],
+      "ref": "Mark 4:26-29",
+      "lesson": "The seed grows the farmer knows not how — God gives the increase.",
+      "journeyId": "period-2"
+    },
+    {
+      "id": "lost-sheep",
+      "name": "The Lost Sheep",
+      "topic": "lost",
+      "gospels": [
+        "Matthew",
+        "Luke"
+      ],
+      "ref": "Luke 15:3-7",
+      "lesson": "Heaven rejoices over one sinner who repents.",
+      "journeyId": "period-4",
+      "occasion": {
+        "cityId": "bethany-beyond-jordan",
+        "year": 33,
+        "note": "Taught in the Perean ministry to tax collectors and sinners"
+      },
+      "locationNote": "Luke's setting on the journey; Matt 18 sets a parallel in Galilee."
+    },
+    {
+      "id": "lost-coin",
+      "name": "The Lost Coin",
+      "topic": "lost",
+      "gospels": [
+        "Luke"
+      ],
+      "ref": "Luke 15:8-10",
+      "lesson": "God searches diligently for what is lost.",
+      "journeyId": "period-4",
+      "occasion": {
+        "cityId": "bethany-beyond-jordan",
+        "year": 33,
+        "note": "Taught in the Perean ministry to tax collectors and sinners"
+      }
+    },
+    {
+      "id": "prodigal",
+      "name": "The Prodigal Son",
+      "topic": "lost",
+      "gospels": [
+        "Luke"
+      ],
+      "ref": "Luke 15:11-32",
+      "lesson": "The Father runs to welcome the returning sinner.",
+      "journeyId": "period-4",
+      "occasion": {
+        "cityId": "bethany-beyond-jordan",
+        "year": 33,
+        "note": "Taught in the Perean ministry to tax collectors and sinners"
+      }
+    },
+    {
+      "id": "two-debtors",
+      "name": "Two Debtors",
+      "topic": "lost",
+      "gospels": [
+        "Luke"
+      ],
+      "ref": "Luke 7:41-43",
+      "lesson": "He who is forgiven much loves much.",
+      "journeyId": "period-2",
+      "locationNote": "At Simon the Pharisee's table."
+    },
+    {
+      "id": "friend-midnight",
+      "name": "Friend at Midnight",
+      "topic": "prayer",
+      "gospels": [
+        "Luke"
+      ],
+      "ref": "Luke 11:5-8",
+      "lesson": "Keep asking; persistence in prayer is honored.",
+      "journeyId": "period-4"
+    },
+    {
+      "id": "persistent-widow",
+      "name": "Persistent Widow",
+      "topic": "prayer",
+      "gospels": [
+        "Luke"
+      ],
+      "ref": "Luke 18:1-8",
+      "lesson": "Pray always and do not lose heart.",
+      "journeyId": "period-4",
+      "occasion": {
+        "cityId": "bethany-beyond-jordan",
+        "year": 33.05,
+        "note": "Perean teaching on prayer"
+      }
+    },
+    {
+      "id": "pharisee-tax",
+      "name": "Pharisee & Tax Collector",
+      "topic": "prayer",
+      "gospels": [
+        "Luke"
+      ],
+      "ref": "Luke 18:9-14",
+      "lesson": "The humble, not the self-righteous, go home justified.",
+      "journeyId": "period-4",
+      "occasion": {
+        "cityId": "bethany-beyond-jordan",
+        "year": 33.06,
+        "note": "Perean teaching on humility"
+      }
+    },
+    {
+      "id": "rich-fool",
+      "name": "The Rich Fool",
+      "topic": "money",
+      "gospels": [
+        "Luke"
+      ],
+      "ref": "Luke 12:16-21",
+      "lesson": "Life is not measured by the abundance of possessions.",
+      "journeyId": "period-4"
+    },
+    {
+      "id": "shrewd-manager",
+      "name": "The Shrewd Manager",
+      "topic": "money",
+      "gospels": [
+        "Luke"
+      ],
+      "ref": "Luke 16:1-13",
+      "lesson": "Use worldly wealth wisely for eternal ends; serve God, not money.",
+      "journeyId": "period-4"
+    },
+    {
+      "id": "rich-lazarus",
+      "name": "Rich Man & Lazarus",
+      "topic": "money",
+      "gospels": [
+        "Luke"
+      ],
+      "ref": "Luke 16:19-31",
+      "lesson": "Indifference to the poor has eternal consequences.",
+      "journeyId": "period-4"
+    },
+    {
+      "id": "talents",
+      "name": "The Talents",
+      "topic": "money",
+      "gospels": [
+        "Matthew"
+      ],
+      "ref": "Matt 25:14-30",
+      "lesson": "Entrusted, invested, accountable — faithfulness with what you're given.",
+      "journeyId": "period-5",
+      "occasion": {
+        "cityId": "mount-of-olives",
+        "year": 33.246,
+        "note": "Part of the Olivet Discourse in Passion Week"
+      },
+      "locationNote": "Part of the Olivet Discourse."
+    },
+    {
+      "id": "minas",
+      "name": "The Minas",
+      "topic": "money",
+      "gospels": [
+        "Luke"
+      ],
+      "ref": "Luke 19:11-27",
+      "lesson": "A nobleman departs and returns to settle accounts.",
+      "journeyId": "period-4",
+      "locationNote": "Told near Jericho, approaching Jerusalem."
+    },
+    {
+      "id": "ten-virgins",
+      "name": "The Ten Virgins",
+      "topic": "readiness",
+      "gospels": [
+        "Matthew"
+      ],
+      "ref": "Matt 25:1-13",
+      "lesson": "Be ready; the bridegroom comes at an unknown hour.",
+      "journeyId": "period-5",
+      "occasion": {
+        "cityId": "mount-of-olives",
+        "year": 33.246,
+        "note": "Part of the Olivet Discourse in Passion Week"
+      },
+      "locationNote": "Part of the Olivet Discourse."
+    },
+    {
+      "id": "builders",
+      "name": "Wise & Foolish Builders",
+      "topic": "readiness",
+      "gospels": [
+        "Matthew",
+        "Luke"
+      ],
+      "ref": "Matt 7:24-27",
+      "lesson": "Two houses, one storm — hearing versus doing his words.",
+      "journeyId": "period-2",
+      "locationNote": "Close of the Sermon on the Mount."
+    },
+    {
+      "id": "great-banquet",
+      "name": "The Great Banquet",
+      "topic": "readiness",
+      "gospels": [
+        "Matthew",
+        "Luke"
+      ],
+      "ref": "Luke 14:15-24",
+      "lesson": "The invited make excuses; the highways and hedges are filled.",
+      "journeyId": "period-4",
+      "locationNote": "Matt 22 sets a royal parallel in Jerusalem."
+    },
+    {
+      "id": "faithful-servant",
+      "name": "Faithful & Wise Servant",
+      "topic": "readiness",
+      "gospels": [
+        "Matthew",
+        "Luke"
+      ],
+      "ref": "Matt 24:45-51",
+      "lesson": "Found working or found drunk — the master returns unannounced.",
+      "journeyId": "period-5"
+    },
+    {
+      "id": "wicked-tenants",
+      "name": "Wicked Tenants",
+      "topic": "readiness",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke"
+      ],
+      "ref": "Matt 21:33-46",
+      "lesson": "They kill the vineyard owner's son — judgment on the leaders.",
+      "journeyId": "period-5",
+      "locationNote": "Taught in the temple during Passion Week."
+    },
+    {
+      "id": "barren-fig",
+      "name": "Barren Fig Tree",
+      "topic": "readiness",
+      "gospels": [
+        "Luke"
+      ],
+      "ref": "Luke 13:6-9",
+      "lesson": "One more year to bear fruit — patience with a limit.",
+      "journeyId": "period-4"
+    },
+    {
+      "id": "sheep-goats",
+      "name": "Sheep & Goats",
+      "topic": "readiness",
+      "gospels": [
+        "Matthew"
+      ],
+      "ref": "Matt 25:31-46",
+      "lesson": "The nations are judged by mercy shown to the least.",
+      "journeyId": "period-5",
+      "occasion": {
+        "cityId": "mount-of-olives",
+        "year": 33.246,
+        "note": "Part of the Olivet Discourse in Passion Week"
+      },
+      "optional": true,
+      "locationNote": "Close of the Olivet Discourse; part parable, part judgment vision."
+    },
+    {
+      "id": "unforgiving",
+      "name": "Unforgiving Servant",
+      "topic": "mercy",
+      "gospels": [
+        "Matthew"
+      ],
+      "ref": "Matt 18:23-35",
+      "lesson": "Forgive as you have been forgiven.",
+      "journeyId": "period-3",
+      "occasion": {
+        "cityId": "capernaum",
+        "year": 32.42,
+        "note": "Answering Peter on how often to forgive"
+      }
+    },
+    {
+      "id": "good-samaritan",
+      "name": "The Good Samaritan",
+      "topic": "mercy",
+      "gospels": [
+        "Luke"
+      ],
+      "ref": "Luke 10:25-37",
+      "lesson": "Love your neighbor, even across enemy lines.",
+      "journeyId": "period-4",
+      "occasion": {
+        "cityId": "jericho",
+        "year": 32.8,
+        "note": "Answering a lawyer on the Jerusalem-Jericho road"
+      },
+      "locationNote": "Set on the Jerusalem-Jericho road."
+    },
+    {
+      "id": "wineskins",
+      "name": "New Cloth & Wineskins",
+      "topic": "cost",
+      "gospels": [
+        "Matthew",
+        "Mark",
+        "Luke"
+      ],
+      "ref": "Matt 9:16-17",
+      "lesson": "The new covenant cannot be patched onto the old system.",
+      "journeyId": "period-2",
+      "locationNote": "At Levi's feast."
+    },
+    {
+      "id": "tower-king",
+      "name": "Tower Builder & King at War",
+      "topic": "cost",
+      "gospels": [
+        "Luke"
+      ],
+      "ref": "Luke 14:28-33",
+      "lesson": "Count the cost before you follow — discipleship is total.",
+      "journeyId": "period-4"
+    },
+    {
+      "id": "lamp-basket",
+      "name": "Lamp Under a Basket",
+      "topic": "cost",
+      "gospels": [
+        "Mark",
+        "Luke"
+      ],
+      "ref": "Mark 4:21-25",
+      "lesson": "Light is meant to be set out, not hidden.",
+      "journeyId": "period-2"
+    },
+    {
+      "id": "vineyard-laborers",
+      "name": "Laborers in the Vineyard",
+      "topic": "cost",
+      "gospels": [
+        "Matthew"
+      ],
+      "ref": "Matt 20:1-16",
+      "lesson": "Grace is generous, not earned by the hours worked.",
+      "journeyId": "period-4",
+      "locationNote": "Taught on the way up to Jerusalem."
+    },
+    {
+      "id": "two-sons",
+      "name": "The Two Sons",
+      "topic": "cost",
+      "gospels": [
+        "Matthew"
+      ],
+      "ref": "Matt 21:28-32",
+      "lesson": "One says no and obeys; one says yes and doesn't. Deeds over words.",
+      "journeyId": "period-5",
+      "locationNote": "Taught in the temple during Passion Week."
+    }
+  ],
+  "miracleTypes": {
+    "healing": {
+      "label": "Healings",
+      "color": "#18a07e"
+    },
+    "exorcism": {
+      "label": "Exorcisms",
+      "color": "#b86797"
+    },
+    "resurrection": {
+      "label": "Raising the Dead",
+      "color": "#c0851f"
+    },
+    "nature": {
+      "label": "Power over Nature",
+      "color": "#5188cd"
+    },
+    "provision": {
+      "label": "Provision",
+      "color": "#a9692e"
+    }
+  },
+  "parableTopics": {
+    "kingdom": {
+      "label": "The Kingdom",
+      "color": "#c0851f"
+    },
+    "lost": {
+      "label": "Grace & the Lost",
+      "color": "#18a07e"
+    },
+    "prayer": {
+      "label": "Prayer",
+      "color": "#5188cd"
+    },
+    "money": {
+      "label": "Money & Stewardship",
+      "color": "#a9692e"
+    },
+    "readiness": {
+      "label": "Judgment & Readiness",
+      "color": "#b86797"
+    },
+    "mercy": {
+      "label": "Forgiveness & Mercy",
+      "color": "#809337"
+    },
+    "cost": {
+      "label": "Discipleship & Cost",
+      "color": "#c16048"
+    }
+  }
+}

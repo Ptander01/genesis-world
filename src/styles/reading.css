@@ -1,0 +1,875 @@
+/* reading.css — the scroll-driven Passion Week reader.
+   Deliberately the inverse of the atlas: no instruments, no chrome. Prose owns the
+   spine; the map sits behind it, dimmed, and reacts. */
+
+.rd {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+  color: var(--cream);
+  font-family: var(--font-body);
+}
+
+/* ── the map, pushed back ── */
+/* The map takes the right half and the text the left, rather than the text
+   floating over a full-bleed map behind a heavy gradient. That gradient was
+   doing a split's job with paint: near-opaque to 38% and still 45% at 62%, so
+   the western half of the map was rendered and then buried, the map was never
+   seen at full strength anywhere, and a dead band sat between the column's right
+   edge and the point the map became legible. Splitting for real gives the text a
+   64ch measure instead of 46ch and the map a frame of its own. */
+.rd-map {
+  position: absolute;
+  inset: 0 0 0 50%;
+  pointer-events: none;
+}
+.rd-map > div,
+.rd-map > div > svg,
+.rd-map > svg { width: 100%; height: 100%; }
+
+/* Crossfade between the regional MapView (distant epilogue scenes — Emmaus,
+   Galilee) and the close-up JerusalemDiagram (the week itself, where six of
+   sixteen beats used to share one static "Jerusalem" pin). Both stay mounted so
+   neither has to cold-start mid-scroll; only opacity/visibility trade off. */
+.rd-map-layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+}
+.rd-map-layer--on { opacity: 1; }
+
+/* Scrim: darkens the map and, on wide screens, deepens toward the reading column so
+   text always has contrast to sit on. */
+.rd-map-scrim {
+  position: absolute;
+  inset: 0;
+  /* Only feathers the seam and takes a little heat out of the map's left edge —
+     the layout makes the split now, so this stops well short of covering it. */
+  background: linear-gradient(90deg,
+    var(--bg) 0%,
+    color-mix(in srgb, var(--bg) 45%, transparent) 14%,
+    color-mix(in srgb, var(--bg) 10%, transparent) 40%,
+    transparent 100%);
+  transition: background 0.9s ease;
+}
+/* The close-up is line art with no landmass to read against, so it wants even
+   less veil than the regional map. (Its sites used to be crammed into the right
+   45% of its own frame purely to clear the old 88%-opaque wash; they no longer
+   have to be — see JerusalemDiagram.jsx.) */
+.rd-map-scrim--closeup {
+  background: linear-gradient(90deg,
+    var(--bg) 0%,
+    color-mix(in srgb, var(--bg) 30%, transparent) 12%,
+    transparent 34%);
+}
+
+/* ── the reading column ── */
+.rd-scroll {
+  position: absolute;
+  inset: 0 50% 0 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scroll-behavior: smooth;
+}
+
+.rd-col {
+  width: min(64ch, calc(100% - 96px));
+  margin-left: clamp(24px, 4vw, 72px);
+  padding-bottom: 12vh;
+}
+
+/* ── hero ── */
+.rd-hero {
+  min-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+}
+
+.rd-exit {
+  align-self: flex-start;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  font-family: var(--font-display);
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  transition: color 0.16s;
+}
+.rd-exit:hover { color: var(--accent); }
+.rd-exit--foot { align-self: center; margin-top: 28px; }
+
+.rd-kicker {
+  font-family: var(--font-display);
+  font-size: 9px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--accent-dim);
+}
+
+.rd-title {
+  font-family: var(--font-display);
+  font-size: clamp(38px, 6vw, 62px);
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: 1px;
+  color: var(--accent);
+  margin: 0;
+}
+
+.rd-standfirst {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(16px, 1.5vw, 19px);
+  line-height: 1.55;
+  color: var(--cream-dim);
+  margin: 0;
+  max-width: 38ch;
+}
+
+.rd-scrolltip {
+  margin-top: 10px;
+  font-family: var(--font-display);
+  font-size: 8px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--muted);
+  animation: rdNudge 2.4s ease-in-out infinite;
+}
+@keyframes rdNudge {
+  0%, 100% { opacity: 0.35; transform: translateY(0); }
+  50%      { opacity: 0.9;  transform: translateY(3px); }
+}
+
+/* ── sections ── */
+.rd-sec {
+  padding: 12vh 0;
+  opacity: 0.34;
+  transition: opacity 0.5s ease;
+}
+.rd-sec--on { opacity: 1; }
+
+.rd-sec-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.rd-day {
+  font-family: var(--font-display);
+  font-size: 9px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--accent-dim);
+}
+
+.rd-place {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 13px;
+  color: var(--muted);
+}
+.rd-place::before { content: '· '; }
+
+.rd-sec-title {
+  font-family: var(--font-display);
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--cream);
+  margin: 0 0 16px;
+}
+
+.rd-prose {
+  font-size: 16px;
+  line-height: 1.72;
+  color: var(--cream-dim);
+  margin: 0 0 26px;
+}
+
+/* ── scripture ── set apart, and given the serif */
+.rd-verses {
+  margin: 0;
+  padding: 20px 0 0 22px;
+  border-left: 2px solid var(--accent-dim);
+}
+
+.rd-v {
+  font-family: var(--font-serif);
+  font-size: clamp(17px, 1.7vw, 20px);
+  line-height: 1.62;
+  color: var(--cream);
+  margin: 0 0 10px;
+  text-indent: -0.1em;
+}
+
+.rd-vn {
+  font-family: var(--font-display);
+  font-size: 9px;
+  color: var(--accent-dim);
+  vertical-align: super;
+  margin-right: 6px;
+  user-select: none;
+}
+
+.rd-cite {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+  font-style: normal;
+}
+
+.rd-ref {
+  font-family: var(--font-display);
+  font-size: 9px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--accent-dim);
+}
+
+.rd-attest {
+  font-family: var(--font-display);
+  font-size: 8px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  border: 1px solid var(--border-lt);
+  border-radius: 10px;
+  padding: 2px 7px;
+}
+
+/* ── end matter ── */
+.rd-end { padding: 10vh 0 0; text-align: center; }
+.rd-end-rule {
+  width: 60px;
+  height: 1px;
+  background: var(--accent-dim);
+  margin: 0 auto 22px;
+}
+.rd-end-note {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+  margin: 0 auto;
+  max-width: 40ch;
+}
+
+/* ── progress rail ── */
+.rd-rail {
+  position: absolute;
+  right: 22px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  z-index: 5;
+}
+
+.rd-tick {
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border-lt);
+  background: transparent;
+  cursor: pointer;
+  transition: background 0.25s, border-color 0.25s, transform 0.25s;
+}
+.rd-tick:hover { border-color: var(--accent); }
+.rd-tick--on {
+  background: var(--accent);
+  border-color: var(--accent);
+  transform: scale(1.5);
+}
+
+/* On narrow screens the map can't earn its keep beside the text — drop it back
+   further and let the column breathe edge to edge. */
+@media (max-width: 820px) {
+  /* Half a phone is neither a map nor a column — fall back to the overlay. */
+  .rd-map { inset: 0; }
+  .rd-scroll { inset: 0; }
+  .rd-col { margin-left: 0; padding: 0 20px 12vh; width: auto; }
+  .rd-map-scrim { background: color-mix(in srgb, var(--bg) 86%, transparent); }
+  .rd-rail { display: none; }
+}
+
+/* ── JerusalemDiagram — schematic close-up for the week's Jerusalem-area beats ── */
+svg.jrs {
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: radial-gradient(ellipse 70% 60% at 55% 45%,
+    color-mix(in srgb, var(--surface) 55%, transparent) 0%, transparent 100%);
+}
+
+.jrs-hatch-line { stroke: var(--accent); stroke-width: 1; opacity: 0.4; }
+
+.jrs-valley-line { stroke: var(--border-lt); stroke-width: 1; stroke-dasharray: 2 4; opacity: 0.6; }
+.jrs-valley-label text {
+  font-family: var(--font-display);
+  font-size: 9px;
+  letter-spacing: 3px;
+  fill: var(--muted);
+  opacity: 0.55;
+}
+
+.jrs-zone-wash { fill: var(--surface); opacity: 0.4; }
+.jrs-zone-hatch { fill: url(#jrs-hatch); stroke: var(--accent-dim); stroke-width: 1.2; opacity: 0.8; }
+.jrs-zone--on .jrs-zone-hatch { stroke: var(--accent); opacity: 1; }
+.jrs-sanctuary { fill: none; stroke: var(--accent-dim); stroke-width: 1; opacity: 0.7; }
+.jrs-zone-label {
+  font-family: var(--font-display);
+  font-size: 15px;
+  letter-spacing: 2px;
+  fill: var(--accent);
+  transition: fill 0.4s ease;
+}
+.jrs-zone--on .jrs-zone-label { fill: var(--accent-lt); }
+.jrs-zone-sub {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 12px;
+  fill: var(--cream-dim);
+}
+
+.jrs-wall { fill: color-mix(in srgb, var(--surface) 35%, transparent); stroke: var(--accent-dim); stroke-width: 1; stroke-dasharray: 1 0; opacity: 0.8; }
+.jrs-post { fill: var(--accent); opacity: 0.8; }
+.jrs-wall-label {
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 3px;
+  fill: var(--muted);
+}
+
+.jrs-pin-dot {
+  fill: var(--surface);
+  stroke: var(--accent-dim);
+  stroke-width: 1.5;
+  transition: fill 0.35s ease, stroke 0.35s ease, stroke-width 0.35s ease;
+}
+.jrs-pin--on .jrs-pin-dot {
+  fill: var(--accent);
+  stroke: var(--accent-lt);
+  stroke-width: 2;
+  animation: jrsPulse 1.8s ease-in-out infinite;
+}
+@keyframes jrsPulse {
+  0%, 100% { fill-opacity: 0.75; }
+  50%      { fill-opacity: 1; }
+}
+.jrs-pin-n {
+  font-family: var(--font-display);
+  font-size: 11px;
+  fill: var(--cream);
+  pointer-events: none;
+  transition: fill 0.35s ease;
+}
+.jrs-pin--on .jrs-pin-n { fill: var(--bg); font-weight: 600; }
+.jrs-pin-label {
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  fill: var(--cream-dim);
+  transition: fill 0.35s ease;
+}
+.jrs-pin--on .jrs-pin-label { fill: var(--accent-lt); }
+.jrs-pin-ast { fill: var(--accent); }
+.jrs-pin-sub {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 10.5px;
+  fill: var(--muted);
+}
+.jrs-special-box {
+  fill: none;
+  stroke: var(--accent-dim);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+  opacity: 0.6;
+  transition: stroke 0.35s ease, opacity 0.35s ease;
+}
+.jrs-pin--special.jrs-pin--on .jrs-special-box { stroke: var(--accent); opacity: 1; }
+
+.jrs-edge-line { stroke: var(--border-lt); stroke-width: 1; opacity: 0.6; }
+.jrs-edge-arrow { fill: var(--border-lt); opacity: 0.6; }
+.jrs-edge--on .jrs-edge-line,
+.jrs-edge--on .jrs-edge-arrow { stroke: var(--accent); fill: var(--accent); opacity: 1; }
+.jrs-edge-label {
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 1.5px;
+  fill: var(--cream-dim);
+  transition: fill 0.35s ease;
+}
+.jrs-edge--on .jrs-edge-label { fill: var(--accent-lt); }
+.jrs-edge-sub {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 10.5px;
+  fill: var(--muted);
+}
+
+.jrs-compass-ring { fill: none; stroke: var(--border-lt); stroke-width: 1; opacity: 0.7; }
+.jrs-compass-n { fill: var(--accent); opacity: 0.85; }
+.jrs-compass-tick { stroke: var(--border-lt); stroke-width: 1; opacity: 0.7; }
+.jrs-compass-label {
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 1px;
+  fill: var(--accent-dim);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rd-scroll { scroll-behavior: auto; }
+  .rd-sec { transition: none; }
+  .rd-scrolltip { animation: none; }
+  .rd-map-layer { transition: none; }
+  .jrs-pin--on .jrs-pin-dot { animation: none; }
+}
+
+/* ══════════════════════════════════════════════════════════════════════════
+   GOSPEL READER (/gospels) — the 39-day plan, a day at a time.
+   Shares the .rd shell (map behind, reading column, scrim) with the Passion
+   Week reader; everything below is what a full read-through needs and a
+   curated essay doesn't: a day header, a plan index, a pager, and the
+   orientation timeline pinned to the bottom.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+.gr .rd-scroll { padding-bottom: 58px; }
+.gr .rd-col { padding-bottom: 8vh; }
+
+/* ── day header ── */
+.gr-dayhead {
+  padding-top: 7vh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* The mode switcher sits where the old one-way "← The Atlas" button did, so the
+   Reader is no longer the one surface you cannot tab out of. `.nav-tabs` is
+   inline-flex; in this column it would stretch to the full 64ch without this. */
+.gr-dayhead .nav-tabs { align-self: flex-start; }
+
+.gr-dayhead-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.gr-daynum { color: var(--muted); letter-spacing: 2px; }
+
+/* Subtle inbound link to the Context pane — the reader is where a first-timer
+   most wants "how do I read this?", and the Context tab is easy to miss. */
+.gr-ctx-link {
+  align-self: flex-start;
+  font-family: var(--font-display);
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--accent-dim);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.gr-ctx-link::after { content: ' \2192'; }
+.gr-ctx-link:hover {
+  color: var(--accent);
+  border-bottom-color: rgba(201, 168, 76, 0.4);
+}
+
+.gr-title {
+  font-family: var(--font-display);
+  font-size: clamp(22px, 2.6vw, 32px);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: 0.5px;
+  color: var(--accent);
+  margin: 0;
+}
+
+.gr-subcite {
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 1px;
+  color: var(--accent-dim);
+  margin: 0;
+}
+
+.gr-meta {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+}
+
+.gr-index-btn {
+  flex-shrink: 0;
+  font-family: var(--font-display);
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: var(--pill-bg);
+  border: 1px solid rgba(201, 168, 76, 0.32);
+  border-radius: 4px;
+  padding: 4px 11px;
+  cursor: pointer;
+  box-shadow: var(--lip-out);
+  transition: box-shadow 0.15s, border-color 0.15s, color 0.15s;
+}
+.gr-index-btn:hover {
+  color: var(--accent-lt);
+  border-color: rgba(201, 168, 76, 0.55);
+  box-shadow: var(--lip-hover);
+}
+
+/* ── the 39-day index ── */
+.gr-index {
+  margin: 18px 0 6px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  max-height: 46vh;
+  overflow-y: auto;
+  background: var(--well-bg);
+  box-shadow: var(--well-lip);
+}
+
+.gr-index-item {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 55%, transparent);
+  padding: 7px 12px;
+  cursor: pointer;
+  color: var(--cream-dim);
+  transition: background 0.14s, color 0.14s;
+}
+.gr-index-item:last-child { border-bottom: none; }
+.gr-index-item:hover { background: rgba(201, 168, 76, 0.07); color: var(--cream); }
+.gr-index-item--on { background: rgba(201, 168, 76, 0.12); color: var(--accent-lt); }
+
+.gr-index-n {
+  flex-shrink: 0;
+  width: 2.2em;
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: var(--accent-dim);
+}
+.gr-index-item--on .gr-index-n { color: var(--accent); }
+
+.gr-index-cite {
+  flex: 1;
+  font-family: var(--font-serif);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.gr-index-v {
+  flex-shrink: 0;
+  font-family: var(--font-display);
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: var(--muted);
+}
+
+/* ── reading sections ── */
+.gr-sec { padding: 5vh 0 3vh; }
+
+/* A four-Gospel citation can run to two lines; let the place name drop below it
+   instead of being squeezed into the remaining sliver. */
+.gr-sec .rd-sec-head { flex-wrap: wrap; gap: 4px 10px; }
+
+.gr-note {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--cream-dim);
+  opacity: 0.8;
+  margin: 0 0 14px;
+}
+
+.gr-passage + .gr-passage { margin-top: 20px; }
+
+.gr-passage-cite {
+  font-family: var(--font-display);
+  font-size: 9.5px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--accent-dim);
+  margin-bottom: 7px;
+}
+
+/* A chapter turn inside a passage prints "13:1" instead of a bare verse number,
+   so a long reading never loses its place. */
+.rd-vn--chapter {
+  color: var(--accent);
+  opacity: 0.95;
+}
+
+/* ── the disputed passages ── */
+.gr-sec--disputed .rd-verses {
+  border-left-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  opacity: 0.92;
+}
+.gr-disputed-tag {
+  color: var(--accent);
+  letter-spacing: 1.5px;
+}
+
+/* ── pager ── */
+.gr-foot { padding-top: 4vh; }
+
+.gr-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 22px 0 18px;
+}
+
+.gr-page {
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: var(--pill-bg);
+  border: 1px solid rgba(201, 168, 76, 0.3);
+  border-radius: 4px;
+  padding: 7px 14px;
+  cursor: pointer;
+  box-shadow: var(--lip-out);
+  transition: box-shadow 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s;
+}
+.gr-page:hover:not(:disabled) {
+  color: var(--accent-lt);
+  border-color: rgba(201, 168, 76, 0.55);
+  box-shadow: var(--lip-hover);
+}
+.gr-page:disabled { opacity: 0.3; cursor: default; }
+
+.gr-page-of {
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--muted);
+}
+
+.gr-loading,
+.gr-error {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 15px;
+  color: var(--muted);
+  padding: 6vh 0;
+}
+.gr-error { color: #c97a7a; }
+
+/* ── orientation timeline ──
+   Two rows: AD is the true chronological axis, DAYS is an evenly spaced picker.
+   See ReaderTimeline.jsx for why they can't be the same row. */
+.gr-timeline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 58px;
+  z-index: 6;
+  background: var(--rail-bg), var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border-top: 1px solid var(--border-lt);
+  box-shadow:
+    inset 0 1px 0 var(--glass-shine),
+    0 -4px 18px rgba(0, 0, 0, 0.35);
+}
+
+.gr-tl-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.gr-tl-tick { cursor: pointer; }
+.gr-tl-tick:hover line { stroke: var(--accent); }
+
+.gr-tl-rowlabel {
+  font-family: var(--font-display);
+  font-size: 8.5px;
+  letter-spacing: 1px;
+  fill: var(--muted);
+  pointer-events: none;
+}
+
+.gr-tl-year {
+  font-family: var(--font-display);
+  font-size: 9.5px;
+  fill: var(--muted);
+  pointer-events: none;
+}
+
+/* Hover pill for the day rail — sits above the strip, glass like the panels */
+.gr-tl-tip {
+  position: absolute;
+  bottom: calc(100% - 2px);
+  transform: translateX(-50%);
+  max-width: min(46ch, 60vw);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 11px;
+  background: var(--tip-bg);
+  border: 1px solid rgba(201, 168, 76, 0.35);
+  border-radius: 5px;
+  box-shadow: var(--lip-out), 0 6px 18px rgba(0, 0, 0, 0.4);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  pointer-events: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  z-index: 2;
+}
+
+.gr-tl-tip-n {
+  flex-shrink: 0;
+  font-family: var(--font-display);
+  font-size: 9.5px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.gr-tl-tip-cite {
+  font-family: var(--font-serif);
+  font-size: 12.5px;
+  color: var(--cream-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Shown until the reader uses the rail once, then gone for good. Floats above
+   the strip rather than inside it — at the right-hand end it would otherwise
+   sit on top of the last few day ticks. */
+.gr-tl-hint {
+  position: absolute;
+  right: 14px;
+  bottom: calc(100% + 5px);
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 11px;
+  color: var(--accent-dim);
+  pointer-events: none;
+  animation: grHintIn 0.5s ease both 0.6s;
+}
+
+@keyframes grHintIn {
+  from { opacity: 0; transform: translateY(3px); }
+  to   { opacity: 0.9; transform: translateY(0); }
+}
+
+@media (max-width: 768px) {
+  .gr-dayhead { padding-top: 5vh; }
+  .gr-title { font-size: 20px; }
+  .gr-timeline { height: 50px; }
+  .gr .rd-scroll { padding-bottom: 50px; }
+  .gr-pager { flex-wrap: wrap; }
+}
+
+/* ── curated scenes, set inside the full text ──
+   The hand-written Passion Week prose, folded in from what used to be its own
+   reader. Styled as commentary against scripture: raised off the page, gold
+   rule, no verse numbers — so the eye can tell at a glance which voice it is. */
+.gr-scene {
+  margin: 34px 0 26px -22px;
+  padding: 16px 18px 14px;
+  border-left: 2px solid var(--accent);
+  border-radius: 0 5px 5px 0;
+  background: var(--rail-bg), var(--glass-bg);
+  box-shadow:
+    inset 0 1px 0 var(--glass-shine),
+    0 4px 16px rgba(0, 0, 0, 0.28);
+}
+
+.gr-scene-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-bottom: 8px;
+}
+
+.gr-scene-day {
+  font-family: var(--font-display);
+  font-size: 8.5px;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  color: var(--accent-dim);
+}
+
+.gr-scene-title {
+  font-family: var(--font-display);
+  font-size: clamp(19px, 2vw, 24px);
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--accent);
+  margin: 0;
+}
+
+.gr-scene-prose {
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.68;
+  color: var(--cream-dim);
+  margin: 0 0 12px;
+}
+
+.gr-scene-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.gr-scene-ref {
+  font-family: var(--font-display);
+  font-size: 8.5px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--accent-dim);
+}
+
+@media (max-width: 820px) {
+  .gr-scene { margin-left: -12px; padding: 14px 14px 12px; }
+}
+
+/* The scene you're reading — the section around it is lit by rd-sec--on, this
+   just brings the card itself forward. */
+.gr-scene--on {
+  border-left-color: var(--accent-lt);
+  box-shadow:
+    inset 0 1px 0 var(--glass-shine),
+    0 6px 20px rgba(0, 0, 0, 0.34),
+    0 0 0 1px rgba(201, 168, 76, 0.18);
+}
