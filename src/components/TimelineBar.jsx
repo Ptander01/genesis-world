@@ -16,8 +16,8 @@ const TH = 290
 // ── 4-state flag layout (see src/data/TIMELINE-EVENTS-4STATE-PROTOTYPE.md) ──
 const PL = 80            // left edge of the year scale
 const PR = 60            // right margin (TW − 1140)
-const BY = 24            // period bar band top
-const BH = 16            // period bar band height
+const BY = 22            // period bar band top
+const BH = 20            // period bar band height (two lanes)
 const FAY = 8            // state-0/1 flag dot row (even books, above bars)
 const FBY = 48           // state-0/1 flag dot row (odd books, below bars)
 const AXIS_Y = 62
@@ -57,7 +57,7 @@ const MIN_BAR_W = 7
 // fifteen years — Abraham dies when the twins are fifteen — so the band splits
 // into two lanes rather than letting one period paint over the other. The
 // undated primeval period has no bar on a BC axis.
-const LANE_GAP = 1
+const LANE_GAP = 2
 const LANE_H = (BH - LANE_GAP) / 2
 const CAPSULE_BARS = (() => {
   const laneEnds = []
@@ -65,7 +65,7 @@ const CAPSULE_BARS = (() => {
     let lane = laneEnds.findIndex(end => end <= p.dateRange[0])
     if (lane < 0) { lane = laneEnds.length; laneEnds.push(p.dateRange[1]) }
     else laneEnds[lane] = p.dateRange[1]
-    return { id: p.id, color: p.color, dr: p.dateRange, lane, y: BY + lane * (LANE_H + LANE_GAP), h: LANE_H }
+    return { id: p.id, color: p.color, name: p.shortName, dr: p.dateRange, lane, y: BY + lane * (LANE_H + LANE_GAP), h: LANE_H }
   })
 })()
 const barX = bar => {
@@ -73,6 +73,13 @@ const barX = bar => {
   const x2 = Math.max(xScale(Math.min(DOMAIN[1], bar.dr[1])) - 1.5, x1 + MIN_BAR_W)
   return [x1, x2]
 }
+
+// The reveal clip for a bar's fill. It overhangs the bar so the active glow
+// isn't sheared off: GLOW_PAD on every side, except the right edge while the
+// reveal is still moving, where it must cut exactly at the front.
+const GLOW_PAD = 6
+const clipWidth = (fullW, shown) =>
+  shown <= 0 ? 0 : shown >= fullW ? fullW + GLOW_PAD * 2 : shown + GLOW_PAD
 
 // Every fifty years, labelled as bare numbers; the axis says "BC" once.
 const YEAR_TICKS = d3.range(-2150, DOMAIN[1], 50)
@@ -552,14 +559,14 @@ export default function TimelineBar({
       const fullW = Math.max(0, x2 - x1)
 
       if (timelineYear === null) {
-        clipRect.attr('width', fullW)
+        clipRect.attr('width', clipWidth(fullW, fullW))
         return
       }
       if (timelineYear <= bar.dr[0]) { clipRect.attr('width', 0); return }
-      if (timelineYear >= bar.dr[1]) { clipRect.attr('width', fullW); return }
+      if (timelineYear >= bar.dr[1]) { clipRect.attr('width', clipWidth(fullW, fullW)); return }
 
       const progress = (timelineYear - bar.dr[0]) / (bar.dr[1] - bar.dr[0])
-      clipRect.attr('width', fullW * progress)
+      clipRect.attr('width', clipWidth(fullW, fullW * progress))
     })
   }, [timelineYear])
 
@@ -700,13 +707,20 @@ export default function TimelineBar({
       defs.append('clipPath')
         .attr('id', `pbw-bar-clip-${bar.id}`)
         .append('rect')
-        .attr('x', x1).attr('y', bar.y - 1)
-        .attr('width', initialW)
-        .attr('height', bar.h + 2)
+        .attr('x', x1 - GLOW_PAD).attr('y', bar.y - GLOW_PAD)
+        .attr('width', clipWidth(fullW, initialW))
+        .attr('height', bar.h + GLOW_PAD * 2)
         .attr('data-bar-clip', bar.id)
     })
 
-    // ── Capsule bars (grouped so state 3 can ghost them) ────────────────
+    // ── Period bars (grouped so state 3 can ghost them) ─────────────────
+    // Each bar is a hairline track the full length of the period, and a lit
+    // fill that reveals along it with the scrubber: a vertical gradient in the
+    // period's own hue (a lighter top falling to the true colour), a one-pixel
+    // catch-light along the top, and, when the period is on, a soft glow in its
+    // own colour. The name rides inside the bar twice — in the period colour on
+    // the track, and in dark ink clipped to the fill — so the label changes
+    // colour as the reveal passes it rather than vanishing.
     const barsG = g.append('g')
       .attr('class', 'tl-bars')
       .attr('opacity', bs === 3 ? 0.07 : 1)
@@ -716,42 +730,69 @@ export default function TimelineBar({
       if (x2 <= x1) return
       const active = activePeriods.has(bar.id)
       const { y, h } = bar
+      const w = x2 - x1
       const rx = h / 2
+      const clip = `url(#pbw-bar-clip-${bar.id})`
 
-      // Empty track, cut into the console — inner shadow reads as a groove the
-      // filled portion then sits inside
+      const grad = defs.append('linearGradient')
+        .attr('id', `pbw-bar-fill-${bar.id}`).attr('x1', 0).attr('y1', 0).attr('x2', 0).attr('y2', 1)
+      grad.append('stop').attr('offset', '0%').attr('stop-color', d3.interpolateRgb(bar.color, '#fff')(0.28))
+      grad.append('stop').attr('offset', '55%').attr('stop-color', bar.color)
+      grad.append('stop').attr('offset', '100%').attr('stop-color', d3.interpolateRgb(bar.color, '#000')(0.18))
+      const glow = defs.append('filter')
+        .attr('id', `pbw-bar-glow-${bar.id}`)
+        .attr('x', '-10%').attr('y', '-120%').attr('width', '120%').attr('height', '340%')
+      glow.append('feDropShadow').attr('dx', 0).attr('dy', 0).attr('stdDeviation', 2.4)
+        .attr('flood-color', bar.color).attr('flood-opacity', 0.5)
+
+      // Track
       barsG.append('rect')
-        .attr('x', x1).attr('y', y).attr('width', x2 - x1).attr('height', h).attr('rx', rx)
-        .attr('fill', bar.color).attr('fill-opacity', active ? 0.12 : 0.06)
-        .attr('filter', M.groove)
-      // Clipped foreground
-      barsG.append('rect')
-        .attr('x', x1).attr('y', y).attr('width', x2 - x1).attr('height', h).attr('rx', rx)
-        .attr('fill', bar.color).attr('fill-opacity', active ? 0.72 : 0.18)
-        .attr('clip-path', `url(#pbw-bar-clip-${bar.id})`)
-        .attr('filter', active ? M.cast : null)
-      // Glass face + bevelled edge (luminance only — period hue stays true)
-      const bev = bevelRect({ x: x1, y, w: x2 - x1, h, rx })
-      barsG.append('rect')
-        .attr('x', x1).attr('y', y).attr('width', x2 - x1).attr('height', h).attr('rx', rx)
-        .attr('fill', M.sheen)
-        .attr('opacity', active ? 1 : 0.4)
-        .attr('clip-path', `url(#pbw-bar-clip-${bar.id})`)
-        .attr('pointer-events', 'none')
-      barsG.append('rect')
-        .attr('x', bev.x).attr('y', bev.y).attr('width', bev.w).attr('height', bev.h)
-        .attr('rx', bev.rx)
-        .attr('fill', 'none')
-        .attr('stroke', M.bevel).attr('stroke-width', 1)
-        .attr('opacity', active ? 1 : 0.45)
+        .attr('x', x1).attr('y', y).attr('width', w).attr('height', h).attr('rx', rx)
+        .attr('fill', bar.color).attr('fill-opacity', active ? 0.07 : 0.035)
+        .attr('stroke', bar.color).attr('stroke-opacity', active ? 0.42 : 0.22)
+        .attr('stroke-width', 1).attr('vector-effect', 'non-scaling-stroke')
+      // Track label, in the period's colour
+      const fontSize = 6.8
+      const labelFits = bar.name && w > bar.name.length * fontSize * 0.86 + 14
+      if (labelFits) {
+        barsG.append('text')
+          .attr('x', x1 + rx + 3).attr('y', y + h / 2 + 2.4)
+          .attr('font-family', 'Cinzel, serif').attr('font-weight', 600)
+          .attr('font-size', fontSize).attr('letter-spacing', 1.2)
+          // Mixed toward the theme's ink so the name holds contrast on both
+          // grounds (pastel on parchment all but vanished otherwise).
+          .style('fill', `color-mix(in srgb, ${bar.color} 62%, var(--cream))`)
+          .attr('fill-opacity', active ? 0.9 : 0.6)
+          .attr('pointer-events', 'none')
+          .text(bar.name.toUpperCase())
+      }
+      // Fill, clipped to the reveal
+      const fillG = barsG.append('g').attr('clip-path', clip).attr('pointer-events', 'none')
+      fillG.append('rect')
+        .attr('x', x1).attr('y', y).attr('width', w).attr('height', h).attr('rx', rx)
+        .attr('fill', `url(#pbw-bar-fill-${bar.id})`)
+        .attr('fill-opacity', active ? 0.95 : 0.22)
+        .attr('filter', active ? `url(#pbw-bar-glow-${bar.id})` : null)
+      // Catch-light along the top edge
+      fillG.append('line')
+        .attr('x1', x1 + rx * 0.8).attr('x2', x2 - rx * 0.8)
+        .attr('y1', y + 0.9).attr('y2', y + 0.9)
+        .attr('stroke', 'var(--bevel-hi)').attr('stroke-width', 1)
+        .attr('stroke-opacity', active ? 0.55 : 0.2)
         .attr('vector-effect', 'non-scaling-stroke')
-        .attr('clip-path', `url(#pbw-bar-clip-${bar.id})`)
-        .attr('pointer-events', 'none')
+      if (labelFits && active) {
+        fillG.append('text')
+          .attr('x', x1 + rx + 3).attr('y', y + h / 2 + 2.4)
+          .attr('font-family', 'Cinzel, serif').attr('font-weight', 600)
+          .attr('font-size', fontSize).attr('letter-spacing', 1.2)
+          .attr('fill', '#1a0a0d').attr('fill-opacity', 0.82)
+          .text(bar.name.toUpperCase())
+      }
 
       // Transparent hit area — click handled by React delegation on wrapper div
       barsG.append('rect')
         .attr('x', x1 - 1).attr('y', y - 1)
-        .attr('width', x2 - x1 + 2).attr('height', h + 2).attr('rx', rx)
+        .attr('width', w + 2).attr('height', h + 2).attr('rx', rx)
         .attr('fill', 'transparent')
         .style('cursor', 'pointer')
         .attr('data-bar-hit', bar.id)

@@ -128,6 +128,18 @@ function revealStateFor(period, jd, year, isActive) {
 // a neon #ffff86 and its chevrons into #fffd73.
 const tint = (c, toward, t) => d3.interpolateRgb(c, toward)(t)
 
+// Route glow strength, as a fraction of the route's own opacity.
+const GLOW_OP = 0.16
+// Direction arrows: a notched dart, tip at the origin's +x, so a rotate() to the
+// path's tangent points it along the route. Filled rather than stroked — a
+// stroked chevron at this size read as a stray tick mark.
+const ARROW_D = 'M 5.6 0 L -3.6 -4.4 L -1.5 0 L -3.6 4.4 Z'
+// One arrow per leg, at its middle; long legs get one per ARROW_EVERY units.
+// Legs shorter than ARROW_MIN_LEG (Canaan's shuttles) get none — there the
+// order of the stops says it, and arrows would only crowd the dots.
+const ARROW_EVERY = 150
+const ARROW_MIN_LEG = 28
+
 // Apply a reveal state to every segment, casing, and chevron of a route
 function applyRevealState(jd, revealLen, opacity) {
   // Opacity rides the two groups rather than the individual paths. A route is
@@ -137,6 +149,9 @@ function applyRevealState(jd, revealLen, opacity) {
   // segments against each other first, then fades the result once.
   d3.select(jd.segG).attr('opacity', opacity)
   if (jd.caseG) d3.select(jd.caseG).attr('opacity', opacity)
+  // The glow is a haze, not a line: a wide stroke in the route's own hue at a
+  // small fraction of its opacity, faded as a group for the same reason.
+  if (jd.glowG) d3.select(jd.glowG).attr('opacity', opacity * GLOW_OP)
   // The lit edge is a highlight, not a line — it carries less than the body so a
   // route never reads as two strokes.
   if (jd.hiG) d3.select(jd.hiG).attr('opacity', opacity * 0.75)
@@ -148,10 +163,11 @@ function applyRevealState(jd, revealLen, opacity) {
     else el.attr('stroke-dashoffset', segLen - vis)
     if (seg.caseEl) d3.select(seg.caseEl).attr('stroke-dashoffset', segLen - vis)
     if (seg.hiEl) d3.select(seg.hiEl).attr('stroke-dashoffset', segLen - vis)
+    if (seg.glowEl) d3.select(seg.glowEl).attr('stroke-dashoffset', segLen - vis)
   })
   jd.chevrons.forEach(c => {
     d3.select(c.el).attr('opacity',
-      opacity > 0.1 && c.len <= revealLen ? Math.min(0.6, opacity * 0.7) : 0)
+      opacity > 0.1 && c.len <= revealLen ? Math.min(0.95, opacity * 1.1) : 0)
   })
 }
 
@@ -166,9 +182,11 @@ function applyZoomStyling(mapGEl, k) {
   // Certainty sublabels ("traditional", "contested") ride under their place name.
   g.selectAll('.label-sub').attr('font-size', 8.5 / k).attr('stroke-width', 2 / k)
     .attr('dy', 10 / k)
-  g.selectAll('.label-t1').attr('font-size', 13 / k).attr('stroke-width', 3 / k)
-  g.selectAll('.label-t2').attr('font-size', 11 / k).attr('stroke-width', 2.6 / k).attr('opacity', k >= 2   ? 0.85 : 0)
-  g.selectAll('.label-t3').attr('font-size',  9 / k).attr('stroke-width', 2.2 / k).attr('opacity', k >= 3.5 ? 0.75 : 0)
+  // Halos are kept narrow and partly transparent: a fat opaque halo turns
+  // Cinzel's thin serifs into a blob. A little tracking opens the caps up.
+  g.selectAll('.label-t1').attr('font-size', 13 / k).attr('stroke-width', 2.4 / k).attr('letter-spacing', 0.9 / k)
+  g.selectAll('.label-t2').attr('font-size', 11 / k).attr('stroke-width', 2.2 / k).attr('letter-spacing', 0.7 / k).attr('opacity', k >= 2   ? 0.85 : 0)
+  g.selectAll('.label-t3').attr('font-size',  9 / k).attr('stroke-width', 1.9 / k).attr('letter-spacing', 0.5 / k).attr('opacity', k >= 3.5 ? 0.75 : 0)
 
   // Strokes and dots thin gently under zoom: rendered size grows as k^0.4
   // instead of k, so zoomed-in lines stay lines rather than ribbons.
@@ -176,8 +194,11 @@ function applyZoomStyling(mapGEl, k) {
   // Point marks follow that only to K_MARK_CAP, then hold the rendered size they
   // had there. Continuous at the cap, since K_MARK_CAP / MARK_CAP_S === k^0.6.
   const sp = k <= K_MARK_CAP ? s : k / MARK_CAP_S
-  g.selectAll('.route-line').attr('stroke-width', 2 / s)
-  g.selectAll('.route-case').attr('stroke-width', 3.4 / s)
+  g.selectAll('.route-line').attr('stroke-width', 1.9 / s)
+  g.selectAll('.route-case').attr('stroke-width', 3.6 / s)
+  // The glow is the body plus a fixed few screen pixels, so it stays a haze at
+  // the zoom ceiling instead of widening into a ribbon with the line.
+  g.selectAll('.route-glow').attr('stroke-width', 1.9 / s + 4.5 / k)
   // Both the highlight's width and its offset track the body, so the lit edge
   // stays a fixed fraction of the stroke at every zoom instead of sliding off it.
   g.selectAll('.route-hi')
@@ -217,7 +238,7 @@ function applyZoomStyling(mapGEl, k) {
 }
 
 function labelBox(lx, ly, text, fontSize, ta) {
-  const w = text.length * fontSize * 0.62
+  const w = text.length * fontSize * 0.68
   const h = fontSize
   let x1 = lx
   if (ta === 'end')    x1 = lx - w
@@ -230,8 +251,8 @@ function boxesOverlap(a, b) {
 }
 
 const LABEL_TRIES = [
-  { dx:  5, dy:  3, ta: 'start'  },
-  { dx: -5, dy:  3, ta: 'end'    },
+  { dx:  6, dy:  3.5, ta: 'start'  },
+  { dx: -6, dy:  3.5, ta: 'end'    },
   { dx:  5, dy: -7, ta: 'start'  },
   { dx: -5, dy: -7, ta: 'end'    },
   { dx:  5, dy: 13, ta: 'start'  },
@@ -807,6 +828,7 @@ export default function MapView({
 
       // Visible route: one sampled sub-path per waypoint pair — sea legs dashed,
       // land legs solid over a casing.
+      const glowG = linesG.append('g').attr('pointer-events', 'none')
       const caseG = linesG.append('g').attr('filter', 'url(#route-cast)')
       const segG  = linesG.append('g')
       const hiG   = linesG.append('g')
@@ -820,14 +842,25 @@ export default function MapView({
         const segLen = l1 - l0
         const dash = segModes[`${period.id}:${i}`] === 'sea' ? [4, 3.2] : null
         let caseEl = null
+        let glowEl = null
         if (!dash) {
+          glowEl = glowG.append('path')
+            .attr('class', 'route-glow')
+            .attr('d', d)
+            .attr('fill', 'none')
+            .attr('stroke', colors.primary)
+            .attr('stroke-width', 6.4)
+            .attr('stroke-linecap', 'round')
+            .attr('stroke-linejoin', 'round')
+            .attr('stroke-dasharray', `${segLen} ${segLen}`)
+            .node()
           caseEl = caseG.append('path')
             .attr('class', 'route-case')
             .attr('d', d)
             .attr('fill', 'none')
             .attr('stroke', caseColor)
-            .attr('stroke-width', 3.4)
-            .attr('stroke-opacity', 0.9)
+            .attr('stroke-width', 3.6)
+            .attr('stroke-opacity', 0.95)
             .attr('stroke-linecap', 'round')
             .attr('stroke-linejoin', 'round')
             .attr('stroke-dasharray', `${segLen} ${segLen}`)
@@ -863,36 +896,53 @@ export default function MapView({
           .attr('stroke-linecap', dash ? 'butt' : 'round')
           .attr('stroke-linejoin', 'round')
         if (!dash) el.attr('stroke-dasharray', `${segLen} ${segLen}`)
-        segs.push({ el: el.node(), caseEl, hiEl, l0, l1, dash })
+        segs.push({ el: el.node(), caseEl, hiEl, glowEl, l0, l1, dash })
       }
 
-      // Direction-of-travel chevrons, skipping the immediate vicinity of stops
+      // Direction-of-travel arrows: at the middle of each leg (a few on the
+      // long ones), never on a stop.
       const chevG = linesG.append('g').attr('pointer-events', 'none')
       const chevrons = []
-      for (let l = 48; l < total - 20; l += 85) {
-        if (wpLengths.some(wl => Math.abs(wl - l) < 16)) continue
-        const p  = node.getPointAtLength(l)
-        const p2 = node.getPointAtLength(Math.min(total, l + 2))
-        const angle = Math.atan2(p2.y - p.y, p2.x - p.x) * 180 / Math.PI
-        const chev = chevG.append('path')
-          .attr('class', 'route-chevron')
-          .attr('d', 'M -3.4 -2.8 L 2.4 0 L -3.4 2.8')
-          .attr('fill', 'none')
-          // Lighter than the line it sits on, tinted toward the theme's ink
-          // rather than d3's brighter(), which scales RGB and clips to neon.
-          .attr('stroke', tint(colors.primary, ink.inkToward, 0.45))
-          .attr('stroke-width', 1.05)
-          .attr('stroke-linecap', 'round')
-          .attr('stroke-linejoin', 'round')
-          .attr('opacity', 0)
-        chev.node().dataset.x = p.x.toFixed(2)
-        chev.node().dataset.y = p.y.toFixed(2)
-        chev.node().dataset.a = angle.toFixed(1)
-        chevrons.push({ el: chev.node(), len: l })
-      }
+      const arrowFill = tint(colors.primary, ink.inkToward, 0.5)
+      // A there-and-back pair of legs (to Egypt and home again) runs over the
+      // same ground, and two opposed arrows at the same middle print as a star.
+      // Such an arrow slides along its leg to a third or two-thirds instead.
+      const placed = []
+      segs.forEach(seg => {
+        const legLen = seg.l1 - seg.l0
+        if (legLen < ARROW_MIN_LEG) return
+        const n = Math.max(1, Math.round(legLen / ARROW_EVERY))
+        for (let a = 0; a < n; a++) {
+          let l = null, p = null
+          for (const f of [0.5, 0.3, 0.7]) {
+            const cand = seg.l0 + legLen * (a + f) / n
+            if (wpLengths.some(wl => Math.abs(wl - cand) < 12)) continue
+            const pt = node.getPointAtLength(cand)
+            if (placed.some(q => (q.x - pt.x) ** 2 + (q.y - pt.y) ** 2 < 14 * 14)) continue
+            l = cand; p = pt; break
+          }
+          if (l === null) continue
+          placed.push(p)
+          const p2 = node.getPointAtLength(Math.min(total, l + 1.5))
+          const angle = Math.atan2(p2.y - p.y, p2.x - p.x) * 180 / Math.PI
+          const chev = chevG.append('path')
+            .attr('class', 'route-chevron')
+            .attr('d', ARROW_D)
+            .attr('fill', arrowFill)
+            .attr('stroke', caseColor)
+            .attr('stroke-width', 0.9)
+            .attr('stroke-linejoin', 'round')
+            .attr('paint-order', 'stroke')
+            .attr('opacity', 0)
+          chev.node().dataset.x = p.x.toFixed(2)
+          chev.node().dataset.y = p.y.toFixed(2)
+          chev.node().dataset.a = angle.toFixed(1)
+          chevrons.push({ el: chev.node(), len: l })
+        }
+      })
 
       const jd = { node, total, wps: waypoints, wpLengths, colors, baseOpacity, segs, chevrons,
-                   segG: segG.node(), caseG: caseG.node(), hiG: hiG.node() }
+                   segG: segG.node(), caseG: caseG.node(), hiG: hiG.node(), glowG: glowG.node() }
       lineDataRef.current[period.id] = jd
 
       // Initial reveal for the current scrub year (or full route when idle)

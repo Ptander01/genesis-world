@@ -27,35 +27,58 @@
   --glass-shine:   rgba(255,255,255,0.06);
   --glass-border:  rgba(255,255,255,0.07);
 
-  /* Pill backgrounds — directional gradient gives material depth */
-  --pill-bg:        linear-gradient(150deg, #3a1519 0%, #2b0f12 50%, #1f0a0d 100%);
-  --pill-bg-active: linear-gradient(150deg, #1a080a 0%, #2e1013 50%, #401a1e 100%);
+  /* Pill backgrounds — a quiet top-lit gradient, no diagonal swirl */
+  --pill-bg:        linear-gradient(180deg, #3b171b 0%, #2a0f13 100%);
+  --pill-bg-active: linear-gradient(180deg, #1a080b 0%, #261013 100%);
 
-  /* 3-D lip shadows — outer raised, inner pressed, hover lift, gold focus */
+  /* Controls — raised (out), pressed (in), hover, and the gold "on" well.
+     One hairline rim and one soft drop each: the old five-term bevels read as
+     moulded plastic at this size. */
   --lip-out:
-    -1px -1px 3px rgba(255,255,255,0.04),
-     1px  1px 6px rgba(0,0,0,0.65),
-    inset 0  1px 0 rgba(255,255,255,0.07),
-    inset 0 -1px 0 rgba(0,0,0,0.40),
-    inset 0  0   0 1px rgba(255,255,255,0.025);
+    inset 0 1px 0 rgba(255,240,228,0.08),
+    inset 0 0 0 1px rgba(255,236,222,0.055),
+    0 0 0 1px rgba(0,0,0,0.32),
+    0 2px 8px -2px rgba(0,0,0,0.55);
   --lip-in:
-    inset 0  3px 8px rgba(0,0,0,0.65),
-    inset 0  1px 0 rgba(0,0,0,0.35),
-    inset 0 -1px 0 rgba(255,255,255,0.03),
-     0 1px 3px rgba(0,0,0,0.30);
+    inset 0 1px 3px rgba(0,0,0,0.55),
+    inset 0 0 0 1px rgba(0,0,0,0.28),
+    0 1px 0 rgba(255,240,228,0.05);
   --lip-hover:
-    -1px -1px 5px rgba(255,255,255,0.06),
-     1px  1px 9px rgba(0,0,0,0.70),
-    inset 0  1px 0 rgba(255,255,255,0.09),
-    inset 0 -1px 0 rgba(0,0,0,0.45),
-    inset 0  0   0 1px rgba(255,255,255,0.04),
-    0 0 12px rgba(212,168,90,0.08);
+    inset 0 1px 0 rgba(255,240,228,0.11),
+    inset 0 0 0 1px rgba(212,168,90,0.20),
+    0 0 0 1px rgba(0,0,0,0.32),
+    0 4px 14px -4px rgba(0,0,0,0.6),
+    0 0 16px rgba(212,168,90,0.08);
   --lip-in-gold:
-    inset 0  3px 8px rgba(0,0,0,0.60),
-    inset 0  1px 0 rgba(0,0,0,0.30),
-    inset 0 -1px 0 rgba(212,168,90,0.05),
-     0 0 12px rgba(212,168,90,0.15),
-     0 0  4px rgba(212,168,90,0.08);
+    inset 0 1px 3px rgba(0,0,0,0.50),
+    inset 0 0 0 1px rgba(212,168,90,0.30),
+    0 0 14px rgba(212,168,90,0.12);
+
+  /* ── Panel glass — the one recipe for every floating panel, card and tip.
+     Translucent enough that the map reads through it, blurred and slightly
+     saturated so what shows through is colour rather than detail; a hairline
+     rim with a brighter top catch-light; one tight contact shadow plus one long
+     soft one. Radius is generous: small radii were half of what read "clunky". */
+  --radius-panel: 14px;
+  --radius-card:  10px;
+  --panel-bg:     linear-gradient(180deg, rgba(50,22,26,0.74) 0%, rgba(24,10,13,0.84) 100%);
+  --panel-bg-solid: linear-gradient(180deg, rgba(46,20,24,0.97) 0%, rgba(24,10,13,0.98) 100%);
+  --panel-blur:   blur(24px) saturate(150%);
+  --panel-shadow:
+    inset 0 1px 0 rgba(255,240,228,0.09),
+    inset 0 0 0 1px rgba(255,236,222,0.07),
+    0 0 0 1px rgba(0,0,0,0.40),
+    0 2px 6px -1px rgba(0,0,0,0.35),
+    0 24px 52px -18px rgba(0,0,0,0.85);
+  --panel-rule:   rgba(255,236,222,0.07);    /* dividers inside a panel */
+  /* The fixed chrome — header, console, play strip: one slab colour */
+  --chrome-bg:    linear-gradient(180deg, #261013 0%, #1a0a0d 100%);
+  --vignette:     rgba(6,3,4,0.55);
+  --chrome-shade: rgba(0,0,0,0.7);   /* the soft shadow the chrome casts on the map */
+  /* The gold hairline that edges the chrome (header foot, console top) */
+  --hairline-gold: linear-gradient(90deg,
+    rgba(212,168,90,0) 0%, rgba(212,168,90,0.42) 18%,
+    rgba(240,200,120,0.55) 50%, rgba(212,168,90,0.42) 82%, rgba(212,168,90,0) 100%);
 
   /* ── Timeline material ──
      Recessed "wells" (track grooves) and raised rails, plus the light values the
@@ -122,33 +145,44 @@
   --glass-bg:      rgba(246, 239, 233, 0.72);
   --glass-shine:   rgba(255, 255, 255, 0.55);
   --glass-border:  rgba(90, 80, 60, 0.18);
-  --pill-bg:        linear-gradient(150deg, #f8f1ea 0%, #efe3da 50%, #e4d5ca 100%);
-  --pill-bg-active: linear-gradient(150deg, #dccbc0 0%, #e8dbd1 50%, #f1e7df 100%);
+  --pill-bg:        linear-gradient(180deg, #fbf6f1 0%, #eee2d8 100%);
+  --pill-bg-active: linear-gradient(180deg, #e2d3c8 0%, #ece0d6 100%);
   --lip-out:
-    -1px -1px 3px rgba(255,255,255,0.75),
-     1px  1px 6px rgba(90,75,50,0.28),
-    inset 0  1px 0 rgba(255,255,255,0.65),
-    inset 0 -1px 0 rgba(120,100,70,0.18),
-    inset 0  0   0 1px rgba(255,255,255,0.25);
+    inset 0 1px 0 rgba(255,255,255,0.85),
+    inset 0 0 0 1px rgba(255,255,255,0.35),
+    0 0 0 1px rgba(110,80,60,0.16),
+    0 2px 8px -2px rgba(90,60,40,0.22);
   --lip-in:
-    inset 0  3px 8px rgba(90,75,50,0.24),
-    inset 0  1px 0 rgba(90,75,50,0.14),
-    inset 0 -1px 0 rgba(255,255,255,0.45),
-     0 1px 3px rgba(90,75,50,0.12);
+    inset 0 1px 3px rgba(90,60,40,0.20),
+    inset 0 0 0 1px rgba(110,80,60,0.12),
+    0 1px 0 rgba(255,255,255,0.7);
   --lip-hover:
-    -1px -1px 5px rgba(255,255,255,0.85),
-     1px  1px 9px rgba(90,75,50,0.32),
-    inset 0  1px 0 rgba(255,255,255,0.75),
-    inset 0 -1px 0 rgba(120,100,70,0.20),
-    inset 0  0   0 1px rgba(255,255,255,0.30),
-    0 0 12px rgba(142,31,43,0.08);
+    inset 0 1px 0 rgba(255,255,255,0.9),
+    inset 0 0 0 1px rgba(142,31,43,0.16),
+    0 0 0 1px rgba(110,80,60,0.18),
+    0 4px 14px -4px rgba(90,60,40,0.28),
+    0 0 16px rgba(142,31,43,0.06);
   /* Named for the dark theme's gold; in light it is the crimson "on". */
   --lip-in-gold:
-    inset 0  3px 8px rgba(90,75,50,0.20),
-    inset 0  1px 0 rgba(90,75,50,0.12),
-    inset 0 -1px 0 rgba(142,31,43,0.10),
-     0 0 12px rgba(142,31,43,0.16),
-     0 0  4px rgba(142,31,43,0.09);
+    inset 0 1px 3px rgba(90,60,40,0.18),
+    inset 0 0 0 1px rgba(142,31,43,0.30),
+    0 0 14px rgba(142,31,43,0.10);
+
+  --panel-bg:     linear-gradient(180deg, rgba(252,248,244,0.80) 0%, rgba(240,231,223,0.86) 100%);
+  --panel-bg-solid: linear-gradient(180deg, rgba(252,248,244,0.98) 0%, rgba(241,232,224,0.98) 100%);
+  --panel-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.95),
+    inset 0 0 0 1px rgba(255,255,255,0.45),
+    0 0 0 1px rgba(110,80,60,0.14),
+    0 2px 6px -1px rgba(90,60,40,0.12),
+    0 24px 52px -18px rgba(90,60,40,0.30);
+  --panel-rule:   rgba(110,80,60,0.13);
+  --chrome-bg:    linear-gradient(180deg, #fbf7f3 0%, #f1e7df 100%);
+  --vignette:     rgba(110,80,60,0.18);
+  --chrome-shade: rgba(90,60,40,0.16);
+  --hairline-gold: linear-gradient(90deg,
+    rgba(142,31,43,0) 0%, rgba(142,31,43,0.30) 18%,
+    rgba(142,31,43,0.42) 50%, rgba(142,31,43,0.30) 82%, rgba(142,31,43,0) 100%);
 
   /* Timeline material, parchment cut — wells darken with warm brown rather than
      black, and the bevel highlight goes bright white against the light surface. */

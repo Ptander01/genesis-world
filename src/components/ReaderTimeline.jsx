@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import * as d3 from 'd3'
 import data from '../data/genesis-data.json'
 import TimelineDefs from './TimelineDefs'
-import { mat, bevelRect } from '../utils/timelineMaterial'
+import { mat } from '../utils/timelineMaterial'
 import { formatYear, tickYear } from '../lib/years.js'
 
 const M = mat('rtl')
@@ -19,11 +19,12 @@ const PRO_X1 = X0 + 150
 const AX0 = PRO_X1 + 22
 
 const BAND_Y = 15
-const LANE_H = 6.5        // two lanes: the periods overlap in time
-const BAND_H = LANE_H * 2
-const DAY_Y = 34          // the day-picker rail
-const DAY_H = 9
-const SVG_H = 50
+const LANE_H = 7.5        // two lanes: the periods overlap in time
+const LANE_GAP = 1.5
+const BAND_H = LANE_H * 2 + LANE_GAP
+const DAY_Y = 37          // the day-picker rail
+const DAY_H = 8
+const SVG_H = 52
 
 const DOMAIN = data.dateRange                 // [-2166, -1806]
 const xScale = d3.scaleLinear().domain(DOMAIN).range([AX0, X1])
@@ -100,7 +101,6 @@ export default function ReaderTimeline({ days, activeDay, stop, onPickDay }) {
   }
 
   const clear = key => setTip(t => (t && t.key === key ? null : t))
-  const proBev = bevelRect({ x: PRO_X0, y: BAND_Y, w: PRO_X1 - PRO_X0, h: BAND_H, rx: 4 })
 
   return (
     <div className="gr-timeline">
@@ -121,6 +121,20 @@ export default function ReaderTimeline({ days, activeDay, stop, onPickDay }) {
 
       <svg viewBox={`0 0 ${TW} ${SVG_H}`} preserveAspectRatio="none" className="gr-tl-svg">
         <TimelineDefs id="rtl" />
+        <defs>
+          {[...PERIODS, ...(PRIMEVAL ? [{ id: PRIMEVAL.id, color: PRIMEVAL.color }] : [])].map(p => (
+            <g key={p.id}>
+              <linearGradient id={`rtl-fill-${p.id}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={d3.interpolateRgb(p.color, '#fff')(0.28)} />
+                <stop offset="55%" stopColor={p.color} />
+                <stop offset="100%" stopColor={d3.interpolateRgb(p.color, '#000')(0.18)} />
+              </linearGradient>
+              <filter id={`rtl-glow-${p.id}`} x="-10%" y="-150%" width="120%" height="400%">
+                <feDropShadow dx="0" dy="0" stdDeviation="2.2" floodColor={p.color} floodOpacity="0.55" />
+              </filter>
+            </g>
+          ))}
+        </defs>
 
         <text className="gr-tl-rowlabel" x={30} y={BAND_Y + BAND_H / 2 + 3.5} textAnchor="middle">BC</text>
         <text className="gr-tl-rowlabel" x={30} y={DAY_Y + DAY_H / 2 + 3.5} textAnchor="middle">DAYS</text>
@@ -137,15 +151,12 @@ export default function ReaderTimeline({ days, activeDay, stop, onPickDay }) {
             })}
             onMouseLeave={() => clear('primeval')}
           >
-            <rect x={PRO_X0} y={BAND_Y} width={PRO_X1 - PRO_X0} height={BAND_H} rx={4}
-              fill={PRIMEVAL.color} fillOpacity={inPrologue ? 0.55 : 0.14}
-              stroke={PRIMEVAL.color} strokeOpacity={0.55} strokeWidth={1}
+            <rect x={PRO_X0} y={BAND_Y} width={PRO_X1 - PRO_X0} height={BAND_H} rx={5}
+              fill={inPrologue ? `url(#rtl-fill-${PRIMEVAL.id})` : PRIMEVAL.color}
+              fillOpacity={inPrologue ? 0.85 : 0.05}
+              stroke={PRIMEVAL.color} strokeOpacity={inPrologue ? 0.7 : 0.4} strokeWidth={1}
               strokeDasharray="3 2.5" vectorEffect="non-scaling-stroke"
-              filter={inPrologue ? M.cast : M.groove} />
-            <rect x={proBev.x} y={proBev.y} width={proBev.w} height={proBev.h} rx={proBev.rx}
-              fill={M.sheen} stroke={M.bevel} strokeWidth={1}
-              vectorEffect="non-scaling-stroke"
-              opacity={inPrologue ? 1 : 0.4} pointerEvents="none" />
+              filter={inPrologue ? `url(#rtl-glow-${PRIMEVAL.id})` : null} />
             <text className="gr-tl-pro" x={(PRO_X0 + PRO_X1) / 2} y={BAND_Y - 6} textAnchor="middle">
               BEFORE ABRAHAM
             </text>
@@ -159,9 +170,9 @@ export default function ReaderTimeline({ days, activeDay, stop, onPickDay }) {
         {PERIODS.map(p => {
           const x1 = xScale(Math.max(DOMAIN[0], p.dr[0]))
           const x2 = Math.max(xScale(Math.min(DOMAIN[1], p.dr[1])), x1 + 6)
-          const y = BAND_Y + p.lane * LANE_H
+          const y = BAND_Y + p.lane * (LANE_H + LANE_GAP)
           const on = !inPrologue && stop?.periodId === p.id
-          const bev = bevelRect({ x: x1, y, w: x2 - x1, h: LANE_H, rx: 3 })
+          const rx = LANE_H / 2
           return (
             <g key={p.id}
               aria-label={`${p.name}, ${formatYear(p.dr[0])} to ${formatYear(p.dr[1])}`}
@@ -173,13 +184,18 @@ export default function ReaderTimeline({ days, activeDay, stop, onPickDay }) {
               })}
               onMouseLeave={() => clear(p.id)}
             >
-              <rect x={x1} y={y} width={x2 - x1} height={LANE_H} rx={3}
-                fill={p.color} fillOpacity={on ? 0.66 : 0.18}
-                filter={on ? M.cast : M.groove} />
-              <rect x={bev.x} y={bev.y} width={bev.w} height={bev.h} rx={bev.rx}
-                fill={M.sheen} stroke={M.bevel} strokeWidth={1}
+              {/* Hairline track, then the lit fill: a vertical gradient in the
+                  period's own hue with a catch-light along its top, glowing in
+                  its own colour while the story is in it. */}
+              <rect x={x1} y={y} width={x2 - x1} height={LANE_H} rx={rx}
+                fill={on ? `url(#rtl-fill-${p.id})` : p.color}
+                fillOpacity={on ? 0.95 : 0.2}
+                stroke={p.color} strokeOpacity={on ? 0 : 0.35} strokeWidth={1}
                 vectorEffect="non-scaling-stroke"
-                opacity={on ? 1 : 0.4} pointerEvents="none" />
+                filter={on ? `url(#rtl-glow-${p.id})` : null} />
+              <line x1={x1 + rx} x2={x2 - rx} y1={y + 0.8} y2={y + 0.8}
+                stroke="var(--bevel-hi)" strokeOpacity={on ? 0.55 : 0.18} strokeWidth={1}
+                vectorEffect="non-scaling-stroke" pointerEvents="none" />
             </g>
           )
         })}
@@ -225,8 +241,9 @@ export default function ReaderTimeline({ days, activeDay, stop, onPickDay }) {
 
         {/* ── the day rail: a recessed groove the ticks sit in, so it reads as a
               control rather than as more axis furniture ── */}
-        <rect x={X0 - 6} y={DAY_Y} width={X1 - X0 + 12} height={DAY_H} rx={4}
-          fill="var(--well-bg)" filter={M.groove} pointerEvents="none" />
+        <rect x={X0 - 6} y={DAY_Y} width={X1 - X0 + 12} height={DAY_H} rx={DAY_H / 2}
+          fill="var(--well-bg)" stroke="var(--panel-rule)" strokeWidth={1}
+          vectorEffect="non-scaling-stroke" pointerEvents="none" />
 
         {days.map((d, i) => {
           const x = dayX(i)

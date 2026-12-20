@@ -206,6 +206,10 @@ hash must become `/`**, or the atlas records nothing. Reader days group as
   `periods[].color`).
 - `src/index.css` — atlas chrome; `src/styles/reading.css` — reader;
   `hero.css`, `context.css`.
+- Floating panels, cards and tips use the panel glass tokens (`--panel-bg`,
+  `--panel-blur`, `--panel-shadow`, `--radius-panel`/`--radius-card`); the fixed
+  chrome (header, console, reader timeline) uses `--chrome-bg` with the
+  `--hairline-gold` edge. Both flip per theme, so a panel needs no light override.
 - Components reference tokens; they don't invent shadows or panel colours.
 
 ## Gotchas (each was a real cost, here or in Jesus's World)
