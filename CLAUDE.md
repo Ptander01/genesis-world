@@ -14,6 +14,7 @@ is `GENESIS-HANDOFF.md`; the portable UI write-up is `GLASS-UI-KIT.md`.
 npm run dev -- --port 5201 --strictPort   # dev server (5173 and 5199 are taken)
 npm run build                             # production build to dist/
 npm run lint                              # ESLint — keep it at zero
+node scripts/check-study-links.mjs        # fetches every reader study link (~30 s); run after editing studyLinks.js
 ```
 
 `.claude/launch.json` (gitignored) runs the dev server on 5201. There is no test
@@ -59,13 +60,14 @@ Root.jsx                 — hash router; theme; hero/tour flags; the one <Analy
 │   ├── SearchBar.jsx · ThemeToggle.jsx
 │   ├── FilterPanel.jsx  — Periods / Events / Places (places grouped by certainty)
 │   ├── MapView.jsx      — the map
-│   ├── StoryLayer.jsx   — "The Patriarchs" play button + caption card
+│   ├── StoryLayer.jsx   — "The Patriarchs" / "Step through" buttons + caption card with previous / play / next
 │   ├── EventPanel.jsx   — selected flag event: date basis, setting, certainty
 │   ├── TimelineBar.jsx  — BC axis, laned period bars, 4-state flags, place thread
 │   │   └── TimelineDetail.jsx → StopTrack · EventTrack · PlaceTrack
 │   └── PlayControls.jsx
 ├── Reader.jsx     (#/read, #/read/<day>)
 │   ├── MapView.jsx      — reused, fitMode="slice", labels only the day's places
+│   ├── StudyLinks.jsx   — "Go deeper" card after each chapter and Psalm
 │   └── ReaderTimeline.jsx — Before Abraham band + BC axis, and a DAYS rail
 └── ContextPane.jsx (#/context) — engine kept, no topics yet (tab hidden)
 ```
@@ -180,6 +182,24 @@ evenly spaced DAYS rail (positioned by year, days would pile up).
 Layout is Jesus's World's: a real 50/50 split above 820px with
 `fitMode="slice"`, overlay below. Verse text uses `white-space: pre-line` —
 the WEB's line breaks are poetry lineation.
+
+### Story stops (`src/lib/storyBeats.js`)
+
+`BEATS` is the one ordered list that play mode narrates and the previous / next
+buttons walk: every dated waypoint in itinerary order, with dated flag events
+merged in. **A year does not identify a stop** (four share 2091 BC), so a stop
+reached by hand is App's `stepIndex`; it also tells MapView how far to draw the
+route (`storyWaypoint`) and the timeline tag what to say (`scrubNote`). Playing,
+scrubbing or exiting clears it and the year decides again. In the
+single-period view the walk stays inside that period.
+
+### Study links (`src/lib/studyLinks.js`)
+
+Verse numbers link to Blue Letter Bible's Hebrew interlinear (`t_conc_` +
+chapter counted through the whole Bible + 3-digit verse). Theology of Work is
+divided by passage, so its chapter match is a hand-made table. A 200 with the
+right title is not proof of a page: christianity.com's Matthew Henry has empty
+Psalms, which is why the checker also counts words.
 
 ### TimelineBar
 

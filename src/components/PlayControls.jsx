@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import StepIcon from './StepIcon.jsx'
 
-export default function PlayControls({ isPlaying, playSpeed, onPlay, onPause, onReset, onSpeedChange }) {
+export default function PlayControls({ isPlaying, playSpeed, onPlay, onPause, onReset, onStep, canPrev, canNext, onSpeedChange }) {
   const [isOpen, setIsOpen] = useState(false)
 
   return (
@@ -35,6 +36,9 @@ export default function PlayControls({ isPlaying, playSpeed, onPlay, onPause, on
             </svg>
           </button>
 
+          <button className="pc-rewind" onClick={() => onStep(-1)} disabled={!canPrev}
+            title="Previous stop" aria-label="Previous stop"><StepIcon dir={-1} /></button>
+
           <button
             className={`pc-playbtn ${isPlaying ? 'pc-playbtn--playing' : ''}`}
             onClick={isPlaying ? onPause : onPlay}
@@ -50,6 +54,9 @@ export default function PlayControls({ isPlaying, playSpeed, onPlay, onPause, on
                 </svg>
             }
           </button>
+
+          <button className="pc-rewind" onClick={() => onStep(1)} disabled={!canNext}
+            title="Next stop" aria-label="Next stop"><StepIcon dir={1} /></button>
 
           <div className="pc-speeds">
             {[0.5, 1, 2].map(s => (

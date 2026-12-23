@@ -103,9 +103,21 @@ function dashedRevealArray(visible, segLen, dash, gap) {
 // Reveal state for a period's route at a year (null year = no scrub → full
 // route). Returns { len, op }, or null when the route should keep its current
 // state. An undated period (Genesis 1–11) has no route and never gets here.
-function revealStateFor(period, jd, year, isActive) {
+// `at` is a hand-picked stop (one of a period's waypoints): its own period's
+// route is drawn exactly that far, because the year cannot say — Shechem,
+// Bethel and the Negev all fall in 2091 BC.
+function revealStateFor(period, jd, year, isActive, at = null) {
   if (year === null) return { len: jd.total, op: jd.baseOpacity }
   if (!isActive || !period.dateRange) return null
+  const pick = at ? period.waypoints.indexOf(at) : -1
+  if (pick >= 0) {
+    // The drawn route skips a stop that repeats the place before it, so step
+    // back to the nearest one it kept.
+    for (let i = pick; i >= 0; i--) {
+      const drawn = jd.wps.indexOf(period.waypoints[i])
+      if (drawn >= 0) return { len: jd.wpLengths[drawn], op: jd.baseOpacity }
+    }
+  }
   if (year < period.dateRange[0]) return { len: 0, op: jd.baseOpacity }
   if (period.dateRange[1] <= year) return { len: jd.total, op: 0.18 }
   const wps = jd.wps
@@ -194,6 +206,15 @@ function applyZoomStyling(mapGEl, k) {
   // Point marks follow that only to K_MARK_CAP, then hold the rendered size they
   // had there. Continuous at the cap, since K_MARK_CAP / MARK_CAP_S === k^0.6.
   const sp = k <= K_MARK_CAP ? s : k / MARK_CAP_S
+  // The gap between a dot and its name grows as the dot does. Left in map units
+  // it grew with the zoom, until a name sat nearer its neighbour's dot. The 3.5
+  // that centres the text on the dot belongs to the font, so it goes as 1/k.
+  g.selectAll('.place-label').each(function () {
+    const d = this.dataset
+    const x = +d.cx + d.dx / sp
+    d3.select(this).attr('x', x).attr('y', +d.cy + (d.dy - 3.5) / sp + 3.5 / k)
+      .select('.label-sub').attr('x', x)
+  })
   g.selectAll('.route-line').attr('stroke-width', 1.9 / s)
   g.selectAll('.route-case').attr('stroke-width', 3.6 / s)
   // The glow is the body plus a fixed few screen pixels, so it stays a haze at
@@ -405,6 +426,8 @@ export default function MapView({
   activePeriods,
   selectedEventId,
   timelineYear,
+  // The stop the atlas's previous / next buttons landed on (a waypoint), or null
+  storyWaypoint = null,
   hoveredPlaceId,
   onPlaceHover,
   onPlaceClick,
@@ -502,7 +525,9 @@ export default function MapView({
 
   // Mirror of timelineYear for the render effect (which must not re-run per frame)
   const timelineYearRef = useRef(timelineYear)
+  const storyWaypointRef = useRef(storyWaypoint)
   useEffect(() => { timelineYearRef.current = timelineYear }, [timelineYear])
+  useEffect(() => { storyWaypointRef.current = storyWaypoint }, [storyWaypoint])
   const markerRef = useRef(null)
   // Handlers ride refs: the reader passes inline no-ops, and putting them in the
   // render effect's deps would tear down and rebuild the whole map every render.
@@ -589,8 +614,10 @@ export default function MapView({
       svg.call(zoom.transform, it)
     }
 
-    // Expose panToPlace so App (search) and the Reader (scroll) can call it
-    onMapReady?.((placeId) => {
+    // Expose panToPlace so App (search) and the Reader (scroll) can call it.
+    // `coveredBelow` is how many screen pixels a card hides at the map's foot;
+    // the place is centred in what is left.
+    onMapReady?.((placeId, { coveredBelow = 0 } = {}) => {
       const place = placeById[placeId]
       if (!place?.coords || !zoomRef.current || !svgRef.current) return
       const [px, py] = projection(place.coords)
@@ -602,8 +629,10 @@ export default function MapView({
       // frame off once the reader narrowed the map to half width. `initialFocus`
       // above already anchors against W, which is the correct space.
       const scale = panScaleFor(place)
-      const t = d3.zoomIdentity.translate(W / 2 - scale * px, H / 2 - scale * py).scale(scale)
-      d3.select(svgEl).transition('search-pan').duration(700).call(zoomRef.current.transform, t)
+      const lift = coveredBelow / 2 / (svgEl.getScreenCTM()?.d || 1)
+      const t = d3.zoomIdentity.translate(W / 2 - scale * px, H / 2 - lift - scale * py).scale(scale)
+      // A play-mode pan still in flight would fight this one for the frame
+      d3.select(svgEl).interrupt('pan').transition('search-pan').duration(700).call(zoomRef.current.transform, t)
     })
 
     return () => svg.on('.zoom', null)
@@ -946,7 +975,7 @@ export default function MapView({
       lineDataRef.current[period.id] = jd
 
       // Initial reveal for the current scrub year (or full route when idle)
-      const st = revealStateFor(period, jd, timelineYearRef.current, isActive)
+      const st = revealStateFor(period, jd, timelineYearRef.current, isActive, storyWaypointRef.current)
         ?? { len: total, op: baseOpacity }
       applyRevealState(jd, st.len, st.op)
 
@@ -1180,6 +1209,7 @@ export default function MapView({
       const label = labsG.append('text')
         .attr('class', `place-label label-t${tier}`)
         .attr('data-place', place.id)
+        .attr('data-cx', x).attr('data-cy', y).attr('data-dx', lx - x).attr('data-dy', ly - y)
         .attr('x', lx).attr('y', ly)
         .attr('text-anchor', ta)
         .attr('font-family', 'Cinzel, serif')
@@ -1230,7 +1260,7 @@ export default function MapView({
         const jd2 = lineDataRef.current[period.id]
         if (!jd2 || !activePeriods.has(period.id) || !period.dateRange) continue
         if (yearNow >= period.dateRange[0] && yearNow < period.dateRange[1]) {
-          const stM = revealStateFor(period, jd2, yearNow, true)
+          const stM = revealStateFor(period, jd2, yearNow, true, storyWaypointRef.current)
           if (stM) {
             const p = jd2.node.getPointAtLength(stM.len)
             markerG.attr('display', null).attr('transform', `translate(${p.x},${p.y})`)
@@ -1283,7 +1313,7 @@ export default function MapView({
       const jd = lineDataRef.current[period.id]
       if (!jd) return
       const isActive = activePeriods.has(period.id)
-      const st = revealStateFor(period, jd, timelineYear, isActive)
+      const st = revealStateFor(period, jd, timelineYear, isActive, storyWaypoint)
       if (st) applyRevealState(jd, st.len, st.op)
 
       // The traveller rides the reveal front of the period containing the
@@ -1314,13 +1344,14 @@ export default function MapView({
           const tx = W / 2 - px * targetK
           const ty = H * 0.38 - py * targetK
           d3.select(svgRef.current)
+            .interrupt('search-pan')
             .transition('pan').duration(600).ease(d3.easeQuadOut)
             .call(zoomRef.current.transform, d3.zoomIdentity.translate(tx, ty).scale(targetK))
         }
       }
     }
 
-  }, [timelineYear, activePeriods, isPlaying, placeById, projection])
+  }, [timelineYear, storyWaypoint, activePeriods, isPlaying, placeById, projection])
 
   // ── Period bounds zoom — fires when detailPeriodId changes ──────────
   const homeTransformRef = useRef(null)
@@ -1422,7 +1453,8 @@ export default function MapView({
         style={{ width: '100%', height: '100%' }}
       >
         <defs>
-          <filter id="place-glow" x="-80%" y="-80%" width="260%" height="260%">
+          {/* Room for the whole blur: a tighter region cut the glow off square */}
+          <filter id="place-glow" x="-250%" y="-250%" width="600%" height="600%">
             <feGaussianBlur stdDeviation="4" result="blur" />
             <feMerge>
               <feMergeNode in="blur" />

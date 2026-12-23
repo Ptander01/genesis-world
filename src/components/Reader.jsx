@@ -3,9 +3,11 @@ import MapView from './MapView'
 import ReaderTimeline from './ReaderTimeline.jsx'
 import NavTabs from './NavTabs.jsx'
 import ThemeToggle from './ThemeToggle.jsx'
+import StudyLinks from './StudyLinks.jsx'
 import planIndex from '../data/reading-plan/index.json'
 import data from '../data/genesis-data.json'
 import { formatYear } from '../lib/years.js'
+import { verseStudyUrl } from '../lib/studyLinks.js'
 
 // Per-day verse text is lazy — you read one day at a time. Vite turns this glob
 // into one chunk per day.
@@ -71,8 +73,11 @@ function Mark({ mark, on, refCb }) {
   )
 }
 
-/** Verse numbers show the chapter too whenever the chapter turns mid-passage. */
-function Passage({ passage, markAt, register, activeKey }) {
+/**
+ * Verse numbers show the chapter too whenever the chapter turns mid-passage.
+ * Each one links to its verse's Hebrew, word by word, at Blue Letter Bible.
+ */
+function Passage({ passage, book, markAt, register, activeKey }) {
   return (
     <div className="gr-passage">
       {passage.verses.map((v, i) => {
@@ -82,9 +87,15 @@ function Passage({ passage, markAt, register, activeKey }) {
           <div key={`${v.c}:${v.v}`}>
             {m && <Mark mark={m.mark} on={m.key === activeKey} refCb={el => register(m.key, el)} />}
             <p className="rd-v">
-              <span className={`rd-vn${turned ? ' rd-vn--chapter' : ''}`}>
+              <a
+                className={`rd-vn${turned ? ' rd-vn--chapter' : ''}`}
+                href={verseStudyUrl(book, v.c, v.v)}
+                target="_blank" rel="noopener noreferrer"
+                title={`${v.c}:${v.v} in Hebrew, word by word`}
+                aria-label={`Verse ${v.v}: Hebrew word study`}
+              >
                 {turned ? `${v.c}:${v.v}` : v.v}
-              </span>
+              </a>
               {v.t}
             </p>
           </div>
@@ -313,6 +324,7 @@ export default function Reader({ theme = 'dark', onThemeChange, initialDay = nul
                 : <> · {formatYear(meta.year)}{meta.endYear !== meta.year && <>–{formatYear(meta.endYear)}</>}</>}
               {dayPlaces.length > 0 && <> · {dayPlaces.slice(0, 5).join(' · ')}{dayPlaces.length > 5 && ' …'}</>}
             </p>
+            <p className="gr-study-hint">Tap a verse number for its Hebrew. Commentary and more follow each chapter.</p>
           </header>
 
           {indexOpen && (
@@ -357,12 +369,14 @@ export default function Reader({ theme = 'dark', onThemeChange, initialDay = nul
                     <Passage
                       key={p.cite}
                       passage={p}
+                      book={isPsalm ? 'psalm' : 'genesis'}
                       markAt={isPsalm ? new Map() : markAt}
                       register={register}
                       activeKey={activeKey}
                     />
                   ))}
                 </blockquote>
+                <StudyLinks book={isPsalm ? 'psalm' : 'genesis'} chapter={s.chapter} cite={s.cite} />
               </section>
             )
           })}

@@ -497,6 +497,7 @@ body {
   font-size: 11px;
   letter-spacing: 2px;
   text-transform: uppercase;
+  white-space: nowrap;
   cursor: pointer;
   z-index: 15;
   box-shadow: var(--panel-shadow), inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent), 0 0 24px color-mix(in srgb, var(--accent) 10%, transparent);
@@ -506,7 +507,7 @@ body {
 }
 .story-btn:hover {
   box-shadow: var(--panel-shadow), inset 0 0 0 1px color-mix(in srgb, var(--accent) 65%, transparent), 0 0 32px color-mix(in srgb, var(--accent) 18%, transparent);
-  transform: translateX(-50%) translateY(-1px);
+  transform: translateY(-1px);
 }
 .story-btn__sub {
   color: var(--muted);
@@ -531,12 +532,15 @@ body {
   pointer-events: none;
   animation: storyBeatIn 0.45s ease-out;
 }
+.story-caption__body {
+  animation: storyBeatIn 0.45s ease-out;
+}
 @keyframes storyBeatIn {
-  from { opacity: 0; transform: translateX(-50%) translateY(8px); }
-  to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .story-caption { animation: none; }
+  .story-caption__body { animation: none; }
 }
 
 .story-caption__top {
@@ -594,6 +598,65 @@ body {
   font-size: 11px;
   color: #7a4c52;
 }
+
+/* The event's place, beside its name */
+.story-caption__at {
+  margin-left: 9px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--cream-dim);
+}
+
+/* Previous / play / next. The card is anchored at its foot, so this row holds
+   still under the pointer while captions of different lengths come and go. */
+.story-nav {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--panel-rule);
+  pointer-events: auto;
+}
+.story-nav__count,
+.story-nav__exit {
+  font-family: var(--font-display);
+  font-size: 9px;
+  letter-spacing: 1.2px;
+  color: var(--muted);
+}
+.story-nav__exit {
+  justify-self: end;
+  padding: 6px 0 6px 12px;
+  background: none;
+  border: none;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.story-nav__exit:hover { color: var(--cream); }
+.story-nav__btns { display: flex; align-items: center; gap: 10px; }
+.story-nav__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--pill-bg);
+  box-shadow: var(--lip-out);
+  color: var(--accent);
+  cursor: pointer;
+  transition: box-shadow 0.15s, color 0.15s, opacity 0.15s;
+}
+.story-nav__btn:hover:not(:disabled) { color: var(--accent-lt); box-shadow: var(--lip-hover); }
+.story-nav__btn:active:not(:disabled) { box-shadow: var(--lip-in-gold); }
+.story-nav__btn:disabled,
+.pc-rewind:disabled { opacity: 0.3; cursor: default; }
+.story-nav__btn:focus-visible,
+.story-nav__exit:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .story-caption__scr { margin-top: 6px; }
 .story-caption__scr .scr-panel {
@@ -2060,9 +2123,10 @@ body {
     left: 10px;
     width: 36px;
     height: 36px;
-    background: rgba(41, 20, 23, 0.88);
-    border: 1px solid var(--border-lt);
-    border-radius: 4px;
+    background: var(--panel-bg-solid);
+    border: none;
+    border-radius: var(--radius-card);
+    box-shadow: var(--panel-shadow);
     color: var(--cream);
     font-size: 16px;
     cursor: pointer;
@@ -2135,6 +2199,8 @@ body {
 
 @media (max-width: 480px) {
   .app-header h1 { font-size: 13px; }
+  .story-btn { padding: 10px 14px; letter-spacing: 1.2px; }
+  .story-btn__sub { display: none; }
   .bdp { height: 80%; }
   .timeline-bar { height: 110px; }
   .timeline-bar--detail { height: 260px; }

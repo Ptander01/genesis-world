@@ -47,7 +47,7 @@ const STEPS = [
   {
     spot: '.story-btn',
     title: 'Or just watch it',
-    body: 'The Patriarchs plays the whole dated span end to end — the routes draw themselves, the map follows, and a caption names each place as it arrives. The PLAY tab under the timeline holds the transport controls and speed.',
+    body: 'The Patriarchs plays the whole dated span end to end — the routes draw themselves, the map follows, and a caption names each place as it arrives. Step through walks the same story one stop at a time, with buttons (or the arrow keys) to go back and forward. The PLAY tab under the timeline holds the transport controls and speed.',
   },
   {
     spot: null,

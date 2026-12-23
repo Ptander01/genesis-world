@@ -452,7 +452,9 @@ function getSvgYear(clientX, svgEl) {
  * mount effect — the latter rebuilds this DOM, and without re-placing it the
  * scrubber would sit blank at x=0 until the next year change.
  */
-function placeScrubber(node, year) {
+// `note` replaces the tag's own text when a stop was picked by hand: the year
+// alone would name the last of the places that share it.
+function placeScrubber(node, year, note) {
   if (!node) return
   const g = d3.select(node)
   if (year === null || year === undefined) {
@@ -465,7 +467,7 @@ function placeScrubber(node, year) {
   g.select('.s-line').attr('x1', x).attr('x2', x)
   g.select('.s-handle').attr('transform', `translate(${x},0)`)
   g.select('.s-tip').attr('transform', `translate(${tipX},0)`)
-  g.select('.s-tip text').text(placeNote(year))
+  g.select('.s-tip text').text(note ?? placeNote(year))
 }
 
 // The scrub pill: the year and where the story is. Periods overlap, so the
@@ -486,6 +488,7 @@ export default function TimelineBar({
   activePeriods,
   selectedEventId,
   timelineYear,
+  scrubNote = null,
   onYearChange,
   onEventClick,
   highlightRange,
@@ -503,6 +506,7 @@ export default function TimelineBar({
   const scrubGRef       = useRef(null)
   const defsRef         = useRef(null)
   const yearRef         = useRef(timelineYear)
+  const scrubNoteRef    = useRef(scrubNote)
   const timelineYearRef = useRef(timelineYear)
   const revealedEvents   = useRef(new Set())
 
@@ -536,7 +540,8 @@ export default function TimelineBar({
   useEffect(() => {
     yearRef.current         = timelineYear
     timelineYearRef.current = timelineYear
-  }, [timelineYear])
+    scrubNoteRef.current    = scrubNote
+  }, [timelineYear, scrubNote])
 
   // Reset revealed set when play stops so next play re-animates
   useEffect(() => {
@@ -545,8 +550,8 @@ export default function TimelineBar({
 
   // ── Scrubber position — fast imperative update ─────────────────────────
   useEffect(() => {
-    placeScrubber(scrubGRef.current, timelineYear)
-  }, [timelineYear])
+    placeScrubber(scrubGRef.current, timelineYear, scrubNote)
+  }, [timelineYear, scrubNote])
 
   // ── Capsule bar reveal — synchronized clipPath widths ─────────────────
   useEffect(() => {
@@ -658,7 +663,7 @@ export default function TimelineBar({
 
     // Re-place immediately: a rebuild mid-session would otherwise leave a live
     // scrubber blank until the next year change.
-    placeScrubber(scrubGRef.current, yearRef.current)
+    placeScrubber(scrubGRef.current, yearRef.current, scrubNoteRef.current)
 
     let startClientX = 0
 

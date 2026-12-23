@@ -9,10 +9,16 @@ import SearchBar from './components/SearchBar'
 import ThemeToggle from './components/ThemeToggle'
 import NavTabs from './components/NavTabs'
 import data from './data/genesis-data.json'
+import { BEATS, beatIndexAt, beatBounds } from './lib/storyBeats.js'
+import { formatYear } from './lib/years.js'
 import './index.css'
 
 // Play runs the dated span: Abram's birth to Joseph's death, early chronology.
 const [PLAY_START, PLAY_END] = data.dateRange
+
+// Roughly the story card and its margin, in px: the first step pans the map
+// before there is a card on screen to measure
+const STORY_CARD_H = 200
 // Seconds of playback per year. 360 years at 1× is three minutes — slow enough
 // to read the captions, fast enough that the four centuries feel like a story.
 const SECONDS_PER_YEAR = 0.5
@@ -41,6 +47,10 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
   const [isPlaying, setIsPlaying]           = useState(false)
   const [playSpeed, setPlaySpeed]           = useState(1)
   const [detailPeriodId, setDetailPeriodIdState]  = useState(null)
+  // The stop reached by the previous / next buttons. Null while the year alone
+  // decides the stop (playing, scrubbing): several stops can share one year, so
+  // a hand-picked one has to be remembered by index.
+  const [stepIndex, setStepIndex]           = useState(null)
   // Place tracks reset whenever the drilled-in period changes. Done in the
   // setter rather than in an effect on detailPeriodId — the effect version is
   // what tripped react-hooks/set-state-in-effect in Jesus's World.
@@ -65,6 +75,36 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
   }, [selectedEventId])
 
   const highlightRange = selectedEvent?.year != null ? [selectedEvent.year, selectedEvent.year] : null
+
+  const picked = stepIndex === null ? null : BEATS[stepIndex]
+  const beatIndex = stepIndex ?? beatIndexAt(timelineYear)
+  const [firstBeat, lastBeat] = beatBounds(detailPeriodId)
+  const canPrev = beatIndex > firstBeat
+  const canNext = beatIndex < lastBeat
+
+  // Hand control back to the year: drop the picked stop and its map glow
+  function clearStep() {
+    if (stepIndex === null) return
+    setStepIndex(null)
+    setHoveredPlaceId(null)
+  }
+
+  // Hop to the previous or next stop. Always pauses: a button that moved the
+  // story only for playback to run on past it would be no control at all.
+  function handleStep(dir) {
+    if (dir < 0 ? !canPrev : !canNext) return
+    const i = Math.min(lastBeat, Math.max(firstBeat, beatIndex + dir))
+    const beat = BEATS[i]
+    handlePause()
+    setSelectedEventId(null)
+    setStepIndex(i)
+    setTimelineYear(beat.year)
+    setActivePeriods(new Set(
+      data.periods.filter(p => p.dateRange && p.dateRange[0] <= beat.year).map(p => p.id)
+    ))
+    setHoveredPlaceId(beat.placeId)
+    panToPlaceRef.current?.(beat.placeId, { coveredBelow: STORY_CARD_H })
+  }
 
   function stopFrame() {
     if (playFrameRef.current) {
@@ -121,6 +161,7 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
     lastActivatedRef.current = new Set(
       data.periods.filter(j => j.dateRange && j.dateRange[0] <= from).map(j => j.id)
     )
+    clearStep()
     setIsPlaying(true)
     startPlayLoop(from)
   }
@@ -133,6 +174,7 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
   function handleReset() {
     stopFrame()
     setIsPlaying(false)
+    clearStep()
     setTimelineYear(null)
     setActivePeriods(new Set())
     setSelectedEventId(null)
@@ -195,6 +237,7 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
 
   function handleYearChange(year) {
     if (isPlaying) handlePause()
+    clearStep()
     setTimelineYear(year)
   }
 
@@ -220,6 +263,25 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
     setHoveredPlaceId(placeId)
     panToPlaceRef.current?.(placeId)
   }
+
+  // Leaving the story puts the atlas back as it opened, with Abraham's route lit
+  function handleStoryExit() {
+    handleReset()
+    setActivePeriods(new Set(['abraham']))
+  }
+
+  // Arrow keys walk the story once it is open
+  const stepRef = useRef(null)
+  useEffect(() => { stepRef.current = timelineYear === null ? null : handleStep })
+  useEffect(() => {
+    const onKey = e => {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.('input, textarea, select')) return
+      const dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+      if (dir && stepRef.current) { e.preventDefault(); stepRef.current(dir) }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   useEffect(() => () => stopFrame(), [])
 
@@ -261,6 +323,7 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
             activePeriods={activePeriods}
             selectedEventId={selectedEventId}
             timelineYear={timelineYear}
+            storyWaypoint={picked?.waypoint ?? null}
             hoveredPlaceId={hoveredPlaceId}
             onMapReady={panFn => { panToPlaceRef.current = panFn }}
             onPlaceHover={setHoveredPlaceId}
@@ -272,7 +335,15 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
           />
           <StoryLayer
             timelineYear={timelineYear}
+            beatIndex={beatIndex}
+            canPrev={canPrev}
+            canNext={canNext}
+            isPlaying={isPlaying}
             onStoryPlay={handleStoryPlay}
+            onPlay={handlePlay}
+            onPause={handlePause}
+            onStep={handleStep}
+            onExit={handleStoryExit}
           />
           <EventPanel
             event={selectedEvent}
@@ -284,6 +355,7 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
         activePeriods={activePeriods}
         selectedEventId={selectedEventId}
         timelineYear={timelineYear}
+        scrubNote={picked && `${formatYear(picked.year, picked.basis)} · ${picked.placeName}`}
         onYearChange={handleYearChange}
         onEventClick={handleEventSelect}
         highlightRange={highlightRange}
@@ -302,6 +374,9 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
         onPlay={handlePlay}
         onPause={handlePause}
         onReset={handleReset}
+        onStep={handleStep}
+        canPrev={canPrev}
+        canNext={canNext}
         onSpeedChange={handleSpeedChange}
       />
     </div>
