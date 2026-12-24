@@ -2168,6 +2168,17 @@ body {
   button, label, a { touch-action: manipulation; }
 }
 
+/* Title, three tabs, search, help and toggle need ~768px on one row (the search
+   box will not shrink past 160px). Below that, search takes a row of its own;
+   otherwise it pushes help and the toggle off the right edge. */
+@media (max-width: 768px) {
+  .app-header { flex-wrap: wrap; row-gap: 8px; }
+  .app-header h1 { flex: 1 1 0; min-width: 0; }
+  .app-header .sb-wrap { order: 1; flex: 1 0 100%; max-width: none; }
+  .app-header .tour-help { margin-left: auto; }
+  .app-header .tour-help + .tt-wrap { margin-left: 0; }
+}
+
 /* The header laid out at a fixed 484px of content regardless of viewport, so
    below ~484px the theme toggle — `margin-left: auto` and `flex-shrink: 0` —
    was pushed clean off the right edge. At 375px it began 1px past the viewport
