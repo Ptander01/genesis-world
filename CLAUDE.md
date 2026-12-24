@@ -63,7 +63,7 @@ Root.jsx                 — hash router; theme; hero/tour flags; the one <Analy
 │   ├── StoryLayer.jsx   — "The Patriarchs" / "Step through" buttons + caption card with previous / play / next
 │   ├── EventPanel.jsx   — selected flag event: date basis, setting, certainty
 │   ├── TimelineBar.jsx  — BC axis, laned period bars, 4-state flags, place thread
-│   │   └── TimelineDetail.jsx → StopTrack · EventTrack · PlaceTrack
+│   │   └── TimelineDetail.jsx → OverviewTrack · StopTrack · EventTrack · PlaceTrack
 │   └── PlayControls.jsx
 ├── Reader.jsx     (#/read, #/read/<day>)
 │   ├── MapView.jsx      — reused, fitMode="slice", labels only the day's places
@@ -213,8 +213,8 @@ Psalms, which is why the checker also counts words.
 BC domain `dateRange` padded (−2180…−1794). Capsule bars are laned like the
 reader's (`CAPSULE_BARS[].lane`). Only dated events are flags; the undated
 prologue band on this timeline is still to do (January). The 4-state flag
-system, `packRow`, `getP` morphing, dock magnification and the `pbw-`/`tls-`/
-`tlm-` SVG id prefixes are unchanged from Jesus's World — read that repo's
+system, `packRow`, `getP` morphing, dock magnification and the `pbw-`/`tls-`
+SVG id prefixes are unchanged from Jesus's World — read that repo's
 CLAUDE.md for their history. Selecting a dated event opens `PlaceStoryRow`: every
 itinerary visit and period event at that event's place, across all periods.
 
@@ -223,8 +223,16 @@ second. Every stop has a minimum slot plus width for its length of stay, events
 that would collide are pushed along (many share a year), and labels are
 fixed-width wrapped HTML alternating above and below the line, so they cannot
 overlap. The row scrolls sideways; its scrollbar is deliberately always visible.
-Both rows fill the 418px panel exactly, so a change to either `SVG_H` needs that
+The overview and both rows fill the 448px panel exactly, so a change to either `SVG_H` needs that
 height and `TimelineDetail`'s STOPS label height changed with it.
+
+`OverviewTrack` is the overview at the drill-down's scale: the open period's bar
+is as long as the rows below and the two scroll as one. Over the open period it
+labels each stop's own year above its dot, never a plain ruler: the rows stretch
+crowded years, so round years there would stand over the wrong events. It can
+scroll on past a period's end, where the rows stop. To test the scroll link use
+real wheel events; setting `scrollLeft` from a script in the browser pane may
+not fire `scroll` until the next frame.
 
 ### Analytics (`Root.jsx`)
 

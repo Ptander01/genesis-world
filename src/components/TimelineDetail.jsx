@@ -2,55 +2,12 @@ import { useMemo, useRef, useEffect, useState } from 'react'
 import StopTrack from './StopTrack'
 import EventTrack from './EventTrack'
 import PlaceTrack from './PlaceTrack'
+import OverviewTrack from './OverviewTrack'
+import { buildStopLayout } from '../utils/stopLayout'
 import data from '../data/genesis-data.json'
 import { CATEGORY_LEGEND } from '../lib/eventCategory.js'
 
 const placeById = Object.fromEntries(data.places.map(c => [c.id, c]))
-
-function haversineKm([lon1, lat1], [lon2, lat2]) {
-  const R = 6371
-  const dLat = (lat2 - lat1) * Math.PI / 180
-  const dLon = (lon2 - lon1) * Math.PI / 180
-  const a = Math.sin(dLat / 2) ** 2 +
-    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
-}
-
-function PeriodStats({ period }) {
-  const { totalDays, totalKm, cityCount } = useMemo(() => {
-    const wps = period.waypoints
-    let km = 0
-    for (let i = 1; i < wps.length; i++) {
-      const a = placeById[wps[i - 1].placeId]?.coords
-      const b = placeById[wps[i].placeId]?.coords
-      if (a && b) km += haversineKm(a, b)
-    }
-    const days = wps.reduce((s, w) => s + (w.durationDays || 0), 0)
-    const unique = new Set(wps.map(w => w.placeId)).size
-    return { totalDays: days, totalKm: Math.round(km), cityCount: unique }
-  }, [period])
-
-  const years = Math.round(totalDays / 365 * 10) / 10
-
-  return (
-    <div className="jstat-bar">
-      <span className="jstat-item">
-        <span className="jstat-val">{totalKm.toLocaleString()}</span>
-        <span className="jstat-unit">km</span>
-      </span>
-      <span className="jstat-sep">·</span>
-      <span className="jstat-item">
-        <span className="jstat-val">{years}</span>
-        <span className="jstat-unit">yrs</span>
-      </span>
-      <span className="jstat-sep">·</span>
-      <span className="jstat-item">
-        <span className="jstat-val">{cityCount}</span>
-        <span className="jstat-unit">places</span>
-      </span>
-    </div>
-  )
-}
 
 function LMarkSvg({ shape, color, size = 4 }) {
   const cx = 7, cy = 7
@@ -120,6 +77,7 @@ function StopNoteCard({ stop, city, onClose }) {
 
 export default function TimelineDetail({
   period,
+  bars,
   placeEvents,
   activePlaceTracks,
   onPlaceTrackToggle,
@@ -128,6 +86,8 @@ export default function TimelineDetail({
   onPlaceHover,
   hoveredPlaceId,
 }) {
+  const layout = useMemo(() => buildStopLayout(period), [period])
+
   const periodPlaceEvents = useMemo(
     () => (period ? placeEvents.filter(e => e.periodId === period.id) : []),
     [placeEvents, period]
@@ -173,7 +133,7 @@ export default function TimelineDetail({
 
   return (
     <div className="tl-detail-body" ref={bodyRef}>
-      <PeriodStats period={period} />
+      <OverviewTrack period={period} bars={bars} layout={layout} timelineYear={timelineYear} storyWaypoint={storyWaypoint} />
 
       {/* Row 1: stops + events */}
       <div className="tld-period-scroll">

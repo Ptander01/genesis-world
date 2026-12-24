@@ -2,13 +2,13 @@ import { useRef, useEffect, useState, useCallback } from 'react'
 import * as d3 from 'd3'
 import data from '../data/genesis-data.json'
 import TimelineDetail from './TimelineDetail'
+import PeriodStats from './PeriodStats'
 import TimelineDefs from './TimelineDefs'
 import { mat, bevelRect } from '../utils/timelineMaterial'
 import { formatYear, tickYear } from '../lib/years.js'
 
 const M  = mat('pbw')    // main overview SVG
 const MS = mat('tls')    // place story row
-const MM = mat('tlm')    // detail-mode mini strip
 
 const TW = 1200
 const TH = 290
@@ -1285,47 +1285,25 @@ export default function TimelineBar({
             >
               ← Overview
             </button>
-            <svg
-              className="tl-mini-strip"
-              viewBox={`0 0 ${TW} 30`}
-              preserveAspectRatio="none"
-            >
-              <TimelineDefs id="tlm" />
-              {CAPSULE_BARS.map(bar => {
-                const [x1, x2] = barX(bar)
-                if (x2 <= x1) return null
-                const isSelected = bar.id === detailPeriodId
-                const my = 8 + bar.lane * 7.5
-                const bev = bevelRect({ x: x1, y: my, w: x2 - x1, h: 6.5, rx: 3 })
-                return (
-                  <g key={bar.id}>
-                    <rect
-                      x={x1} y={my} width={x2 - x1} height={6.5} rx={3}
-                      fill={bar.color}
-                      fillOpacity={isSelected ? 0.75 : 0.18}
-                      stroke={isSelected ? bar.color : 'none'}
-                      strokeOpacity={0.5}
-                      strokeWidth={isSelected ? 1 : 0}
-                      filter={isSelected ? MM.cast : MM.groove}
-                    />
-                    <rect
-                      x={bev.x} y={bev.y} width={bev.w} height={bev.h} rx={bev.rx}
-                      fill={MM.sheen}
-                      stroke={MM.bevel} strokeWidth={1}
-                      vectorEffect="non-scaling-stroke"
-                      opacity={isSelected ? 1 : 0.4}
-                      pointerEvents="none"
-                    />
-                  </g>
-                )
-              })}
-            </svg>
-            <span className="tl-detail-name">
-              {detailPeriod?.shortName}
-            </span>
+            {detailPeriod && <PeriodStats period={detailPeriod} />}
+            <nav className="tl-period-nav" aria-label="Periods">
+              {CAPSULE_BARS.map(bar => (
+                <button
+                  key={bar.id}
+                  type="button"
+                  className="tl-period-tab"
+                  aria-current={bar.id === detailPeriodId ? 'true' : undefined}
+                  onClick={() => onDetailPeriodChange(bar.id)}
+                >
+                  {bar.name}
+                </button>
+              ))}
+            </nav>
           </div>
           <TimelineDetail
+            key={detailPeriodId}
             period={detailPeriod}
+            bars={CAPSULE_BARS}
             placeEvents={placeEvents ?? []}
             activePlaceTracks={activePlaceTracks ?? new Set()}
             onPlaceTrackToggle={onPlaceTrackToggle ?? (() => {})}

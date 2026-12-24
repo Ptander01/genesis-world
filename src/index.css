@@ -826,10 +826,10 @@ body {
     0 0 8px rgba(212, 168, 90, 0.45);
 }
 
-/* Both rows, their scrollbar and the header, with nothing left over: the map
+/* The overview, both rows, their scrollbar and the header, with nothing left over: the map
    gets the rest. PLACES (once it has data) scrolls into view below. */
 .timeline-bar--detail {
-  height: 418px;
+  height: 448px;
 }
 
 .timeline-bar--story {
@@ -903,24 +903,101 @@ body {
   background: rgba(212, 168, 90, 0.06);
 }
 
-.tl-mini-strip {
-  flex: 1;
+/* Which period is open, and the way to the others */
+.tl-period-nav {
+  display: flex;
   height: 100%;
-  display: block;
-}
-
-.tl-detail-name {
+  margin-left: auto;
   flex-shrink: 0;
+}
+.tl-period-tab {
+  padding: 0 14px;
+  background: none;
+  border: none;
+  border-left: 1px solid var(--panel-rule);
+  color: var(--cream-dim);
   font-family: var(--font-display);
   font-size: 11px;
-  letter-spacing: 0.12em;
-  color: var(--accent-dim);
-  padding: 0 12px;
+  letter-spacing: 0.08em;
   white-space: nowrap;
-  border-left: 1px solid var(--panel-rule);
-  height: 100%;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.tl-period-tab:hover { color: var(--accent-lt); }
+.tl-period-tab[aria-current] { color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); cursor: default; }
+.tl-period-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+/* ── Overview at the drill-down's scale ─────────────── */
+.tlo {
+  display: flex;
+  flex-shrink: 0;
+  height: 54px;
+  border-bottom: 1px solid var(--panel-rule);
+}
+.tlo-label { align-items: center; justify-content: center; text-align: center; }
+.tlo-scroll {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  background: var(--well-bg);
+  box-shadow: var(--well-lip);
+  scrollbar-width: none;  /* the rows' own scrollbar, below, speaks for both */
+}
+.tlo-scroll::-webkit-scrollbar { display: none; }
+.tlo-inner { position: relative; height: 100%; }
+.tlo-bar {
+  position: absolute;
   display: flex;
   align-items: center;
+  padding: 0 10px;
+  border: none;
+  border-radius: 7.5px;
+  background: color-mix(in srgb, var(--bar) 26%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bar) 45%, transparent);
+  color: var(--cream-dim);
+  font-family: var(--font-display);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+/* The name rides along inside its bar as the bar scrolls by */
+.tlo-bar span { position: sticky; left: 10px; white-space: nowrap; }
+.tlo-bar:hover:not(:disabled) { background: color-mix(in srgb, var(--bar) 45%, transparent); }
+.tlo-bar:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.tlo-bar--open {
+  background: linear-gradient(color-mix(in srgb, var(--bar) 82%, #fff), var(--bar));
+  color: #1f0f11;
+  cursor: default;
+}
+.tlo-tick {
+  position: absolute;
+  bottom: 1px;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 10px;
+  color: var(--cream-dim);
+}
+.tlo-tick--stop { color: var(--cream); font-size: 11px; }
+.tlo-tick::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  height: 3px;
+  border-left: 1px solid var(--accent-dim);
+}
+.tlo-head {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  margin-left: -1px;
+  border-left: 2px solid var(--accent);
+  pointer-events: none;
 }
 
 /* ── Merged track scroll containers ─────────────────── */
@@ -2079,11 +2156,10 @@ body {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 12px;
-  flex-shrink: 0;
-  border-top: 1px solid var(--panel-rule);
-  background: var(--rail-bg);
-  box-shadow: inset 0 1px 0 var(--glass-shine);
+  padding: 0 14px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 .jstat-item {
@@ -2196,6 +2272,11 @@ body {
   /* Detail label column narrower on mobile */
   .tld-label-col { width: 48px; }
   .tld-label-name { font-size: 7.5px; }
+
+  /* No room for both beside the period names */
+  .jstat-bar { display: none; }
+  .tl-breadcrumb { padding: 0 9px; letter-spacing: 0.04em; }
+  .tl-period-tab { padding: 0 9px; letter-spacing: 0; }
 
   /* Hide resize handle on mobile (touch resizing is awkward) */
   .tl-resize-handle { display: none; }
