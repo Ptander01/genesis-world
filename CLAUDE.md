@@ -197,9 +197,18 @@ single-period view the walk stays inside that period.
 
 Six studies in two parts. `index.js` is the registry (`GROUPS`, `SOURCES`,
 `TOPICS`); each topic's content is a sibling `<slug>.js`, loaded lazily by slug.
-`format: 'study'` is tabbed, `'guide'` is one page with a section rail. The
+`ContextReading.jsx` renders every study as one page with a contents rail; a
+section's optional `tab` only groups the rail (`tabLabels` names the groups). The
 blocks a section can hold are the `case`s in `ContextBlocks.jsx`; a `sources`
 item takes an optional `href`, shown as "Open source".
+
+The look, redesigned because the first version (from Jesus's World) read as
+generic cards: a landscape from `ContextArt.jsx` carries each title, and the text
+is Cormorant on the bare ground. Only a callout (glass) and a worked example
+(well) are ever boxed; no tag pills, coloured card edges or letterspaced
+micro-caps. A new study needs its own scene in `SCENES`, keyed by slug. Scene
+colours are the `--art-*` properties in `context.css`, so light theme turns night
+to dawn. Numerals are lining there: Cormorant's old-style 1 makes 1:1 read I:I.
 
 Rules for the writing: original prose that credits and links its sources and
 never reproduces them; scripture is the WEB, quoted exactly; claims about the

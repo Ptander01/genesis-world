@@ -1,20 +1,19 @@
 // ContextPane — the #/context surface. Teaches how to read what the atlas shows,
 // drawing on Fee & Stuart and the BEMA project in the app's own voice.
 //
-// #/context           → the index (hero + grouped topic cards)
-// #/context/<slug>     → one study, rendered by ContextStudy or ContextGuide
-//                        depending on the topic's `format`
+// #/context           → the index (a landscape, then one plate per study)
+// #/context/<slug>     → one study, rendered by ContextReading
 //
 // Routing is hash-based and owned by Root.jsx; this component just takes `slug`.
 // It shares the atlas shell: app-header + NavTabs + ThemeToggle from the other
 // surfaces, and it scrolls in its own container (the shell locks document
 // scroll).
 
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import NavTabs from './NavTabs.jsx'
 import ThemeToggle from './ThemeToggle.jsx'
-import ContextStudy from './ContextStudy.jsx'
-import ContextGuide from './ContextGuide.jsx'
+import ContextArt from './ContextArt.jsx'
+import ContextReading from './ContextReading.jsx'
 import { GROUPS, TOPICS, SOURCES, topicBySlug } from '../data/context/index.js'
 import '../styles/context.css'
 
@@ -25,70 +24,50 @@ const CONTENT = import.meta.glob(['../data/context/*.js', '!../data/context/inde
 
 function Index() {
   return (
-    <div className="ctx-col">
-      <div className="ctx-hero">
-        <div className="ctx-eyebrow">Genesis World · Context</div>
-        <h1 className="ctx-hero-title">
-          Reading Genesis <span>Well</span>
-        </h1>
-        <p className="ctx-hero-desc">
-          Short studies on the world behind the text and the craft of reading it — so the
-          map, the timeline and the plan land the way they were meant to.
-        </p>
-        <p className="ctx-hero-verse">
-          &ldquo;In the beginning, God created the heavens and the earth.&rdquo;
-          <b>Genesis 1:1</b>
-        </p>
-      </div>
+    <>
+      <header className="ctx-band ctx-band--index">
+        <ContextArt scene="index" crop="band" />
+        <div className="ctx-band-in">
+          <h1 className="ctx-title">Reading Genesis Well</h1>
+          <p className="ctx-lead">
+            Short studies on the world behind the text and the craft of reading it, so the
+            map, the timeline and the plan land the way they were meant to.
+          </p>
+        </div>
+      </header>
 
-      {GROUPS.map((g) => {
-        const topics = TOPICS.filter((t) => t.group === g.id)
-        if (!topics.length) return null
-        return (
-          <section key={g.id} className="ctx-group">
-            <div className="ctx-group-head">
-              <div className="ctx-eyebrow">{g.part}</div>
+      <div className="ctx-shelf">
+        {GROUPS.map((g) => {
+          const topics = TOPICS.filter((t) => t.group === g.id)
+          if (!topics.length) return null
+          return (
+            <section key={g.id} className="ctx-group">
               <h2>{g.title}</h2>
-              <p>{g.blurb}</p>
-            </div>
-            <div className="ctx-card-grid">
-              {topics.map((t) => (
-                <a
-                  key={t.slug}
-                  className="ctx-card"
-                  href={`#/context/${t.slug}`}
-                  style={{ '--card-accent': t.accent }}
-                >
-                  <span className="ctx-card-kind">{t.kind}</span>
-                  <span className="ctx-card-name">{t.name}</span>
-                  <span className="ctx-card-hook">{t.hook}</span>
-                  <span className="ctx-card-meta">
-                    <span className="ctx-card-fmt">
-                      {t.format === 'guide' ? 'Guide' : 'Study'}
+              <p className="ctx-group-blurb">{g.blurb}</p>
+              <div className="ctx-plates">
+                {topics.map((t) => (
+                  <a key={t.slug} className="ctx-plate" href={`#/context/${t.slug}`}>
+                    <span className="ctx-plate-art"><ContextArt scene={t.slug} /></span>
+                    <span className="ctx-plate-name">{t.name}</span>
+                    <span className="ctx-plate-hook">{t.hook}</span>
+                    <span className="ctx-plate-src">
+                      {(t.sources || []).map((k) => SOURCES[k]?.tag).filter(Boolean).join(' · ')}
                     </span>
-                    {(t.sources || []).map((k) =>
-                      SOURCES[k] ? (
-                        <span key={k} className="ctx-card-src">
-                          {SOURCES[k].tag}
-                        </span>
-                      ) : null,
-                    )}
-                  </span>
-                </a>
-              ))}
-            </div>
-          </section>
-        )
-      })}
-    </div>
+                  </a>
+                ))}
+              </div>
+            </section>
+          )
+        })}
+      </div>
+    </>
   )
 }
 
 function Missing({ slug }) {
   return (
-    <div className="ctx-col">
+    <div className="ctx-shelf">
       <div className="ctx-missing">
-        <div className="ctx-eyebrow">Not found</div>
         <p>
           There&rsquo;s no context study at <code>{slug}</code> yet.
         </p>
@@ -115,24 +94,16 @@ function Topic({ slug, scrollParent }) {
   }, [loader])
 
   if (!topic || !loader) return <Missing slug={slug} />
-  if (!content) return <div className="ctx-col" />
+  if (!content) return null
 
-  return (
-    <div className="ctx-col">
-      <a className="ctx-back" href="#/context">
-        &larr; Context
-      </a>
-      {topic.format === 'guide' ? (
-        <ContextGuide topic={topic} content={content} scrollParent={scrollParent} />
-      ) : (
-        <ContextStudy topic={topic} content={content} />
-      )}
-    </div>
-  )
+  return <ContextReading topic={topic} content={content} scrollParent={scrollParent} />
 }
 
 export default function ContextPane({ slug = null, theme = 'dark', onThemeChange }) {
   const [scrollEl, setScrollEl] = useState(null)
+
+  // Every page of the pane shares this scroller; each opens at its top
+  useLayoutEffect(() => { scrollEl?.scrollTo(0, 0) }, [scrollEl, slug])
 
   return (
     <div className="ctx-page">

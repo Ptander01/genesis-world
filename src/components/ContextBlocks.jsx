@@ -1,4 +1,4 @@
-// ContextBlocks — the one block renderer both Context formats share.
+// ContextBlocks — the block renderer for a study's text.
 //
 // A section's `blocks` array is a list of typed objects; this walks them. Prose
 // strings run through fmt(), a two-token inline formatter: **bold** and
@@ -26,8 +26,10 @@ function Sub({ text }) {
 }
 
 function List({ items = [] }) {
+  // Items that open on a bold term read as entries: the term is set in display
+  const led = items.every((it) => it.startsWith('**'))
   return (
-    <ul className="ctx-list">
+    <ul className={`ctx-list${led ? ' ctx-list--led' : ''}`}>
       {items.map((it, i) => (
         <li key={i}>{fmt(it)}</li>
       ))}
@@ -37,10 +39,10 @@ function List({ items = [] }) {
 
 function Verse({ text, ref: reference }) {
   return (
-    <div className="ctx-verse">
-      <div className="ctx-verse-t">{text}</div>
-      {reference ? <div className="ctx-verse-r">{reference}</div> : null}
-    </div>
+    <blockquote className="ctx-verse">
+      <p>{text}</p>
+      {reference ? <cite>{reference}</cite> : null}
+    </blockquote>
   )
 }
 
@@ -48,7 +50,7 @@ function Callout({ label, text }) {
   const paras = Array.isArray(text) ? text : [text]
   return (
     <div className="ctx-callout">
-      {label ? <div className="ctx-callout-l">{label}</div> : null}
+      {label ? <h3>{label}</h3> : null}
       {paras.map((p, i) => (
         <p key={i}>{fmt(p)}</p>
       ))}
@@ -61,7 +63,7 @@ function Example({ heading, text, refs }) {
   return (
     <div className="ctx-example">
       <div className="ctx-example-l">Worked example</div>
-      {heading ? <h3>{heading}</h3> : null}
+      {heading ? <h3>{fmt(heading)}</h3> : null}
       {paras.map((p, i) => (
         <p key={i}>{fmt(p)}</p>
       ))}
@@ -72,14 +74,14 @@ function Example({ heading, text, refs }) {
 
 function Compare({ items = [] }) {
   return (
-    <div className="ctx-compare">
+    <dl className="ctx-compare">
       {items.map((it, i) => (
         <div key={i}>
-          <div className="ctx-compare-l">{it.label}</div>
-          <p>{fmt(it.text)}</p>
+          <dt>{it.label}</dt>
+          <dd>{fmt(it.text)}</dd>
         </div>
       ))}
-    </div>
+    </dl>
   )
 }
 
@@ -125,7 +127,7 @@ function Honesty({ text }) {
   const paras = Array.isArray(text) ? text : [text]
   return (
     <div className="ctx-honesty">
-      <div className="ctx-honesty-l">Where readers differ</div>
+      <h3>Where readers differ</h3>
       {paras.map((p, i) => (
         <p key={i}>{fmt(p)}</p>
       ))}
@@ -136,7 +138,7 @@ function Honesty({ text }) {
 function Draft({ points = [] }) {
   return (
     <div className="ctx-draft">
-      <div className="ctx-draft-l">Draft in progress · planned outline</div>
+      <div className="ctx-draft-l">Draft in progress: planned outline</div>
       <ul>
         {points.map((p, i) => (
           <li key={i}>{p}</li>
