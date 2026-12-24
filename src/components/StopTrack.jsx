@@ -1,14 +1,16 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import data from '../data/genesis-data.json'
-import { buildStopLayout, STOP_MARGIN_X } from '../utils/stopLayout'
+import { buildStopLayout, STOP_MARGIN_X, STOP_LABEL_W } from '../utils/stopLayout'
 import TimelineDefs from './TimelineDefs'
 import { mat } from '../utils/timelineMaterial'
 
 const P = mat('pst')
 
-const SVG_H   = 130
-const TRACK_Y = 65
-const SUB_OFF = 13
+const SVG_H   = 148
+const TRACK_Y = 74
+// Line to label. Clears the largest dot, and is the same for every stop so the
+// names sit in two straight rows and a small stop's never meets a big neighbour
+const LABEL_OFF = 23
 
 const placeById = Object.fromEntries(
   data.places.map(c => [c.id, c])
@@ -32,7 +34,7 @@ function formatDuration(days) {
   return `${Math.round(days / 365)} yr`
 }
 
-export default function StopTrack({ period, timelineYear, onPlaceHover, hoveredPlaceId, onStopClick }) {
+export default function StopTrack({ period, timelineYear, storyWaypoint, onPlaceHover, hoveredPlaceId, onStopClick }) {
   const [hoveredIdx, setHoveredIdx] = useState(null)
 
   const { stops, totalWidth } = useMemo(() => {
@@ -45,6 +47,9 @@ export default function StopTrack({ period, timelineYear, onPlaceHover, hoveredP
   }, [period])
 
   const currentStopIdx = useMemo(() => {
+    // A stop picked by hand is exactly itself; several can share its year
+    const picked = storyWaypoint ? stops.findIndex(s => s.wp === storyWaypoint) : -1
+    if (picked >= 0) return picked
     if (timelineYear === null || timelineYear === undefined || !stops.length) return -1
     for (let i = 0; i < stops.length; i++) {
       const { wp } = stops[i]
@@ -52,12 +57,21 @@ export default function StopTrack({ period, timelineYear, onPlaceHover, hoveredP
       if (timelineYear >= wp.year && timelineYear <= dep) return i
     }
     return -1
-  }, [timelineYear, stops])
+  }, [timelineYear, storyWaypoint, stops])
+
+  // Keep the stop being told in view: the row is wider than most screens
+  const rootRef = useRef(null)
+  useEffect(() => {
+    const area = rootRef.current?.closest('.tld-track-area')
+    const stop = stops[currentStopIdx]
+    if (!area || !stop) return
+    area.scrollTo({ left: stop.x + stop.w / 2 - area.clientWidth / 2, behavior: 'smooth' })
+  }, [currentStopIdx, stops])
 
   if (!period) return null
 
   return (
-    <div className="pst-scroll">
+    <div className="pst-scroll" ref={rootRef} style={{ width: totalWidth, height: SVG_H }}>
       <svg width={totalWidth} height={SVG_H} style={{ display: 'block', overflow: 'visible' }}>
         <TimelineDefs id="pst" />
         <defs>
@@ -74,17 +88,13 @@ export default function StopTrack({ period, timelineYear, onPlaceHover, hoveredP
           stroke={period.color} strokeWidth={1} strokeOpacity={0.25} strokeDasharray="4 4"
         />
 
-        {stops.map(({ wp, city, x, w, i }) => {
+        {stops.map(({ wp, x, w, i }) => {
           const cx       = x + w / 2
           const hovered  = hoveredIdx === i || (hoveredPlaceId && wp.placeId === hoveredPlaceId)
           const active   = i === currentStopIdx
           const r        = stopRadius(wp.durationDays)
           const major    = (wp.durationDays || 0) > 90
           const above    = i % 2 === 0
-          const nameY    = above ? TRACK_Y - r - 8  : TRACK_Y + r + 8 + SUB_OFF
-          const durY     = above ? TRACK_Y - r - 8 + SUB_OFF : TRACK_Y + r + 8 + SUB_OFF * 2
-          const noteY    = above ? nameY - SUB_OFF  : durY + SUB_OFF
-
           const dotColor  = (hovered || active) ? 'var(--accent)' : (major ? 'var(--accent)' : period.color)
           const dotOpacity = (hovered || active) ? 1 : (major ? 0.55 : 0.35)
 
@@ -98,8 +108,8 @@ export default function StopTrack({ period, timelineYear, onPlaceHover, hoveredP
             >
               {/* Connector line to label */}
               <line
-                x1={cx} y1={above ? TRACK_Y - r - 2 : TRACK_Y + r + 2}
-                x2={cx} y2={above ? nameY + 4 : nameY - SUB_OFF - 2}
+                x1={cx} y1={above ? TRACK_Y - r : TRACK_Y + r}
+                x2={cx} y2={above ? TRACK_Y - LABEL_OFF + 1 : TRACK_Y + LABEL_OFF - 1}
                 stroke="var(--accent)" strokeWidth={0.8}
                 strokeOpacity={(hovered || active) ? 0.5 : 0.2}
               />
@@ -131,53 +141,29 @@ export default function StopTrack({ period, timelineYear, onPlaceHover, hoveredP
                 fill="none" stroke={P.bevel} strokeWidth={1}
                 style={{ pointerEvents: 'none' }}
               />
-
-              {/* City name */}
-              <text
-                x={cx} y={nameY}
-                textAnchor="middle"
-                fontFamily="Cinzel, serif"
-                fontSize={11} letterSpacing={0.5}
-                fill={(hovered || active) ? 'var(--accent-lt)' : (major ? 'var(--accent)' : 'var(--cream-dim)')}
-                fillOpacity={(hovered || active) ? 1 : (major ? 0.85 : 0.7)}
-                style={{ pointerEvents: 'none', userSelect: 'none' }}
-              >
-                {city ? city.name : wp.placeId}
-              </text>
-
-              {/* Duration */}
-              <text
-                x={cx} y={durY}
-                textAnchor="middle"
-                fontFamily="Cormorant Garamond, Georgia, serif"
-                fontStyle="italic"
-                fontSize={11.5}
-                fill={major ? 'var(--accent)' : 'var(--muted)'}
-                fillOpacity={(hovered || active) ? 0.9 : (major ? 0.7 : 0.55)}
-                style={{ pointerEvents: 'none', userSelect: 'none' }}
-              >
-                {formatDuration(wp.durationDays)}
-              </text>
-
-              {/* Note on hover */}
-              {hovered && wp.note && (
-                <text
-                  x={cx} y={above ? noteY - 4 : noteY + 4}
-                  textAnchor="middle"
-                  fontFamily="Cormorant Garamond, Georgia, serif"
-                  fontStyle="italic"
-                  fontSize={11}
-                  fill="var(--muted)"
-                  fillOpacity={0.85}
-                  style={{ pointerEvents: 'none', userSelect: 'none' }}
-                >
-                  {wp.note.length > 60 ? wp.note.slice(0, 57) + '…' : wp.note}
-                </text>
-              )}
             </g>
           )
         })}
       </svg>
+
+      {/* Labels are HTML so a long name wraps inside its slot */}
+      {stops.map(({ wp, city, x, w, i }) => {
+        const lit   = hoveredIdx === i || i === currentStopIdx || (hoveredPlaceId && wp.placeId === hoveredPlaceId)
+        const major = (wp.durationDays || 0) > 90
+        return (
+          <div
+            key={`${wp.placeId}-${i}`}
+            className={`tld-tag${major ? ' tld-tag--major' : ''}${lit ? ' tld-tag--lit' : ''}`}
+            style={{
+              left: x + w / 2, width: STOP_LABEL_W,
+              ...(i % 2 === 0 ? { bottom: SVG_H - TRACK_Y + LABEL_OFF } : { top: TRACK_Y + LABEL_OFF }),
+            }}
+          >
+            <span className="tld-tag-name">{city ? city.name : wp.placeId}</span>
+            <span className="tld-tag-sub">{formatDuration(wp.durationDays)}</span>
+          </div>
+        )
+      })}
     </div>
   )
 }

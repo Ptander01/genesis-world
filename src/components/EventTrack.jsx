@@ -1,17 +1,14 @@
 import { useRef, useEffect, useState, useMemo } from 'react'
-import data from '../data/genesis-data.json'
-import { buildStopLayout } from '../utils/stopLayout'
+import { buildStopLayout, EVENT_LABEL_W } from '../utils/stopLayout'
 import TimelineDefs from './TimelineDefs'
 import { mat } from '../utils/timelineMaterial'
 
 const P = mat('pet')
 
-const SVG_H    = 130
-const TRACK_Y  = 78   // horizontal track line
-const ERA_Y    = 14   // era label text baseline
-const ABOVE_Y  = 58   // label baseline for events above track
-const BELOW_Y  = 96   // label baseline for events below track
-const SUB_OFF  = 11   // sublabel offset from label
+const SVG_H     = 204
+const TRACK_Y   = 102  // horizontal track line
+const ERA_Y     = 14   // era label text baseline
+const LABEL_OFF = 17   // line to label, clearing the largest marker
 
 // `major` = a flag event (data.events), `minor` = a period event. That is the
 // only distinction the data draws; nothing else may render.
@@ -38,19 +35,8 @@ export default function EventTrack({ period, timelineYear, onPlaceHover, hovered
   const prevYearRef = useRef(null)
   const pulsedRef   = useRef(new Set())
 
-  const { stops, totalWidth, xFromYear } = useMemo(
+  const { stops, events, totalWidth, xFromYear } = useMemo(
     () => buildStopLayout(period),
-    [period]
-  )
-
-  // The period's flag events and its period events, merged into one dated row.
-  // An event is a flag iff it is in data.events — one definition, no `type`
-  // field to drift. Undated events (Genesis 1–11) have no x on this track.
-  const events = useMemo(
-    () => [
-      ...data.events.filter(e => e.periodId === period.id).map(e => ({ id: e.id, year: e.year, label: e.name, sublabel: e.when, ref: e.ref, placeId: e.placeId, type: 'major' })),
-      ...data.periodEvents.filter(e => e.periodId === period.id).map(e => ({ ...e, type: 'minor' })),
-    ].filter(e => e.year != null).sort((a, b) => a.year - b.year),
     [period]
   )
 
@@ -81,7 +67,7 @@ export default function EventTrack({ period, timelineYear, onPlaceHover, hovered
   if (!period || stops.length === 0) return null
 
   return (
-    <div className="pet-scroll">
+    <div className="pet-scroll" style={{ width: totalWidth, height: SVG_H }}>
       <svg width={totalWidth} height={SVG_H} style={{ display: 'block', overflow: 'visible' }}>
         <TimelineDefs id="pet" />
         <defs>
@@ -120,16 +106,15 @@ export default function EventTrack({ period, timelineYear, onPlaceHover, hovered
 
         {/* Event markers */}
         {events.map((evt, i) => {
-          const x    = xFromYear(evt.year)
+          const x    = evt.x
           const s    = TYPE_STYLE[evt.type] ?? TYPE_STYLE.minor
           const above = i % 2 === 0
           const evtCity    = evt.placeId ?? placeForYear(period, evt.year)
           const cityMatch  = hoveredPlaceId && evtCity === hoveredPlaceId
           const isHovered  = hoveredId === evt.id || cityMatch
           const isPulsing  = pulsing.has(evt.id)
-          const labelY = above ? ABOVE_Y : BELOW_Y
-          const connY1 = above ? TRACK_Y - s.r - 2 : TRACK_Y + s.r + 2
-          const connY2 = above ? labelY + 4        : labelY - 12
+          const connY1 = above ? TRACK_Y - s.r : TRACK_Y + s.r
+          const connY2 = above ? TRACK_Y - LABEL_OFF + 1 : TRACK_Y + LABEL_OFF - 1
 
           return (
             <g
@@ -191,42 +176,32 @@ export default function EventTrack({ period, timelineYear, onPlaceHover, hovered
                   />
                 </g>
               )}
-
-              {/* Labels (always shown, fade slightly when not hovered) */}
-              <text
-                x={x} y={above ? labelY - SUB_OFF : labelY}
-                textAnchor="middle"
-                fontFamily="Cinzel, serif" fontSize={8.5} letterSpacing={0.5}
-                fill={isHovered ? 'var(--accent-lt)' : 'var(--cream-dim)'}
-                fillOpacity={isHovered ? 1 : 0.75}
-              >
-                {evt.label}
-              </text>
-              <text
-                x={x} y={above ? labelY : labelY + SUB_OFF}
-                textAnchor="middle"
-                fontFamily="Cormorant Garamond, serif" fontSize={9} fontStyle="italic"
-                fill="var(--muted)"
-                fillOpacity={isHovered ? 0.9 : 0.6}
-              >
-                {evt.sublabel}
-              </text>
-
-              {/* Ref shown on hover */}
-              {isHovered && (
-                <text
-                  x={x} y={above ? labelY + SUB_OFF : labelY + SUB_OFF * 2}
-                  textAnchor="middle"
-                  fontFamily="Cinzel, serif" fontSize={7.5} letterSpacing={0.5}
-                  fill="var(--accent)" fillOpacity={0.7}
-                >
-                  {evt.ref}
-                </text>
-              )}
             </g>
           )
         })}
       </svg>
+
+      {/* Labels are HTML so long ones wrap inside their slot */}
+      {events.map((evt, i) => {
+        const lit = hoveredId === evt.id
+          || (hoveredPlaceId && (evt.placeId ?? placeForYear(period, evt.year)) === hoveredPlaceId)
+        return (
+          <div
+            key={evt.id}
+            className={`tld-tag${evt.type === 'major' ? ' tld-tag--major' : ''}${lit ? ' tld-tag--lit' : ''}`}
+            title={evt.ref}
+            style={{
+              left: evt.x, width: EVENT_LABEL_W,
+              ...(i % 2 === 0 ? { bottom: SVG_H - TRACK_Y + LABEL_OFF } : { top: TRACK_Y + LABEL_OFF }),
+            }}
+            onMouseEnter={() => { setHoveredId(evt.id); onPlaceHover?.(evt.placeId ?? placeForYear(period, evt.year)) }}
+            onMouseLeave={() => { setHoveredId(null); onPlaceHover?.(null) }}
+          >
+            <span className="tld-tag-name">{evt.label}</span>
+            <span className="tld-tag-sub">{evt.sublabel}</span>
+          </div>
+        )
+      })}
     </div>
   )
 }

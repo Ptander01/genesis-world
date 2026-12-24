@@ -218,6 +218,14 @@ system, `packRow`, `getP` morphing, dock magnification and the `pbw-`/`tls-`/
 CLAUDE.md for their history. Selecting a dated event opens `PlaceStoryRow`: every
 itinerary visit and period event at that event's place, across all periods.
 
+The drill-down's rows share `src/utils/stopLayout.js`: time first, legibility
+second. Every stop has a minimum slot plus width for its length of stay, events
+that would collide are pushed along (many share a year), and labels are
+fixed-width wrapped HTML alternating above and below the line, so they cannot
+overlap. The row scrolls sideways; its scrollbar is deliberately always visible.
+Both rows fill the 418px panel exactly, so a change to either `SVG_H` needs that
+height and `TimelineDetail`'s STOPS label height changed with it.
+
 ### Analytics (`Root.jsx`)
 
 Vercel Web Analytics only sees History-API navigation, and this app routes on

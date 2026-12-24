@@ -826,8 +826,10 @@ body {
     0 0 8px rgba(212, 168, 90, 0.45);
 }
 
+/* Both rows, their scrollbar and the header, with nothing left over: the map
+   gets the rest. PLACES (once it has data) scrolls into view below. */
 .timeline-bar--detail {
-  height: 460px;
+  height: 418px;
 }
 
 .timeline-bar--story {
@@ -855,10 +857,6 @@ body {
     height: 240px;
   }
 
-  /* Reduce stop label font size from 10px to 8px via CSS var consumed by PaulStopTrack SVG text */
-  .pst-scroll {
-    --pst-label-size: 10px;
-  }
 }
 
 /* ── Timeline detail view ────────────────────────────── */
@@ -969,8 +967,8 @@ body {
 
 .tld-label-name {
   font-family: var(--font-display);
-  font-size: 6.5px;
-  letter-spacing: 1.5px;
+  font-size: 9px;
+  letter-spacing: 1px;
   color: var(--muted);
   text-transform: uppercase;
   writing-mode: horizontal-tb;
@@ -1027,10 +1025,48 @@ body {
   flex: 1;
   overflow-x: auto;
   overflow-y: hidden;
-  scrollbar-width: none;
   min-width: 0;
 }
-.tld-track-area::-webkit-scrollbar { display: none; }
+/* The scrollbar stays on show: it is what says there is more to the right.
+   (scrollbar-color would switch Chrome back to the hiding macOS one.) */
+.tld-track-area::-webkit-scrollbar { height: 10px; }
+.tld-track-area::-webkit-scrollbar-track { background: var(--well-bg); }
+.tld-track-area::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--accent) 45%, transparent);
+  border: 2px solid transparent;
+  border-radius: 5px;
+  background-clip: padding-box;
+}
+.tld-track-area::-webkit-scrollbar-thumb:hover { background-color: var(--accent); }
+
+/* A stop's or event's label, centred on its marker, above or below the line */
+.tld-tag {
+  position: absolute;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  text-align: center;
+  text-wrap: balance;
+}
+.pst-scroll .tld-tag { pointer-events: none; }
+.tld-tag-name {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  line-height: 1.15;
+  letter-spacing: 0.3px;
+  color: var(--cream);
+  transition: color 0.15s;
+}
+.tld-tag-sub {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 14.5px;
+  line-height: 1.05;
+  color: var(--cream-dim);
+}
+.tld-tag--major .tld-tag-name { color: var(--accent); }
+.tld-tag--lit .tld-tag-name { color: var(--accent-lt); }
 
 .tld-track-area--letters {
   overflow-y: auto;
@@ -1044,10 +1080,8 @@ body {
 /* ── Paul Stop Track ─────────────────────────────────── */
 
 .pst-scroll {
-  overflow: visible;
-  width: 100%;
-  height: 130px;
-  flex-shrink: 0;
+  position: relative;
+  min-width: 100%;
   background: var(--well-bg);
   box-shadow: var(--well-lip);
 }
@@ -1055,11 +1089,13 @@ body {
 /* ── Timeline detail body ────────────────────────────── */
 
 .tl-detail-body {
+  position: relative;
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  overflow: visible;
+  overflow-x: hidden;
+  overflow-y: auto;
 }
 
 /* ── Church track toggle pills ───────────────────────── */
@@ -1950,9 +1986,8 @@ body {
 
 /* ── PaulEventTrack ─────────────────────────────────────────────────────── */
 .pet-scroll {
-  overflow: visible;
-  flex-shrink: 0;
-  padding: 0 8px;
+  position: relative;
+  min-width: 100%;
   border-top: 1px solid var(--panel-rule);
   background: var(--well-bg);
   box-shadow: var(--well-lip);
@@ -1972,10 +2007,9 @@ body {
 
 /* ── Stop Note Card ─────────────────────────────────────────────────────── */
 .snc {
-  flex-shrink: 0;
-  margin: 0 8px 6px;
+  max-width: 460px;
   padding: 10px 14px;
-  background: var(--panel-bg);
+  background: var(--panel-bg-solid);
   backdrop-filter: var(--panel-blur);
   -webkit-backdrop-filter: var(--panel-blur);
   border: none;
@@ -1983,7 +2017,12 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  position: relative;
+  /* Over the rows, not after them: the panel has no height to spare */
+  position: absolute;
+  left: 76px;
+  right: 10px;
+  bottom: 18px;
+  z-index: 20;
   animation: sncSlideIn 0.18s ease;
   box-shadow: var(--panel-shadow);
 }
@@ -2000,7 +2039,7 @@ body {
   font-family: var(--font-display);
   font-size: 12px;
   letter-spacing: 0.1em;
-  color: #d4a85a;
+  color: var(--accent);
 }
 .snc-modern {
   font-family: var(--font-serif);
@@ -2149,9 +2188,6 @@ body {
   .timeline-bar { height: 130px; }
   .timeline-bar--detail { height: 300px; }
 
-  /* Responsive stop label in stops row */
-  .pst-scroll { height: 110px; }
-
   /* Larger touch targets for pills */
   .ct-pill { padding: 5px 12px 5px 9px; font-size: 10px; }
   .fp-pill  { min-height: 34px; }
@@ -2159,7 +2195,7 @@ body {
 
   /* Detail label column narrower on mobile */
   .tld-label-col { width: 48px; }
-  .tld-label-name { font-size: 5.5px; }
+  .tld-label-name { font-size: 7.5px; }
 
   /* Hide resize handle on mobile (touch resizing is awkward) */
   .tl-resize-handle { display: none; }

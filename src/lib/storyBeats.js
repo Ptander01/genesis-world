@@ -12,7 +12,7 @@ import data from '../data/genesis-data.json'
 const placeById = Object.fromEntries(data.places.map(p => [p.id, p]))
 
 // "Gen 18:16-19:29" → 18016, for placing an event among same-year stops
-const refStart = ref => {
+export const refStart = ref => {
   const m = /(\d+):(\d+)/.exec(ref ?? '')
   return m ? +m[1] * 1000 + +m[2] : 0
 }

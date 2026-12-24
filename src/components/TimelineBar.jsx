@@ -489,6 +489,7 @@ export default function TimelineBar({
   selectedEventId,
   timelineYear,
   scrubNote = null,
+  storyWaypoint = null,
   onYearChange,
   onEventClick,
   highlightRange,
@@ -1329,6 +1330,7 @@ export default function TimelineBar({
             activePlaceTracks={activePlaceTracks ?? new Set()}
             onPlaceTrackToggle={onPlaceTrackToggle ?? (() => {})}
             timelineYear={timelineYear}
+            storyWaypoint={storyWaypoint}
             onPlaceHover={onPlaceHover}
             hoveredPlaceId={hoveredPlaceId}
           />

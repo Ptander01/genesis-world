@@ -356,6 +356,7 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
         selectedEventId={selectedEventId}
         timelineYear={timelineYear}
         scrubNote={picked && `${formatYear(picked.year, picked.basis)} · ${picked.placeName}`}
+        storyWaypoint={picked?.waypoint ?? null}
         onYearChange={handleYearChange}
         onEventClick={handleEventSelect}
         highlightRange={highlightRange}

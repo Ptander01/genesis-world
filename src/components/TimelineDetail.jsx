@@ -124,6 +124,7 @@ export default function TimelineDetail({
   activePlaceTracks,
   onPlaceTrackToggle,
   timelineYear,
+  storyWaypoint,
   onPlaceHover,
   hoveredPlaceId,
 }) {
@@ -179,7 +180,7 @@ export default function TimelineDetail({
         <LabelCol sections={[
           {
             name: 'STOPS',
-            height: 130,
+            height: 148,
             items: [
               { shape: 'circle', color: jColor,    size: 3,   label: 'Stop (dot size = length of stay)' },
               { shape: 'circle', color: 'var(--accent)', size: 5,   label: 'Extended stay (>3 months)' },
@@ -195,7 +196,7 @@ export default function TimelineDetail({
           },
         ]} />
         <div className="tld-track-area">
-          <StopTrack period={period} timelineYear={timelineYear} onPlaceHover={onPlaceHover} hoveredPlaceId={hoveredPlaceId} onStopClick={setSelectedStop} />
+          <StopTrack period={period} timelineYear={timelineYear} storyWaypoint={storyWaypoint} onPlaceHover={onPlaceHover} hoveredPlaceId={hoveredPlaceId} onStopClick={setSelectedStop} />
           <EventTrack period={period} timelineYear={timelineYear} onPlaceHover={onPlaceHover} hoveredPlaceId={hoveredPlaceId} />
         </div>
       </div>
