@@ -101,7 +101,20 @@ function Sources({ items = [] }) {
       {items.map((it, i) => (
         <li key={i}>
           <span className="ctx-src-tag">{it.tag}</span>
-          <span className="ctx-src-body">{fmt(it.text)}</span>
+          <span className="ctx-src-body">
+            {fmt(it.text)}
+            {it.href && (
+              <a
+                className="ctx-src-link"
+                href={it.href}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`Open source: ${it.tag} (new tab)`}
+              >
+                Open source
+              </a>
+            )}
+          </span>
         </li>
       ))}
     </ul>

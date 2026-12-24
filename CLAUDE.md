@@ -56,7 +56,7 @@ Root.jsx                 — hash router; theme; hero/tour flags; the one <Analy
 ├── HeroLanding.jsx      — pinned parallax over three generated SVG layers; once per session
 ├── Tour.jsx             — first-run walkthrough; once ever (localStorage gw-tour-done)
 ├── App.jsx        (#)   — the Atlas
-│   ├── NavTabs.jsx      — Atlas / Reader (/ Context, only once it has topics)
+│   ├── NavTabs.jsx      — Atlas / Reader / Context (Context shows while TOPICS is non-empty)
 │   ├── SearchBar.jsx · ThemeToggle.jsx
 │   ├── FilterPanel.jsx  — Periods / Events / Places (places grouped by certainty)
 │   ├── MapView.jsx      — the map
@@ -69,7 +69,7 @@ Root.jsx                 — hash router; theme; hero/tour flags; the one <Analy
 │   ├── MapView.jsx      — reused, fitMode="slice", labels only the day's places
 │   ├── StudyLinks.jsx   — "Go deeper" card after each chapter and Psalm
 │   └── ReaderTimeline.jsx — Before Abraham band + BC axis, and a DAYS rail
-└── ContextPane.jsx (#/context) — engine kept, no topics yet (tab hidden)
+└── ContextPane.jsx (#/context) — six studies, from src/data/context/
 ```
 
 Storage keys: `gw-theme`, `gw-entered` (session), `gw-tour-done`,
@@ -192,6 +192,28 @@ reached by hand is App's `stepIndex`; it also tells MapView how far to draw the
 route (`storyWaypoint`) and the timeline tag what to say (`scrubNote`). Playing,
 scrubbing or exiting clears it and the year decides again. In the
 single-period view the walk stays inside that period.
+
+### Context studies (`#/context`, `src/data/context/`)
+
+Six studies in two parts. `index.js` is the registry (`GROUPS`, `SOURCES`,
+`TOPICS`); each topic's content is a sibling `<slug>.js`, loaded lazily by slug.
+`format: 'study'` is tabbed, `'guide'` is one page with a section rail. The
+blocks a section can hold are the `case`s in `ContextBlocks.jsx`; a `sources`
+item takes an optional `href`, shown as "Open source".
+
+Rules for the writing: original prose that credits and links its sources and
+never reproduces them; scripture is the WEB, quoted exactly; claims about the
+ancient world checked against a source that was actually opened; and every study
+ends with a "Where readers differ" (`honesty`) block. Two findings to keep:
+
+- BEMA 4 quotes a Gilgamesh in which the flood is sent because of human noise.
+  That motive is from Atrahasis; the linked Gilgamesh XI gives no reason.
+- BEMA 10's "blood path" as a betrothal rite has no ancient text we could find.
+  The evidence is treaties and grants, and only Genesis 15 and Jeremiah 34 show
+  anyone walking between the pieces.
+
+Fee & Stuart, Bailey, and Richards & O'Brien were not read in full: they are
+paraphrased from summaries, reviews and publisher descriptions, never quoted.
 
 ### Study links (`src/lib/studyLinks.js`)
 
