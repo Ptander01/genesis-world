@@ -324,7 +324,7 @@ export default function Reader({ theme = 'dark', onThemeChange, initialDay = nul
                 : <> · {formatYear(meta.year)}{meta.endYear !== meta.year && <>–{formatYear(meta.endYear)}</>}</>}
               {dayPlaces.length > 0 && <> · {dayPlaces.slice(0, 5).join(' · ')}{dayPlaces.length > 5 && ' …'}</>}
             </p>
-            <p className="gr-study-hint">Tap a verse number for its Hebrew. Commentary and more follow each chapter.</p>
+            <p className="gr-study-hint">Tap a verse number for its Hebrew. Context and more follow each chapter.</p>
           </header>
 
           {indexOpen && (

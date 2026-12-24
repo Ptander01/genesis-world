@@ -7,19 +7,22 @@ import { studyLinks, verseStudyUrl } from '../src/lib/studyLinks.js'
 const PER_HOST = 4
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36'
 // Sites whose page titles don't name the chapter: status alone is checked
-const NO_CHAPTER = /theologyofwork|bibleproject/
+const NO_CHAPTER = /theologyofwork|bibleproject|rabbisacks|zondervan|bemadiscipleship/
 // A page can load, with the right title, and hold no commentary at all (one
-// site's Psalms did). Fewer words than this is a shell. The two video and app
-// sites build their pages in the browser, so they are exempt.
+// site's Psalms did). Fewer words than this is a shell. Exempt:
+// pages built in the browser, episode pages, and lists of essays.
 const MIN_WORDS = 700
-const APP_PAGE = /bibleproject|stepbible/
+const APP_PAGE = /bibleproject|stepbible|rabbisacks|zondervan|bemadiscipleship/
 const words = html => html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').split(/\s+/).length
 
 const jobs = new Map()
-const add = (url, c) => { if (!jobs.has(url)) jobs.set(url, c) }
+const add = (url, c, what = '') => { if (!jobs.has(url)) jobs.set(url, [c, what]) }
+// An episode page must carry the title we print beside its link
+const plain = t => t.replace(/&quot;/g, '"').replace(/[“”]/g, '"').replace(/&amp;/g, '&')
+const wrongEpisode = (title, what) => !plain(title).includes(plain(what.split(': ')[0]))
 for (const [book, n] of [['genesis', 50], ['psalm', 16]]) {
   for (let c = 1; c <= n; c++) {
-    studyLinks(book, c).forEach(g => g.links.forEach(l => add(l.url, c)))
+    studyLinks(book, c).forEach(g => g.links.forEach(l => add(l.url, c, l.what)))
     const groups = studyLinks(book, c)
     if (groups.some(g => g.links.length === 0)) console.log(`EMPTY GROUP ${book} ${c}`)
   }
@@ -34,7 +37,7 @@ await Promise.all([...byHost].map(async ([host, list]) => {
   let ok = 0
   await Promise.all(Array.from({ length: PER_HOST }, async () => {
     for (let job; (job = queue.shift());) {
-      const [url, c] = job
+      const [url, [c, what]] = job
       let why = ''
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
@@ -43,6 +46,7 @@ await Promise.all([...byHost].map(async ([host, list]) => {
           const title = html.match(/<title[^>]*>([^<]*)/i)?.[1].trim() ?? ''
           why = !res.ok ? `HTTP ${res.status}`
             : !NO_CHAPTER.test(url) && !new RegExp(`(^|\\D)${c}(\\D|$)`).test(title) ? `title is "${title}"`
+            : /bemadiscipleship/.test(url) && wrongEpisode(title, what) ? `episode is "${title}"`
             : !APP_PAGE.test(url) && words(html) < MIN_WORDS ? `only ${words(html)} words` : ''
         } catch (e) { why = e.message }
         if (!why) break

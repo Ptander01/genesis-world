@@ -2,8 +2,9 @@
  * Where to go deeper on a chapter: outside commentary, word study and
  * application, by book ("genesis" | "psalm") and chapter.
  *
- * Free, no sign-in, and every link lands on the chapter itself rather than on a
- * site's front page. Run `node scripts/check-study-links.mjs` after editing:
+ * The voices are Patrick's pick: BEMA, BibleProject and Fee & Stuart, the same
+ * sources as the Context page in Jesus's World, rather than the older Protestant
+ * commentaries. All free but the one book, no sign-in, and matched to the chapter. Run `node scripts/check-study-links.mjs` after editing:
  * it fetches each one and checks the page is about the right chapter.
  *
  * Genesis and the Psalms are Hebrew, so the word study is Hebrew. The Greek
@@ -73,24 +74,91 @@ const APPLY = {
   ],
 }
 
-function applyLink(book, c) {
-  const hit = APPLY[book].find(([chapters]) => chapters.includes(c))
-  return hit && { site: 'Theology of Work', what: hit[2], url: TOW + hit[1] }
+// BEMA walks Genesis in its first season (episodes 1-16) and returns to the
+// Psalms years later. Chapters were matched from the episodes' transcripts.
+// [chapters, episode, its title, what it covers]
+const BEMA = {
+  genesis: [
+    [[1], 1, 'Trust the Story', 'the creation poem'],
+    [[2, 3], 2, 'Knowing When to Say “Enough”', 'Adam, Eve and the garden'],
+    [[4, 5], 3, 'Master the Beast', 'Cain and Abel'],
+    [[6, 7, 8], 4, 'His Bow in the Clouds', 'Noah and the flood'],
+    [[9], 5, 'A Misplaced Curse', 'Noah after the flood'],
+    [[10, 11], 6, 'A Tale of a Tower', 'the tower of Babel'],
+    [[12, 13, 14], 9, 'Letting Go', 'Abram in Canaan and Egypt'],
+    [[15, 16, 17], 10, 'Walking the Blood Path', 'the covenant with Abram'],
+    [[18, 19, 20, 21, 22], 11, 'Here I Am', 'God finds a partner in Abraham'],
+    [[23, 24, 25, 26], 12, 'A Mission Realized', 'the life of Isaac'],
+    [[27, 28, 29, 30, 31], 13, 'Grappling with God, Part 1', 'the life of Jacob'],
+    [[32, 33, 34, 35, 36], 14, 'Grappling with God, Part 2', 'the life of Jacob'],
+    [[37, 38, 39, 40], 15, 'Into the Pit', 'the life of Joseph, part 1'],
+    [[41, 42, 43, 44, 45, 46, 47, 48, 49, 50], 16, 'Out of the Pit', 'the life of Joseph, part 2'],
+  ],
+  psalm: [
+    [[8], 382, 'Small, Not Insignificant', 'on Psalm 8'],
+    [[13], 380, 'The Hidden Face', 'on Psalm 13'],
+    [null, 379, 'Every Season of Life', 'how the Psalms teach us to pray'],
+  ],
 }
+
+// The closest BibleProject piece to each chapter; the rest get the overview.
+const BP = {
+  genesis: [
+    [[1], 'videos/genesis-1', 'Video: Genesis 1, visually explained'],
+    [[2], 'videos/priests-of-eden', 'Video: Eden as a temple garden'],
+    [[3, 4, 5, 6, 7, 8], 'podcasts/gods-spirit-flood-narrative', 'Podcast: from Eden to the flood'],
+    [[9, 10, 11], 'videos/genesis-1-11', 'Video: how Genesis 1–11 fits together'],
+    [[12, 13, 18], 'podcasts/under-trees-yahweh', 'Podcast: where Abraham meets God'],
+    [[14], 'videos/abraham-and-melchizedek', 'Video: Abraham and Melchizedek'],
+    [[16], 'articles/what-hagar-and-ishmaels-story-reveals-about-gods-purposes', 'Article: Hagar and Ishmael'],
+    [[17, 20, 21, 22], 'podcasts/trees-testing-and-blessing', 'Podcast: Abraham tested and blessed'],
+    [[25, 27], 'podcasts/why-cant-jacob-and-esau-both-be-blessed', 'Podcast: why only one brother is blessed'],
+    [[28, 29, 30, 31, 32, 33], 'podcasts/wrestling-god-blessing', 'Podcast: Jacob wrestles for a blessing'],
+    [[37, 39], 'podcasts/joseph-exile', 'Podcast: Joseph the exile'],
+    [[40, 41, 42, 43, 44, 45], 'podcasts/joseph-suffering-servant', 'Podcast: Joseph the suffering servant'],
+    [null, 'videos/genesis-12-50', 'Video: how Genesis 12–50 fits together'],
+  ],
+  psalm: [
+    [[1], 'videos/psalm-1', 'Video: Psalm 1, visually explained'],
+    [[2], 'podcasts/anointed-king-psalms', 'Podcast: the anointed king in the Psalms'],
+    [[8], 'videos/psalm-8', 'Video: Psalm 8, visually explained'],
+    [null, 'guides/book-of-psalms', 'Guide: how the Psalms are designed'],
+  ],
+}
+
+// Rabbi Sacks wrote on the weekly Torah portions, so a chapter gets the portion
+// it (mostly) falls in: [last chapter, portion page, portion name].
+const SACKS = [
+  [5, 'bereishit', 'Bereishit'], [11, 'noach', 'Noach'], [17, 'lech-lecha', 'Lech Lecha'],
+  [22, 'vayera', 'Vayera'], [24, 'chayei-sarah', 'Chayei Sarah'], [27, 'toldot', 'Toldot'],
+  [31, 'vayetse', 'Vayetse'], [36, 'vayishlach', 'Vayishlach'], [40, 'vayeshev', 'Vayeshev'],
+  [43, 'mikketz', 'Mikketz'], [47, 'vayigash', 'Vayigash'], [50, 'vayechi', 'Vayechi'],
+]
+
+// First row naming the chapter; a row with null chapters is the fallback
+const rowFor = (rows, c) => rows.find(([chapters]) => !chapters || chapters.includes(c))
 
 /** Grouped links for one chapter: [{ title, links: [{ site, what, url }] }]. */
 export function studyLinks(book, c) {
   const psalm = book === 'psalm'
   const blb = BLB[book].slug
-  const pad3 = String(c).padStart(3, '0')
+
+  const [, ep, epTitle, epAbout] = rowFor(BEMA[book], c)
+  const bema = { site: 'BEMA podcast', what: `${epTitle}: ${epAbout}`, url: `https://www.bemadiscipleship.com/${ep}` }
+  const [, bpPath, bpWhat] = rowFor(BP[book], c)
+  const portion = !psalm && SACKS.find(([last]) => c <= last)
+  const apply = rowFor(APPLY[book], c)
+
   const groups = [
     {
       title: 'Context & explanation',
       links: [
-        { site: 'Enduring Word', what: 'David Guzik, verse by verse in plain language', url: `https://enduringword.com/bible-commentary/${book}-${c}/` },
-        !psalm && { site: 'BibleRef', what: 'What the chapter means, in brief', url: `https://www.bibleref.com/Genesis/${c}/Genesis-chapter-${c}.html` },
-        psalm && { site: 'Treasury of David', what: 'Charles Spurgeon’s classic on the Psalms', url: `https://archive.spurgeon.org/treasury/ps${pad3}.php` },
-        { site: 'Matthew Henry', what: 'The classic 1700s commentary, complete', url: `https://www.blueletterbible.org/Comm/mhc/${psalm ? 'Psa/Psa' : 'Gen/Gen'}_${pad3}.cfm` },
+        !psalm && bema,
+        { site: 'BibleProject', what: bpWhat, url: `https://bibleproject.com/${bpPath}/` },
+        // Not on Genesis 1-11: his page on chapter 6 offers ark sightings as
+        // historical evidence, which this atlas can't vouch for.
+        (psalm || c >= 12) && { site: 'Enduring Word', what: 'David Guzik, verse by verse in plain language', url: `https://enduringword.com/bible-commentary/${book}-${c}/` },
+        { site: 'Fee & Stuart', what: `Book: How to Read the Bible for All Its Worth, ch. ${psalm ? '11 on the Psalms' : '5 on Old Testament stories'}`, url: 'https://zondervanacademic.com/products/how-to-read-the-bible-for-all-its-worth-4th' },
       ],
     },
     {
@@ -104,8 +172,9 @@ export function studyLinks(book, c) {
     {
       title: 'Living it today',
       links: [
-        applyLink(book, c),
-        { site: 'BibleProject', what: 'Short video: the big picture and why it matters', url: `https://bibleproject.com/videos/${psalm ? 'psalms' : c <= 11 ? 'genesis-1-11' : 'genesis-12-50'}/` },
+        psalm && bema,
+        portion && { site: 'Rabbi Sacks', what: `Jewish essays on this portion, ${portion[2]}`, url: `https://rabbisacks.org/covenant-conversation/${portion[1]}/` },
+        apply && { site: 'Theology of Work', what: apply[2], url: TOW + apply[1] },
       ],
     },
   ]

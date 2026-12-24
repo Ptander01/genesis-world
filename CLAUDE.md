@@ -195,6 +195,13 @@ single-period view the walk stays inside that period.
 
 ### Study links (`src/lib/studyLinks.js`)
 
+Patrick prefers BEMA, BibleProject and Fee & Stuart (the Jesus's World Context
+sources) to older Protestant commentaries; Matthew Henry, Spurgeon and BibleRef
+were removed at his request. David Guzik (Enduring Word) stays for Genesis 12–50
+and the Psalms only: his Genesis 6 page lists ark sightings as evidence. BEMA
+chapters were matched from episode transcripts, BibleProject's from the chapters
+its pages cite, Rabbi Sacks's by weekly portion.
+
 Verse numbers link to Blue Letter Bible's Hebrew interlinear (`t_conc_` +
 chapter counted through the whole Bible + 3-digit verse). Theology of Work is
 divided by passage, so its chapter match is a hand-made table. A 200 with the

@@ -14,7 +14,7 @@ export default function StudyLinks({ book, chapter, cite }) {
       <button type="button" className="gr-study-toggle" aria-expanded={open} aria-controls={id}
         onClick={() => setOpen(o => !o)}>
         <span className="gr-study-title">Go deeper on {cite}</span>
-        <span className="gr-study-sub">Commentary · Hebrew &amp; Greek · Living it today</span>
+        <span className="gr-study-sub">Context · Hebrew &amp; Greek · Living it today</span>
         <svg className="gr-study-caret" width="10" height="6" viewBox="0 0 10 6" fill="none" aria-hidden="true">
           <polyline points="1,1 5,5 9,1" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
