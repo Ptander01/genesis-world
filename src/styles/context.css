@@ -81,7 +81,9 @@
   min-height: clamp(360px, 56vh, 520px);
   overflow: hidden;
 }
-.ctx-band > .ctx-art { position: absolute; inset: 0; }
+/* A pixel short of the foot: the band's height is often fractional, and there the
+   picture would show as a hairline below the wash */
+.ctx-band > .ctx-art { position: absolute; inset: 0 0 1px; height: calc(100% - 1px); }
 /* Two washes in the ground colour: one from the left for the title to stand
    on, one from below so the picture has no bottom edge */
 .ctx-band::after {
