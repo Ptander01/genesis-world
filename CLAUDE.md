@@ -143,10 +143,20 @@ Engine pieces carried from Jesus's World and still load-bearing:
   tinted from the route's own hue via `tint()` — never `d3.color().brighter()`),
   `waypointArcLengths` (monotone forward walk — a revisited place must not
   collapse a leg), progressive reveal by year, chevrons, the traveller marker;
-- `applyZoomStyling` (labels 1/k, lines k^0.6, point marks capped at k=8);
+- `applyZoomStyling` (type sizes 1/k, lines k^0.6, point marks capped at k=8);
 - `segModes` sea/land classification (every Genesis leg is land; it samples the
   straight line, so Dothan → Egypt needs `"by": "land"` on its waypoint);
 - the cropped basemap lazy-swap — **never rewind rings at runtime**.
+
+**Names are placed for the zoom** (`src/lib/labelLayout.js`): they keep their size on
+screen while places spread apart, so `placeLabels` works the layout out again at
+each zoom, and only then: it does not depend on the pan. A name and its
+"traditional site" line are one block, measured in the real fonts. Each tries the
+spots round its dot, then rows further out joined to the dot by a line; `COST` says
+what it avoids (other names, dots, routes, standing nearer another place's dot).
+Larger places choose first and never move for smaller ones. A name with no clear
+room is hidden, except tier 1 and the reader's day places. Type sizes live in
+`SITE_TYPE` and its neighbours there, used for both measuring and drawing.
 
 Handlers ride refs (`onPlaceClickRef`, `onPlaceHoverRef`): the reader passes
 inline no-ops, and putting them in the render effect's deps would rebuild the

@@ -6,6 +6,9 @@ import data from '../data/genesis-data.json'
 import relief from '../data/relief.json'
 import { MAP_INK } from '../lib/mapInk'
 import {
+  REGION_TYPE, SITE_TYPE, SUB_TYPE, WATER_TYPE, layoutLabels, measureLabels,
+} from '../lib/labelLayout.js'
+import {
   CERTAINTY_SUB, activePlaces, eventLeg, firstYears, placeById, revealStateFor, routeStops,
   tint, waypointArcLengths,
 } from '../lib/routes'
@@ -121,40 +124,33 @@ function applyRevealState(jd, revealLen, opacity) {
   })
 }
 
+// How far point marks shrink in map units as the map zooms in
+const markShrink = k => k <= K_MARK_CAP ? Math.pow(k, 0.6) : k / MARK_CAP_S
+
 function applyZoomStyling(mapGEl, k) {
   const g = d3.select(mapGEl)
-  // Labels hold constant screen size (1/k); halo width tracks the font
+  // Names hold constant screen size (1/k), tracking and halo included; where each
+  // one stands, and whether it shows, is placeLabels' business.
   // Regions (Egypt, Shinar, the Negev…) are area labels: letterspaced italic,
   // never a dot, so they never claim a point the text does not give.
-  g.selectAll('.region-label').attr('font-size', 13 / k).attr('stroke-width', 3 / k)
-    .attr('letter-spacing', 1.8 / k)
-    .attr('opacity', function () { return k >= +(this.dataset.kmin ?? 0) ? 0.9 : 0 })
-  // Certainty sublabels ("traditional", "contested") ride under their place name.
-  // Every one of these goes as 1/k, the tracking included: left fixed, it spread the
-  // letters until the line ran out from under its name.
-  g.selectAll('.label-sub').attr('font-size', 8.5 / k).attr('stroke-width', 2 / k)
-    .attr('dy', 10 / k).attr('letter-spacing', 0.4 / k)
   // Halos are kept narrow and partly transparent: a fat opaque halo turns
   // Cinzel's thin serifs into a blob. A little tracking opens the caps up.
-  g.selectAll('.label-t1').attr('font-size', 13 / k).attr('stroke-width', 2.4 / k).attr('letter-spacing', 0.9 / k)
-  g.selectAll('.label-t2').attr('font-size', 11 / k).attr('stroke-width', 2.2 / k).attr('letter-spacing', 0.7 / k).attr('opacity', k >= 2   ? 0.85 : 0)
-  g.selectAll('.label-t3').attr('font-size',  9 / k).attr('stroke-width', 1.9 / k).attr('letter-spacing', 0.5 / k).attr('opacity', k >= 3.5 ? 0.75 : 0)
+  const type = (sel, { size, track }, halo) => g.selectAll(sel)
+    .attr('font-size', size / k).attr('letter-spacing', track / k).attr('stroke-width', halo / k)
+  type('.region-label', REGION_TYPE, 3)
+  type('.water-label', WATER_TYPE, 2)
+  type('.label-t1', SITE_TYPE[1], 2.4)
+  type('.label-t2', SITE_TYPE[2], 2.2)
+  type('.label-t3', SITE_TYPE[3], 1.9)
+  type('.label-sub', SUB_TYPE, 2).attr('dy', SUB_TYPE.drop / k)
+  g.selectAll('.label-leader').attr('stroke-width', 0.9 / k)
 
   // Strokes and dots thin gently under zoom: rendered size grows as k^0.4
   // instead of k, so zoomed-in lines stay lines rather than ribbons.
   const s = Math.pow(k, 0.6)
   // Point marks follow that only to K_MARK_CAP, then hold the rendered size they
   // had there. Continuous at the cap, since K_MARK_CAP / MARK_CAP_S === k^0.6.
-  const sp = k <= K_MARK_CAP ? s : k / MARK_CAP_S
-  // The gap between a dot and its name grows as the dot does. Left in map units
-  // it grew with the zoom, until a name sat nearer its neighbour's dot. The 3.5
-  // that centres the text on the dot belongs to the font, so it goes as 1/k.
-  g.selectAll('.place-label').each(function () {
-    const d = this.dataset
-    const x = +d.cx + d.dx / sp
-    d3.select(this).attr('x', x).attr('y', +d.cy + (d.dy - 3.5) / sp + 3.5 / k)
-      .select('.label-sub').attr('x', x)
-  })
+  const sp = markShrink(k)
   g.selectAll('.route-line').attr('stroke-width', 1.9 / s)
   g.selectAll('.route-case').attr('stroke-width', 3.6 / s)
   // The glow is the body plus a fixed few screen pixels, so it stays a haze at
@@ -177,9 +173,6 @@ function applyZoomStyling(mapGEl, k) {
   g.selectAll('.map-coast').attr('stroke-width', 1.1 / s)
   g.selectAll('.map-lake').attr('stroke-width', 0.7 / s)
   g.selectAll('.map-river').attr('stroke-width', 1.1 / s)
-  g.selectAll('.water-label').attr('font-size', 11.5 / k).attr('stroke-width', 2 / k)
-    .attr('letter-spacing', 0.8 / k)
-    .attr('opacity', function () { return k >= +this.dataset.kmin ? 0.9 : 0 })
   g.selectAll('.alt-link').attr('stroke-width', 0.8 / s)
   g.selectAll('.map-borders').attr('stroke-width', 0.5 / s)
   g.selectAll('.map-graticule').attr('stroke-width', 0.4 / s)
@@ -193,39 +186,34 @@ function applyZoomStyling(mapGEl, k) {
   })
 }
 
-function labelBox(lx, ly, text, fontSize, ta) {
-  const w = text.length * fontSize * 0.68
-  const h = fontSize
-  let x1 = lx
-  if (ta === 'end')    x1 = lx - w
-  else if (ta === 'middle') x1 = lx - w / 2
-  return { x1, y1: ly - h * 0.85, x2: x1 + w, y2: ly + h * 0.2 }
-}
-
-function boxesOverlap(a, b) {
-  return a.x1 < b.x2 + 2 && a.x2 > b.x1 - 2 && a.y1 < b.y2 + 2 && a.y2 > b.y1 - 2
-}
-
-const LABEL_TRIES = [
-  { dx:  6, dy:  3.5, ta: 'start'  },
-  { dx: -6, dy:  3.5, ta: 'end'    },
-  { dx:  5, dy: -7, ta: 'start'  },
-  { dx: -5, dy: -7, ta: 'end'    },
-  { dx:  5, dy: 13, ta: 'start'  },
-  { dx: -5, dy: 13, ta: 'end'    },
-  { dx:  0, dy: -9, ta: 'middle' },
-  { dx:  0, dy: 14, ta: 'middle' },
-]
-
-function greedyLabelPos(cx, cy, text, fontSize, placed) {
-  for (const { dx, dy, ta } of LABEL_TRIES) {
-    const box = labelBox(cx + dx, cy + dy, text, fontSize, ta)
-    if (!placed.some(b => boxesOverlap(box, b))) {
-      placed.push(box)
-      return { lx: cx + dx, ly: cy + dy, ta }
-    }
-  }
-  return { lx: cx + LABEL_TRIES[0].dx, ly: cy + LABEL_TRIES[0].dy, ta: LABEL_TRIES[0].ta }
+// Stand every name where this zoom has room for it. Only the zoom matters, so a
+// pan or a scroll of the reader at one zoom writes nothing.
+function placeLabels(specs, k) {
+  if (!specs || specs.placedAt === k) return
+  specs.placedAt = k
+  const at = layoutLabels(specs, k, k / markShrink(k))
+  specs.sites.forEach(({ el, line, tier }, i) => {
+    const { x, y, side, leader, hidden } = at.sites[i]
+    el.setAttribute('opacity', hidden ? 0 : SITE_TYPE[tier].opacity)
+    line.setAttribute('opacity', leader ? 1 : 0)
+    if (hidden) return
+    el.setAttribute('x', x)
+    el.setAttribute('y', y)
+    el.setAttribute('text-anchor', side > 0 ? 'start' : side < 0 ? 'end' : 'middle')
+    el.querySelector('.label-sub')?.setAttribute('x', x)
+    if (leader) [['x1', 'y1'], ['x2', 'y2']].forEach(([ax, ay], j) => {
+      line.setAttribute(ax, leader[j][0])
+      line.setAttribute(ay, leader[j][1])
+    })
+  })
+  specs.regions.forEach(({ el }, i) => {
+    const { x, y, hidden } = at.regions[i]
+    el.setAttribute('opacity', hidden ? 0 : 0.9)
+    if (hidden) return
+    el.setAttribute('x', x)
+    el.setAttribute('y', y)
+  })
+  specs.waters.forEach(({ el }, i) => el.setAttribute('opacity', at.waters[i].hidden ? 0 : 0.9))
 }
 
 function getLocationAtYear(year) {
@@ -464,6 +452,21 @@ export default function MapView({
   useEffect(() => { timelineYearRef.current = timelineYear }, [timelineYear])
   useEffect(() => { storyWaypointRef.current = storyWaypoint }, [storyWaypoint])
   const markerRef = useRef(null)
+  const labelsRef = useRef(null)   // what placeLabels needs of every name and mark
+
+  // Names are placed by their measured widths, and the fonts may come after them
+  useEffect(() => {
+    let gone = false
+    Promise.all(['13px Cinzel', 'italic 13px "Cormorant Garamond"', 'italic 600 13px "Cormorant Garamond"']
+      .map(f => document.fonts.load(f))).then(() => {
+      const labels = labelsRef.current
+      if (gone || !labels) return
+      measureLabels(labels)
+      labels.placedAt = null
+      placeLabels(labels, kRef.current)
+    }).catch(() => {})
+    return () => { gone = true }
+  }, [])
   // Handlers ride refs: the reader passes inline no-ops, and putting them in the
   // render effect's deps would tear down and rebuild the whole map every render.
   const onPlaceClickRef = useRef(onPlaceClick)
@@ -535,6 +538,7 @@ export default function MapView({
         d3.select(frameRef.current).attr('transform', t)
         drawScaleBar(scaleRef.current, projection, t)
         applyZoomStyling(mapGRef.current, t.k)
+        placeLabels(labelsRef.current, t.k)
         wantRelief(t.k)
       })
 
@@ -697,6 +701,7 @@ export default function MapView({
     // ── Period routes
     const linesG = mapG.append('g')
 
+    const routeLegs = []     // every drawn leg, for the names to keep clear of
     const selectedEvent = selectedEventId
       ? data.events.find(b => b.id === selectedEventId)
       : null
@@ -755,6 +760,7 @@ export default function MapView({
         if (l1 - l0 < 0.5) { dStrings.push(null); continue }
         const d = samplePath(node, l0, l1)
         dStrings.push(d)
+        routeLegs.push(d.slice(1).split('L').map(p => p.split(',').map(Number)))
         const segLen = l1 - l0
         const dash = segModes[`${period.id}:${i}`] === 'sea' ? [4, 3.2] : null
         let caseEl = null
@@ -941,6 +947,7 @@ export default function MapView({
     // ── Places: dots, regions, labels
     const regionG = mapG.append('g').attr('pointer-events', 'none')
     const altG    = mapG.append('g').attr('pointer-events', 'none')
+    const leadG   = mapG.append('g').attr('pointer-events', 'none')
     const dotsG   = mapG.append('g')
     const labsG   = mapG.append('g').attr('pointer-events', 'none')
 
@@ -952,15 +959,14 @@ export default function MapView({
       .filter(p => p.coords)
       .sort((a, b) => a.tier - b.tier)
 
-    const placedBoxes = []
+    const labels = { sites: [], regions: [], waters: [], dots: [], routes: routeLegs }
 
     // Water names: small italics in the river's own colour, under every other
     // label. WATER_LABELS picks open stretches, clear of the places.
     if (water) WATER_LABELS.forEach(({ text, at, turn, kmin }) => {
       const [x, y] = projection(at)
-      regionG.append('text')
+      const el = regionG.append('text')
         .attr('class', 'water-label')
-        .attr('data-kmin', kmin)
         .attr('transform', `translate(${x},${y}) rotate(${turn})`)
         .attr('text-anchor', 'middle')
         .attr('font-family', 'Cormorant Garamond, serif')
@@ -972,6 +978,8 @@ export default function MapView({
         .attr('stroke-opacity', 0.55)
         .attr('stroke-linejoin', 'round')
         .text(text)
+        .node()
+      labels.waters.push({ el, name: text, x, y, turn, kmin })
     })
 
     // Regions first: an area label under everything, never a dot.
@@ -979,21 +987,15 @@ export default function MapView({
       if (labelPlaceIds && !labelPlaceIds.has(place.id)) return
       const [x, y] = projection(place.coords)
       const isActive = activePlaceIds.has(place.id)
-      regionG.append('text')
+      const el = regionG.append('text')
         .attr('class', 'region-label')
         .attr('data-place', place.id)
-        // Tier decides how far in a region name waits before showing, like the
-        // point labels: the big lands at the opening view, the small districts
-        // once there is room for them.
-        .attr('data-kmin', labelPlaceIds || place.tier === 1 ? 0 : place.tier === 2 ? 1.8 : 3.2)
         .attr('x', x).attr('y', y)
         .attr('text-anchor', 'middle')
         .attr('dominant-baseline', 'middle')
         .attr('font-family', 'Cormorant Garamond, serif')
         .attr('font-style', 'italic')
         .attr('font-weight', 600)
-        .attr('font-size', 13)
-        .attr('letter-spacing', 1.8)
         .attr('fill', ink.region)
         .attr('fill-opacity', isActive ? 0.85 : 0.4)
         .attr('paint-order', 'stroke')
@@ -1001,6 +1003,15 @@ export default function MapView({
         .attr('stroke-opacity', 0.7)
         .attr('stroke-linejoin', 'round')
         .text(place.name.toUpperCase())
+        .node()
+      labels.regions.push({
+        el, id: place.id, name: place.name.toUpperCase(), x, y, tier: place.tier,
+        // Tier decides how far in a region name waits before showing, like the
+        // point labels: the big lands at the opening view, the small districts
+        // once there is room for them.
+        kmin: labelPlaceIds || place.tier === 1 ? 0 : place.tier === 2 ? 1.8 : 3.2,
+        keep: !!labelPlaceIds || place.tier === 1,
+      })
     })
 
     places.filter(p => p.kind !== 'region').forEach(place => {
@@ -1058,6 +1069,7 @@ export default function MapView({
         })
 
       if (!isActive) return
+      labels.dots.push({ id: place.id, x, y, r })
 
       // A contested place shows its rival identification as a second open ring,
       // joined by a dotted line, so the map does not quietly pick a side.
@@ -1076,46 +1088,42 @@ export default function MapView({
           .attr('fill', 'none').attr('stroke', ink.mark)
           .attr('stroke-width', 1).attr('stroke-opacity', 0.7)
           .attr('stroke-dasharray', '1.4 1.2')
+        labels.dots.push({ id: `${place.id}-alt`, x: ax, y: ay, r: r * 0.8 })
       }
 
-      // Labels: greedy placement for every tier, highest tier first, so the
-      // Canaan cluster (Shechem, Bethel, Moriah, Hebron within ~100 km) never
-      // stacks names on top of each other. In the reader, only the day's places.
+      // The name. In the reader, only the day's places, all of them in full.
       if (labelPlaceIds && !labelPlaceIds.has(place.id)) return
       const tier = labelPlaceIds ? 1 : place.tier
-      const size = tier === 1 ? 13 : tier === 2 ? 11 : 9
-      const { lx, ly, ta } = greedyLabelPos(x, y, place.name, size, placedBoxes)
       const label = labsG.append('text')
         .attr('class', `place-label label-t${tier}`)
         .attr('data-place', place.id)
-        .attr('data-cx', x).attr('data-cy', y).attr('data-dx', lx - x).attr('data-dy', ly - y)
-        .attr('x', lx).attr('y', ly)
-        .attr('text-anchor', ta)
         .attr('font-family', 'Cinzel, serif')
-        .attr('font-size', size)
         .attr('fill', tier === 3 ? ink.labelDim : ink.label)
         .attr('fill-opacity', tier === 1 ? 0.9 : tier === 2 ? 0.8 : 0.75)
         .attr('paint-order', 'stroke')
         .attr('stroke', haloColor)
         .attr('stroke-opacity', 0.75)
         .attr('stroke-linejoin', 'round')
-        .attr('opacity', tier === 1 ? null : 0)
       label.append('tspan').text(place.name)
       // Honesty in the label itself: a traditional site says so, and a
       // contested one says it is contested. These sit on a second line.
       const sub = CERTAINTY_SUB[cert]
-      if (sub && cert !== 'approximate') {
+      const second = sub && cert !== 'approximate' ? sub : null
+      if (second) {
         label.append('tspan')
           .attr('class', 'label-sub')
-          .attr('x', lx)
-          .attr('dy', 10)
           .attr('font-family', 'Cormorant Garamond, serif')
           .attr('font-style', 'italic')
-          .attr('font-size', 8.5)
-          .attr('letter-spacing', 0.4)
-          .text(sub)
+          .text(second)
       }
-      placedBoxes.push(labelBox(lx, ly, place.name, size, ta))
+      const line = leadG.append('line')
+        .attr('class', 'label-leader')
+        .attr('data-place', place.id)
+        .attr('stroke', ink.labelDim)
+      labels.sites.push({
+        el: label.node(), line: line.node(), id: place.id, name: place.name, sub: second, tier, x, y, r,
+        first: place.id === selectedEvent?.placeId, keep: !!labelPlaceIds || tier === 1,
+      })
     })
 
     // ── Traveller marker — comet head at the reveal front (positioned by the
@@ -1150,6 +1158,9 @@ export default function MapView({
     }
 
     applyZoomStyling(mapGRef.current, kRef.current)
+    measureLabels(labels)
+    labelsRef.current = labels
+    placeLabels(labels, kRef.current)
 
   }, [projection, pathGen, land, borders, water, activePeriods, selectedEventId, lineGen, theme, isLight, ink, segModes, labelPlaceIds])
 
@@ -1290,7 +1301,7 @@ export default function MapView({
     if (!mapGRef.current) return
     const g = d3.select(mapGRef.current)
     const k = kRef.current
-    const sp = k <= K_MARK_CAP ? Math.pow(k, 0.6) : k / MARK_CAP_S
+    const sp = markShrink(k)
 
     g.selectAll('.place-dot').each(function() {
       const el = d3.select(this)

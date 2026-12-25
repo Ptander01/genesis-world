@@ -3,6 +3,7 @@
 // are moved, and a moved name carries a leader line back to its dot.
 import * as d3 from 'd3'
 import { CERTAINTY_SUB, placeById } from './routes.js'
+import { overlaps, textWidth } from './labelLayout.js'
 
 export const INSET_W = 256
 export const INSET_H = 352
@@ -94,13 +95,6 @@ export const ROW = 12.5
 const DOT_GAP = 8
 const EDGE = 5
 
-let ctx
-function textWidth(text, font, track = 0) {
-  ctx ??= document.createElement('canvas').getContext('2d')
-  ctx.font = font
-  return ctx.measureText(text).width + track * text.length
-}
-
 // Move a stack's rows as little as possible until none overlap: rows that collide
 // merge into one block, centred on what its members wanted.
 function spread(items) {
@@ -121,8 +115,6 @@ function spread(items) {
     b.items.forEach(i => { i.y = y + i.h / 2; y += i.h })
   })
 }
-
-const overlaps = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0
 
 // A long land's name takes two lines, split at the space nearest its middle
 function twoLines(name) {
