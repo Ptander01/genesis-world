@@ -33,7 +33,7 @@ const FILTER_EDGE = 262               // .fp's right edge and a gap
 const CAPTION_HALF = 220 + 8          // half of .story-caption and a gap
 const ENTRY_H = 64                    // .story-entry and its margin
 const CHIP_W = 104
-const CAPTION_TALL = 470              // .story-caption with its scripture open
+const CAPTION_TALL = 400              // .story-caption at its tallest, scripture closed
 
 export function insetSlot(w, h, { eventOpen, storyOpen }) {
   const phone = w <= 768
