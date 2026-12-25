@@ -11,6 +11,8 @@
  * here is the Septuagint, the translation the New Testament writers quote.
  */
 
+import { topicBySlug } from '../data/context/index.js'
+
 // Blue Letter Bible numbers chapters through the whole Bible: Genesis 1 is 1,
 // Psalm 1 is 479.
 const BLB = { genesis: { slug: 'gen', offset: 0 }, psalm: { slug: 'psa', offset: 478 } }
@@ -134,6 +136,60 @@ const SACKS = [
   [31, 'vayetse', 'Vayetse'], [36, 'vayishlach', 'Vayishlach'], [40, 'vayeshev', 'Vayeshev'],
   [43, 'mikketz', 'Mikketz'], [47, 'vayigash', 'Vayigash'], [50, 'vayechi', 'Vayechi'],
 ]
+
+// The app's own Context studies, only where a study really discusses the chapter:
+// [chapter, study, what it says about this chapter]. A chapter can have two, or none.
+const STUDIES = [
+  [1, 'creation-and-flood', 'Genesis 1 beside Babylon’s creation story'],
+  [2, 'shape-of-genesis', 'The heading at 2:4, first of ten'],
+  [3, 'patterns-that-repeat', 'Where the road east begins'],
+  [4, 'patterns-that-repeat', 'The first pair of brothers'],
+  [5, 'shape-of-genesis', 'How to read a family list'],
+  [6, 'creation-and-flood', 'Why the flood comes, here and in Atrahasis'],
+  [7, 'creation-and-flood', 'Noah’s flood beside Gilgamesh'],
+  [8, 'creation-and-flood', 'The birds and the sacrifice, here and in Gilgamesh'],
+  [9, 'creation-and-flood', 'After the water: the bow in the cloud'],
+  [10, 'shape-of-genesis', 'What the list of nations is for'],
+  [11, 'shape-of-genesis', 'The family list that stops at Sarai'],
+  [12, 'reading-the-stories-well', 'Abram in Egypt, worked through'],
+  [13, 'patterns-that-repeat', 'Lot takes the road east'],
+  [15, 'between-the-pieces', 'What Abram saw, and who walked'],
+  [16, 'patterns-that-repeat', 'Hagar, and blessing that spills over'],
+  [17, 'between-the-pieces', 'Does Abram have a part?'],
+  [18, 'honor-and-hospitality', 'Why Abraham ran'],
+  [19, 'honor-and-hospitality', 'The same guests in Sodom'],
+  [20, 'reading-the-stories-well', 'The sister story again: how bad was the lie?'],
+  [21, 'patterns-that-repeat', 'Ishmael is not forgotten'],
+  [22, 'between-the-pieces', 'God swears again, after Moriah'],
+  [23, 'honor-and-hospitality', 'Why Abraham insists on paying'],
+  [24, 'honor-and-hospitality', 'Meeting at the well'],
+  [25, 'honor-and-hospitality', 'What a birthright was'],
+  [25, 'shape-of-genesis', 'Ishmael’s heading, then Isaac’s'],
+  [26, 'reading-the-stories-well', 'The sister story, a third time'],
+  [27, 'honor-and-hospitality', 'What a blessing was, and why Esau wept'],
+  [27, 'patterns-that-repeat', 'The garment and the goat'],
+  [29, 'honor-and-hospitality', 'Jacob at the well'],
+  [33, 'honor-and-hospitality', 'Esau, the one who ran'],
+  [34, 'honor-and-hospitality', 'Honor and shame after Shechem'],
+  [36, 'shape-of-genesis', 'Why Esau’s family gets its own section'],
+  [37, 'patterns-that-repeat', 'The garment and the goat, again'],
+  [38, 'reading-the-stories-well', 'Judah and Tamar, worked through'],
+  [39, 'patterns-that-repeat', 'Potiphar’s house, blessed because of Joseph'],
+  [41, 'patterns-that-repeat', 'Bread for all countries'],
+  [42, 'patterns-that-repeat', 'Who recognizes whom'],
+  [44, 'reading-the-stories-well', 'Judah offers himself'],
+  [45, 'patterns-that-repeat', 'How four stories of brothers end'],
+  [48, 'patterns-that-repeat', 'Jacob crosses his hands'],
+  [50, 'reading-the-stories-well', '“God meant it for good”'],
+]
+
+/** This app's own studies of a chapter: [{ slug, name, what, href }]. */
+export function appStudies(book, c) {
+  if (book !== 'genesis') return []
+  return STUDIES.filter(([ch]) => ch === c).map(([, slug, what]) => (
+    { slug, name: topicBySlug(slug)?.name, what, href: `#/context/${slug}` }
+  ))
+}
 
 // First row naming the chapter; a row with null chapters is the fallback
 const rowFor = (rows, c) => rows.find(([chapters]) => !chapters || chapters.includes(c))

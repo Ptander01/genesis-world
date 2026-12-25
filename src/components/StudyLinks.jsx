@@ -1,16 +1,23 @@
 import { useId, useState } from 'react'
-import { studyLinks } from '../lib/studyLinks.js'
+import { appStudies, studyLinks } from '../lib/studyLinks.js'
 
 /**
- * "Go deeper", at the end of a chapter: closed until asked for, so the reading
- * runs on undisturbed. Everything opens in a new tab, which leaves the reader
- * at the verse it was on.
+ * "Go deeper", at the end of a chapter. The app's own study of the chapter, when
+ * there is one, is always in view; the outside links stay closed until asked for,
+ * so the reading runs on undisturbed. Outside links open in a new tab. A study
+ * opens in this one, and the reader's saved place brings you back to the verse.
  */
 export default function StudyLinks({ book, chapter, cite }) {
   const [open, setOpen] = useState(false)
   const id = useId()
   return (
     <aside className={`gr-study${open ? ' gr-study--open' : ''}`} aria-label={`Study links for ${cite}`}>
+      {appStudies(book, chapter).map(s => (
+        <a key={s.slug} className="gr-study-own" href={s.href}>
+          <span className="gr-study-own-what">{s.what}</span>
+          <span className="gr-study-own-name">Study: {s.name} <span aria-hidden="true">→</span></span>
+        </a>
+      ))}
       <button type="button" className="gr-study-toggle" aria-expanded={open} aria-controls={id}
         onClick={() => setOpen(o => !o)}>
         <span className="gr-study-title">Go deeper on {cite}</span>

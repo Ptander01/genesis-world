@@ -1,6 +1,7 @@
-import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
+import { useState, useRef, useEffect, useLayoutEffect, useCallback, useMemo } from 'react'
 import MapView from './MapView'
 import ReaderTimeline from './ReaderTimeline.jsx'
+import ReaderTimelineCompact from './ReaderTimelineCompact.jsx'
 import NavTabs from './NavTabs.jsx'
 import ThemeToggle from './ThemeToggle.jsx'
 import StudyLinks from './StudyLinks.jsx'
@@ -8,6 +9,8 @@ import planIndex from '../data/reading-plan/index.json'
 import data from '../data/genesis-data.json'
 import { formatYear } from '../lib/years.js'
 import { verseStudyUrl } from '../lib/studyLinks.js'
+import { lastOpened, noteOpened, placeIn, readDays, savePlace, setDayRead } from '../lib/readingProgress.js'
+import { useMediaQuery } from '../lib/useMediaQuery.js'
 
 // Per-day verse text is lazy — you read one day at a time. Vite turns this glob
 // into one chunk per day.
@@ -24,8 +27,6 @@ const PLAN_YEAR = 2027
 const dateOf = day => new Date(PLAN_YEAR, 0, day)
 const dateLabel = day => dateOf(day).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })
 
-// With no day in the URL, open on today's reading when today is in the plan,
-// otherwise on the first day.
 function todaysIndex() {
   const now = new Date()
   if (now.getFullYear() !== PLAN_YEAR) return -1
@@ -33,10 +34,38 @@ function todaysIndex() {
   return DAYS.findIndex(d => d.day === doy)
 }
 
+// With no day in the URL: the day already open earlier today (coming back from a
+// study, or catching up on another day), else today's reading, else wherever the
+// reader was last, else the first day.
+function defaultIndex() {
+  const last = lastOpened()
+  const lastIdx = last ? DAYS.findIndex(d => d.day === last.day) : -1
+  if (last?.today && lastIdx >= 0) return lastIdx
+  const today = todaysIndex()
+  return today >= 0 ? today : Math.max(0, lastIdx)
+}
+
+// The verse at the top of the column is the reader's place. Resuming puts that
+// verse back at the same height, so the two must share this offset.
+const PLACE_TOP = 72
+const placeLabel = ref => {
+  const [book, c, v] = ref.split('-')
+  return `${book === 'psalm' ? 'Psalm' : 'Genesis'} ${c}:${v}`
+}
+
 // Genesis 1–11 is undated. While reading it the map's routes stay unrevealed —
 // a year just before Abram's birth hides every itinerary — rather than showing
 // all of the patriarchs' journeys at once over the story of the flood.
 const BEFORE_ABRAHAM = data.dateRange[0] - 1
+
+// A few days open on a year carried over from the day before. Whether it was an
+// estimate is then a question for the data: an estimate only if nothing dated to
+// that year rests on Genesis's own numbers.
+const DATED = [...data.periods.flatMap(p => p.waypoints ?? []), ...data.events, ...data.periodEvents]
+const carriedBasis = year => {
+  const same = DATED.filter(x => x.year === year)
+  return same.length && same.some(x => x.basis !== 'estimate') ? 'text' : 'estimate'
+}
 
 function loadDay(day) {
   const loader = DAY_FILES[`../data/reading-plan/day-${String(day).padStart(3, '0')}.json`]
@@ -86,7 +115,7 @@ function Passage({ passage, book, markAt, register, activeKey }) {
         return (
           <div key={`${v.c}:${v.v}`}>
             {m && <Mark mark={m.mark} on={m.key === activeKey} refCb={el => register(m.key, el)} />}
-            <p className="rd-v">
+            <p className="rd-v" data-ref={`${book}-${v.c}-${v.v}`}>
               <a
                 className={`rd-vn${turned ? ' rd-vn--chapter' : ''}`}
                 href={verseStudyUrl(book, v.c, v.v)}
@@ -118,9 +147,7 @@ function Passage({ passage, book, markAt, register, activeKey }) {
 export default function Reader({ theme = 'dark', onThemeChange, initialDay = null }) {
   const startIdx = useMemo(() => {
     const i = DAYS.findIndex(d => d.day === initialDay)
-    if (i >= 0) return i
-    const t = todaysIndex()
-    return t >= 0 ? t : 0
+    return i >= 0 ? i : defaultIndex()
   }, [initialDay])
 
   const [dayIdx, setDayIdx] = useState(startIdx)
@@ -129,6 +156,9 @@ export default function Reader({ theme = 'dark', onThemeChange, initialDay = nul
   const [loaded, setLoaded] = useState(null)
   const [active, setActive] = useState(0)
   const [indexOpen, setIndexOpen] = useState(false)
+  const [read, setRead] = useState(readDays)
+  const [noticeDoneFor, setNoticeDoneFor] = useState(null)
+  const narrow = useMediaQuery('(max-width: 820px)')
 
   const scrollerRef = useRef(null)
   const stopRefs = useRef([])
@@ -139,13 +169,14 @@ export default function Reader({ theme = 'dark', onThemeChange, initialDay = nul
   const fresh = loaded?.day === meta.day
   const day = fresh ? loaded.data : null
   const error = fresh ? loaded.error : null
+  const resumeAt = (fresh && loaded.resumeAt) || null
   const sections = useMemo(() => day?.sections ?? [], [day])
 
   // Load the active day, and prefetch the next one so paging forward is instant.
   useEffect(() => {
     let cancelled = false
     loadDay(meta.day)
-      .then(d => { if (!cancelled) setLoaded({ day: meta.day, data: d, error: null }) })
+      .then(d => { if (!cancelled) setLoaded({ day: meta.day, data: d, error: null, resumeAt: placeIn(meta.day) }) })
       .catch(e => { if (!cancelled) setLoaded({ day: meta.day, data: null, error: e.message }) })
     const next = DAYS[dayIdx + 1]
     if (next) loadDay(next.day).catch(() => {})
@@ -156,12 +187,67 @@ export default function Reader({ theme = 'dark', onThemeChange, initialDay = nul
   // loop back through the router.
   useEffect(() => {
     window.history.replaceState(null, '', `#/read/${meta.day}`)
+    noteOpened(meta.day)
   }, [meta.day])
 
   useEffect(() => {
     stopRefs.current = []
-    scrollerRef.current?.scrollTo({ top: 0 })
+    scrollerRef.current?.scrollTo({ top: 0, behavior: 'instant' })
   }, [meta.day])
+
+  // Pick up where this day was left. Runs before paint, so the top of the day
+  // never flashes by; again once the web fonts land, since they move every line,
+  // unless the reader has already started scrolling.
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current
+    if (!day || !resumeAt || !scroller) return
+    let live = true
+    const go = () => {
+      const el = live && scroller.querySelector(`[data-ref="${resumeAt}"]`)
+      if (!el) return
+      const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
+      scroller.scrollTo({ top: top - PLACE_TOP, behavior: 'instant' })
+    }
+    const stop = () => { live = false }
+    go()
+    document.fonts?.ready.then(go)
+    const takeover = ['wheel', 'touchstart', 'pointerdown', 'keydown']
+    takeover.forEach(t => window.addEventListener(t, stop, { passive: true }))
+    return () => { stop(); takeover.forEach(t => window.removeEventListener(t, stop)) }
+  }, [day, resumeAt])
+
+  // Keep the place as the day is read: the first verse still showing. Its first
+  // verse means the day hasn't been started, so nothing is kept.
+  useEffect(() => {
+    const scroller = scrollerRef.current
+    if (!day || !scroller) return
+    let timer = 0
+    const save = () => {
+      timer = 0
+      const line = scroller.getBoundingClientRect().top + PLACE_TOP + 2
+      const verses = [...scroller.querySelectorAll('[data-ref]')]
+      const i = verses.findIndex(el => el.getBoundingClientRect().bottom > line)
+      const el = i < 0 ? verses.at(-1) : verses[i]
+      savePlace(day.day, i === 0 ? null : el?.dataset.ref)
+    }
+    const onScroll = () => { timer ||= setTimeout(save, 250) }
+    // A phone can drop the page without another scroll or timer ever running.
+    const onHide = () => { if (document.hidden && timer) { clearTimeout(timer); save() } }
+    scroller.addEventListener('scroll', onScroll, { passive: true })
+    document.addEventListener('visibilitychange', onHide)
+    return () => {
+      clearTimeout(timer)
+      scroller.removeEventListener('scroll', onScroll)
+      document.removeEventListener('visibilitychange', onHide)
+    }
+  }, [day])
+
+  const showNotice = Boolean(resumeAt) && noticeDoneFor !== meta.day
+  useEffect(() => {
+    if (!showNotice) return
+    const t = setTimeout(() => setNoticeDoneFor(meta.day), 8000)
+    return () => clearTimeout(t)
+  }, [showNotice, meta.day])
 
   // Stops in document order: the section head, then its marks by verse.
   const { stops, markAt, indexOfKey } = useMemo(() => {
@@ -235,6 +321,15 @@ export default function Reader({ theme = 'dark', onThemeChange, initialDay = nul
     return null
   }, [stop, stops, active])
 
+  // A stop with no year of its own shows the last one the story reached, and must
+  // show it as firmly or as loosely ("c.") as it was given there.
+  const storyBasis = useMemo(() => {
+    for (let i = story ? stops.indexOf(story) : -1; i >= 0; i--) {
+      if (stops[i].kind !== 'psalm' && stops[i].yearBasis !== 'held') return stops[i].yearBasis
+    }
+    return carriedBasis(story?.year)
+  }, [story, stops])
+
   // Hold the last real position: several stops legitimately have no pin
   // (Eden, Nod, the Psalms), and jumping the map to nowhere is worse than
   // leaving it where the story last was.
@@ -247,18 +342,18 @@ export default function Reader({ theme = 'dark', onThemeChange, initialDay = nul
 
   const goDay = useCallback(d => {
     const i = DAYS.findIndex(x => x.day === d)
-    if (i >= 0) { setDayIdx(i); setIndexOpen(false) }
+    if (i >= 0) { setDayIdx(i); setIndexOpen(false); setNoticeDoneFor(null) }
   }, [])
 
   useEffect(() => {
     const onKey = e => {
       if (e.target.closest?.('input, textarea, button')) return
-      if (e.key === 'ArrowRight' && dayIdx < DAYS.length - 1) setDayIdx(dayIdx + 1)
-      if (e.key === 'ArrowLeft' && dayIdx > 0) setDayIdx(dayIdx - 1)
+      if (e.key === 'ArrowRight' && dayIdx < DAYS.length - 1) goDay(DAYS[dayIdx + 1].day)
+      if (e.key === 'ArrowLeft' && dayIdx > 0) goDay(DAYS[dayIdx - 1].day)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [dayIdx])
+  }, [dayIdx, goDay])
 
   const undated = story?.periodId === 'primeval'
   const mapYear = undated ? BEFORE_ABRAHAM : (story?.year ?? meta.year ?? BEFORE_ABRAHAM)
@@ -283,7 +378,8 @@ export default function Reader({ theme = 'dark', onThemeChange, initialDay = nul
             detailPeriodId={null}
             onMapReady={fn => {
               panToPlaceRef.current = fn
-              const first = DAYS[startIdx].startPlaceId
+              // Resuming can put the story further on before the map is ready.
+              const first = lastPannedRef.current ?? DAYS[startIdx].startPlaceId
               if (first) { lastPannedRef.current = first; fn(first) }
             }}
             theme={theme}
@@ -309,7 +405,7 @@ export default function Reader({ theme = 'dark', onThemeChange, initialDay = nul
             <div className="gr-dayhead-row">
               <span className="rd-kicker">
                 Day {meta.day} of {DAYS.length}
-                <span className="gr-daynum"> · {dateLabel(meta.day)}</span>
+                <span className="gr-daynum"> · {dateLabel(meta.day)}{read.has(meta.day) && ' · Read ✓'}</span>
               </span>
               <button className="gr-index-btn" type="button" onClick={() => setIndexOpen(o => !o)}>
                 {indexOpen ? 'Close index' : `All ${DAYS.length} days`}
@@ -324,11 +420,12 @@ export default function Reader({ theme = 'dark', onThemeChange, initialDay = nul
                 : <> · {formatYear(meta.year)}{meta.endYear !== meta.year && <>–{formatYear(meta.endYear)}</>}</>}
               {dayPlaces.length > 0 && <> · {dayPlaces.slice(0, 5).join(' · ')}{dayPlaces.length > 5 && ' …'}</>}
             </p>
-            <p className="gr-study-hint">Tap a verse number for its Hebrew. Context and more follow each chapter.</p>
+            <p className="gr-study-hint">Tap a verse number for its Hebrew. Studies and more follow each chapter.</p>
           </header>
 
           {indexOpen && (
             <nav className="gr-index" aria-label="Reading plan index">
+              <p className="gr-index-count">{read.size} of {DAYS.length} days read. Saved in this browser only.</p>
               {DAYS.map((d, i) => (
                 <button
                   key={d.day}
@@ -338,6 +435,7 @@ export default function Reader({ theme = 'dark', onThemeChange, initialDay = nul
                 >
                   <span className="gr-index-n">{d.day}</span>
                   <span className="gr-index-cite">{d.title} · {d.psalm}</span>
+                  {read.has(d.day) && <span className="gr-index-read">Read ✓</span>}
                   <span className="gr-index-v">{dateOf(d.day).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
                 </button>
               ))}
@@ -383,19 +481,29 @@ export default function Reader({ theme = 'dark', onThemeChange, initialDay = nul
 
           <footer className="gr-foot">
             <div className="rd-end-rule" />
+            {day && (
+              <button
+                type="button"
+                className={`gr-done${read.has(meta.day) ? ' gr-done--on' : ''}`}
+                aria-pressed={read.has(meta.day)}
+                onClick={() => setRead(setDayRead(meta.day, !read.has(meta.day)))}
+              >
+                {read.has(meta.day) ? `Day ${meta.day} read ✓` : `Mark day ${meta.day} as read`}
+              </button>
+            )}
             <div className="gr-pager">
               <button
                 type="button"
                 className="gr-page"
                 disabled={dayIdx === 0}
-                onClick={() => setDayIdx(dayIdx - 1)}
+                onClick={() => goDay(DAYS[dayIdx - 1].day)}
               >← Day {dayIdx > 0 ? DAYS[dayIdx - 1].day : ''}</button>
               <span className="gr-page-of">{dayIdx + 1} / {DAYS.length}</span>
               <button
                 type="button"
                 className="gr-page"
                 disabled={dayIdx === DAYS.length - 1}
-                onClick={() => setDayIdx(dayIdx + 1)}
+                onClick={() => goDay(DAYS[dayIdx + 1].day)}
               >Day {dayIdx < DAYS.length - 1 ? DAYS[dayIdx + 1].day : ''} →</button>
             </div>
             <p className="rd-end-note">
@@ -409,12 +517,34 @@ export default function Reader({ theme = 'dark', onThemeChange, initialDay = nul
         </div>
       </div>
 
-      <ReaderTimeline
-        days={DAYS}
-        activeDay={meta.day}
-        stop={story}
-        onPickDay={goDay}
-      />
+      {showNotice && (
+        <div className="gr-resume" role="status">
+          <span>Picked up at {placeLabel(resumeAt)}</span>
+          <button type="button" onClick={() => {
+            setNoticeDoneFor(meta.day)
+            scrollerRef.current?.scrollTo({ top: 0, behavior: 'instant' })
+          }}>Start of day</button>
+        </div>
+      )}
+
+      {narrow ? (
+        <ReaderTimelineCompact
+          days={DAYS}
+          activeDay={meta.day}
+          stop={story}
+          basis={storyBasis}
+          read={read}
+          onPickDay={goDay}
+        />
+      ) : (
+        <ReaderTimeline
+          days={DAYS}
+          activeDay={meta.day}
+          stop={story}
+          read={read}
+          onPickDay={goDay}
+        />
+      )}
     </div>
   )
 }

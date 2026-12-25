@@ -2,7 +2,8 @@
 // about the chapter it is linked from. Run after editing src/lib/studyLinks.js.
 //   node scripts/check-study-links.mjs
 // A few requests at a time per site, all sites at once: under a minute.
-import { studyLinks, verseStudyUrl } from '../src/lib/studyLinks.js'
+import { appStudies, studyLinks, verseStudyUrl } from '../src/lib/studyLinks.js'
+import { TOPICS, topicBySlug } from '../src/data/context/index.js'
 
 const PER_HOST = 4
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36'
@@ -15,6 +16,7 @@ const MIN_WORDS = 700
 const APP_PAGE = /bibleproject|stepbible|rabbisacks|zondervan|bemadiscipleship/
 const words = html => html.replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').split(/\s+/).length
 
+let bad = 0
 const jobs = new Map()
 const add = (url, c, what = '') => { if (!jobs.has(url)) jobs.set(url, [c, what]) }
 // An episode page must carry the title we print beside its link
@@ -27,11 +29,19 @@ for (const [book, n] of [['genesis', 50], ['psalm', 16]]) {
     if (groups.some(g => g.links.length === 0)) console.log(`EMPTY GROUP ${book} ${c}`)
   }
 }
+// The app's own studies: each one a chapter names must exist, and each be named
+const named = new Set()
+for (let c = 1; c <= 50; c++) {
+  for (const s of appStudies('genesis', c)) {
+    named.add(s.slug)
+    if (!topicBySlug(s.slug)) { bad++; console.log(`NO STUDY ${s.slug} (Genesis ${c})`) }
+  }
+}
+for (const t of TOPICS) if (!named.has(t.slug)) { bad++; console.log(`STUDY NEVER LINKED ${t.slug}`) }
 add(verseStudyUrl('genesis', 50, 26), 50)
 add(verseStudyUrl('psalm', 16, 11), 16)
 
 const byHost = Map.groupBy([...jobs], ([url]) => new URL(url).host)
-let bad = 0
 await Promise.all([...byHost].map(async ([host, list]) => {
   const queue = [...list]
   let ok = 0

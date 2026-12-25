@@ -4,6 +4,7 @@ import data from '../data/genesis-data.json'
 import TimelineDefs from './TimelineDefs'
 import { mat } from '../utils/timelineMaterial'
 import { formatYear, tickYear } from '../lib/years.js'
+import { DOMAIN, PERIODS, PRIMEVAL, prologueFraction } from '../lib/readerAxis.js'
 
 const M = mat('rtl')
 
@@ -26,24 +27,7 @@ const DAY_Y = 37          // the day-picker rail
 const DAY_H = 8
 const SVG_H = 52
 
-const DOMAIN = data.dateRange                 // [-2166, -1806]
 const xScale = d3.scaleLinear().domain(DOMAIN).range([AX0, X1])
-
-const PRIMEVAL = data.periods.find(p => !p.dateRange)
-
-// Dated periods, each assigned the first lane it fits in without overlapping.
-// Abraham (2166–1991) and Isaac & Jacob (2006–1899) overlap by fifteen years —
-// Abraham dies when the twins are fifteen — so they cannot share a lane without
-// one hiding the other.
-const PERIODS = (() => {
-  const laneEnds = []
-  return data.periods.filter(p => p.dateRange).map(p => {
-    let lane = laneEnds.findIndex(end => end <= p.dateRange[0])
-    if (lane < 0) { lane = laneEnds.length; laneEnds.push(p.dateRange[1]) }
-    else laneEnds[lane] = p.dateRange[1]
-    return { id: p.id, color: p.color, dr: p.dateRange, name: p.shortName, lane }
-  })
-})()
 
 // Every fifty years — except where the chronology caption sits at the right end.
 const CHRON_W = 120
@@ -60,12 +44,13 @@ const HINT_KEY = 'gw-reader-tl-hint'
  *   DAYS — an evenly spaced rail, one segment per reading day, 1–16.
  *
  * They are separate because the plan is non-uniform in time: days 1–3 have no
- * year at all, and day 16 alone spans fifty-three years.
+ * year at all, and day 16 alone spans fifty-three years. A day marked read shows
+ * as a filled dot on the rail. Phones get ReaderTimelineCompact instead.
  *
  * In the prologue the marker moves by narrative position (chapter and verse
  * through 1:1–11:26), never by an invented year.
  */
-export default function ReaderTimeline({ days, activeDay, stop, onPickDay }) {
+export default function ReaderTimeline({ days, activeDay, stop, read, onPickDay }) {
   // One tip for both rows. No <title> elements anywhere in this SVG: <title>
   // draws the browser's own unstyled tooltip, which duplicates or replaces this
   // pill. Accessible names come from aria-label instead.
@@ -84,10 +69,7 @@ export default function ReaderTimeline({ days, activeDay, stop, onPickDay }) {
   const year = inPrologue ? null : (stop?.year ?? null)
   let markerX = null
   if (inPrologue && PRIMEVAL) {
-    // 1:1 → 11:26, by chapter with the verse as a fraction of a chapter.
-    const [[c0], [c1]] = PRIMEVAL.span
-    const t = ((stop.chapter - c0) + Math.min(stop.verse ?? 1, 30) / 31) / (c1 - c0 + 1)
-    markerX = PRO_X0 + 8 + Math.max(0, Math.min(1, t)) * (PRO_X1 - PRO_X0 - 16)
+    markerX = PRO_X0 + 8 + prologueFraction(stop) * (PRO_X1 - PRO_X0 - 16)
   } else if (year != null) {
     markerX = xScale(Math.min(Math.max(year, DOMAIN[0]), DOMAIN[1]))
   }
@@ -250,13 +232,14 @@ export default function ReaderTimeline({ days, activeDay, stop, onPickDay }) {
           const on = i === activeIdx
           const hot = tip?.key === d.day
           const cite = `${d.title} · ${d.psalm}`
+          const done = read.has(d.day)
           return (
             <g key={d.day}
               className="gr-tl-tick"
               role="button"
-              aria-label={`Day ${d.day}: ${cite}`}
+              aria-label={`Day ${d.day}: ${cite}${done ? ', read' : ''}`}
               onClick={() => pick(i)}
-              onMouseEnter={() => setTip({ key: d.day, x, label: `Day ${d.day}`, sub: cite })}
+              onMouseEnter={() => setTip({ key: d.day, x, label: `Day ${d.day}${done ? ' · read' : ''}`, sub: cite })}
               onMouseLeave={() => clear(d.day)}
             >
               {/* Full-height hit target — the tick itself is 1px wide */}
@@ -266,6 +249,9 @@ export default function ReaderTimeline({ days, activeDay, stop, onPickDay }) {
                 strokeWidth={on ? 2.2 : 1}
                 strokeOpacity={on ? 1 : (hot ? 0.95 : 0.45)}
                 vectorEffect="non-scaling-stroke" shapeRendering="crispEdges" />
+              {done && !on && (
+                <circle cx={x} cy={DAY_Y + DAY_H / 2} r={3} fill="var(--accent)" fillOpacity={hot ? 1 : 0.8} />
+              )}
             </g>
           )
         })}

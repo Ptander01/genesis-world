@@ -67,13 +67,15 @@ Root.jsx                 — hash router; theme; hero/tour flags; the one <Analy
 │   └── PlayControls.jsx
 ├── Reader.jsx     (#/read, #/read/<day>)
 │   ├── MapView.jsx      — reused, fitMode="slice", labels only the day's places
-│   ├── StudyLinks.jsx   — "Go deeper" card after each chapter and Psalm
-│   └── ReaderTimeline.jsx — Before Abraham band + BC axis, and a DAYS rail
+│   ├── StudyLinks.jsx   — the app's own studies, then "Go deeper", after each chapter and Psalm
+│   ├── ReaderTimeline.jsx — Before Abraham band + BC axis, and a DAYS rail (above 820px)
+│   └── ReaderTimelineCompact.jsx — the phone's one-line bar and its sheet (820px and below)
 └── ContextPane.jsx (#/context) — six studies, from src/data/context/
 ```
 
 Storage keys: `gw-theme`, `gw-entered` (session), `gw-tour-done`,
-`gw-reader-tl-hint`, `gw-scripture-cache-v1` (session).
+`gw-reader-tl-hint`, `gw-reading-v1` (days read, places kept, last day open),
+`gw-scripture-cache-v1` (session).
 
 ### Data — `src/data/genesis-data.json` (hand-curated)
 
@@ -149,8 +151,8 @@ map every render. The hover glow is set as attributes with no transition.
 
 Plan: **"One Story That Leads to Jesus — Reading Plan 2027"** (canonical order,
 one Psalm a day). Genesis is plan days 1–16; day numbers are day-of-year, so a
-day has a date (`dateLabel`). With no day in the URL the reader opens on today's
-day if it is in the plan.
+day has a date (`dateLabel`). With no day in the URL the reader opens on the day
+already open earlier today, else today's, else the last one open (`defaultIndex`).
 
 The generator holds the plan table verbatim and emits `index.json` plus
 `day-NNN.json` (zero-padded). It checks every Genesis chapter is read exactly
@@ -174,10 +176,19 @@ Abram's birth so no route is revealed over the flood.
 `Root.jsx` keys the Reader by the requested day so a link to another day
 remounts it; the reader's own paging uses `replaceState` (no hashchange).
 
+**Progress** (`src/lib/readingProgress.js`): a day is marked read by hand at its
+foot, never by scrolling. An unfinished day reopens at the first verse that was
+showing: a verse id (`data-ref`), never a scroll offset, since a day's height
+changes with the screen and the fonts. Restoring and saving share `PLACE_TOP`.
+Marking a day read drops its place. It is per browser, and the index says so.
+
 ReaderTimeline: an undated **Before Abraham** band (narrative position, by
 chapter/verse) left of a linear BC axis; periods in two lanes because they
 overlap; the chronology named on the axis with the alternative on hover; an
-evenly spaced DAYS rail (positioned by year, days would pile up).
+evenly spaced DAYS rail (positioned by year, days would pile up). Its SVG
+stretches to fit, which made its labels unreadable on a phone, so at 820px and
+below `ReaderTimelineCompact` replaces it, in plain HTML. Both read the axis from
+`src/lib/readerAxis.js`.
 
 Layout is Jesus's World's: a real 50/50 split above 820px with
 `fitMode="slice"`, overlay below. Verse text uses `white-space: pre-line` —
@@ -225,6 +236,10 @@ Fee & Stuart, Bailey, and Richards & O'Brien were not read in full: they are
 paraphrased from summaries, reviews and publisher descriptions, never quoted.
 
 ### Study links (`src/lib/studyLinks.js`)
+
+`STUDIES` maps chapters to the app's own Context studies, only where a study
+really discusses that chapter. Add rows when a study is added: the checker fails
+on a study no chapter links to.
 
 Patrick prefers BEMA, BibleProject and Fee & Stuart (the Jesus's World Context
 sources) to older Protestant commentaries; Matthew Henry, Spurgeon and BibleRef
