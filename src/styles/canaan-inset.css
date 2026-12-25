@@ -1,0 +1,87 @@
+/* The Canaan inset on the atlas: a small map card, or a button where the pane has
+   no room for one. Where it stands is decided in src/lib/canaanInset.js. */
+.canaan-inset {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 14;                       /* under the event panel and story card (15) */
+  cursor: zoom-in;
+  transition: opacity 0.35s ease, visibility 0.35s;
+}
+.canaan-inset--card {
+  overflow: hidden;
+  border-radius: var(--radius-panel);
+  box-shadow: var(--panel-shadow);
+}
+/* The panel shadow's rim is inset, so it needs a layer above the map to show */
+.canaan-inset--card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 34%, transparent);
+  pointer-events: none;
+}
+.canaan-inset--left { left: 262px; right: auto; }
+.canaan-inset--beside { right: 348px; }
+.canaan-inset--away {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.canaan-inset__map { display: block; }
+.canaan-inset__place { cursor: pointer; }
+.canaan-inset__name { font-family: var(--font-display); }
+.canaan-inset__land,
+.canaan-inset__sub { font-family: var(--font-serif); font-style: italic; }
+.canaan-inset__land { font-weight: 600; }
+.canaan-inset__scale text {
+  font-family: var(--font-display);
+  font-size: 8.5px;
+  letter-spacing: 1px;
+}
+
+.canaan-inset__btn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  cursor: inherit;
+}
+.canaan-inset--card .canaan-inset__btn { position: absolute; top: 12px; left: 12px; }
+.canaan-inset__btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+.canaan-inset--chip .canaan-inset__btn {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--panel-bg-solid);
+  box-shadow: var(--panel-shadow);
+  font-size: 10px;
+  letter-spacing: 1.5px;
+  cursor: pointer;
+}
+@media (max-width: 768px) {
+  .canaan-inset--chip { top: 10px; right: 10px; }
+}
+
+/* Opening the passage on the story card can carry it up to where the button is */
+.map-container:has(.story-caption .scr-panel) .canaan-inset--beside { display: none; }
+@media (max-width: 768px) {
+  .map-container:has(.story-caption .scr-panel) .canaan-inset--chip { display: none; }
+}
+
+/* The area the card covers, outlined on the main map while the card is showing */
+.map-frame { opacity: 0; transition: opacity 0.35s ease; }
+.map-container:has(.canaan-inset--card:not(.canaan-inset--away)) .map-frame { opacity: 0.55; }
+
+@media (prefers-reduced-motion: reduce) {
+  .canaan-inset, .map-frame { transition: none; }
+}
