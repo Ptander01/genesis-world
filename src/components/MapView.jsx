@@ -3,6 +3,8 @@ import * as d3 from 'd3'
 import * as topojson from 'topojson-client'
 import countries50m from 'world-atlas/countries-50m.json'
 import data from '../data/genesis-data.json'
+import relief from '../data/relief.json'
+import { MAP_INK } from '../lib/mapInk'
 
 const W = 1200
 const H = 680
@@ -35,34 +37,6 @@ function haversineKm([lon1, lat1], [lon2, lat2]) {
 const PERIOD_COLORS = Object.fromEntries(data.periods.map(p => [p.id, {
   primary: p.color, dim: p.colorDim, light: p.colorLight,
 }]))
-
-// The map's own palette. Hardcoded here rather than in tokens.css because d3
-// writes these as attributes, per theme. The ground is deliberately desaturated —
-// umber on dark, parchment on light — so the period routes and the place marks
-// carry the colour; the crimson belongs to the chrome, not the land.
-const MAP_INK = {
-  dark: {
-    sea: '#0c0b0d', land: '#2b241c', coast: '#5c4c3a', halo: '#110d0b',
-    border: '#3b3127', graticule: '#1b1613',
-    highland: '#e6cfa0', rift: '#050304',
-    // Place marks: gold for "on", as the chrome is; a desaturated stone for the
-    // rest. `dotRim` is the ground colour, so a dot reads as cut out of it.
-    mark: '#d4a85a', markDim: '#a89a88', dotRim: '#120d0b', label: '#d4a85a', labelDim: '#b6a690',
-    region: '#c7aaa3', glow: '#f0c878', caseToward: '#0f0b09', inkToward: '#f4ebe4',
-    scale: '#94706a', castFlood: '#000',
-  },
-  light: {
-    sea: '#c6cccb', land: '#dccfb3', coast: '#9b8c74', halo: '#ece3d0',
-    border: '#b6a78e', graticule: '#a9a698',
-    highland: '#fff7e4', rift: '#5d5a58',
-    // Gold reads olive on parchment, so the light theme's "on" is the crimson
-    // accent — the same switch tokens.css makes for the chrome.
-    mark: '#8e1f2b', markDim: '#7d6f62', dotRim: '#f3ecdf', label: '#7a1a25', labelDim: '#6a5d50',
-    region: '#5e4440', glow: '#b3313f', caseToward: '#f6efe9', inkToward: '#2b1a1a',
-    scale: '#8c726b', castFlood: '#6b5a3a',
-  },
-}
-
 
 // ── Route segment helpers (sea/land split rendering + progressive reveal) ──
 
@@ -234,17 +208,12 @@ function applyZoomStyling(mapGEl, k) {
   // Natural-feature hierarchy, strongest to faintest: coastline, modern
   // country borders, graticule. Modern borders sit near the bottom: they are
   // anachronistic on a map of the patriarchs.
-  // Contours fade in with zoom. At the opening view they would read as hatching
-  // over the whole land mass; by k=3 there is room for them to be terrain.
-  const contourOp = Math.max(0, Math.min(0.5, (k - 1.4) * 0.34))
-  g.selectAll('.map-contour')
-    .attr('stroke-opacity', contourOp)
-    .attr('stroke-width', function () {
-      return (this.dataset.level === '0' ? 0.5 : 0.35) / s
-    })
   g.selectAll('.map-coast').attr('stroke-width', 1.1 / s)
-  g.selectAll('.map-lake').attr('stroke-width', 1.1 / s)
-  g.selectAll('.map-river').attr('stroke-width', 0.8 / s)
+  g.selectAll('.map-lake').attr('stroke-width', 0.7 / s)
+  g.selectAll('.map-river').attr('stroke-width', 1.1 / s)
+  g.selectAll('.water-label').attr('font-size', 11.5 / k).attr('stroke-width', 2 / k)
+    .attr('letter-spacing', 0.8 / k)
+    .attr('opacity', function () { return k >= +this.dataset.kmin ? 0.9 : 0 })
   g.selectAll('.alt-link').attr('stroke-width', 0.8 / s)
   g.selectAll('.map-borders').attr('stroke-width', 0.5 / s)
   g.selectAll('.map-graticule').attr('stroke-width', 0.4 / s)
@@ -375,8 +344,7 @@ function getPlayZoom(location) {
 
 // How close to come in when the reader or search pans to a place. Regions are
 // lands, not points, so they get a wider frame.
-// Outside Canaan the places are far apart and the ground has little to show
-// until the river and terrain layers land, so the frame stays wider there —
+// Outside Canaan the places are far apart, so the frame stays wider there —
 // enough to keep a coastline or a neighbouring place in view.
 function panScaleFor(place) {
   if (place.kind === 'region') return 1.8
@@ -416,6 +384,16 @@ function ScaleBar({ projection, theme, fitMode }) {
   )
 }
 
+// Where the water names sit, at what slant, and how far in before they show.
+const WATER_LABELS = [
+  { text: 'Euphrates',      at: [40.25, 34.55], turn: 40,  kmin: 0 },
+  { text: 'Tigris',         at: [43.75, 35.35], turn: 62,  kmin: 0 },
+  { text: 'Nile',           at: [31.2, 28.7],   turn: 62,  kmin: 0 },
+  { text: 'Jordan',         at: [35.60, 32.45], turn: 90,  kmin: 4 },
+  { text: 'Sea of Galilee', at: [35.66, 32.80], turn: 0,   kmin: 5 },
+  { text: 'Dead Sea',       at: [35.51, 31.66], turn: 100, kmin: 6 },
+]
+
 const CERTAINTY_SUB = {
   traditional: 'traditional site',
   contested: 'location contested',
@@ -451,6 +429,7 @@ export default function MapView({
   const ink = MAP_INK[isLight ? 'light' : 'dark']
   const svgRef      = useRef(null)
   const mapGRef     = useRef(null)
+  const groundRef   = useRef(null)
   const containerRef = useRef(null)
   const kRef        = useRef(1)
   const zoomRef     = useRef(null)
@@ -472,19 +451,31 @@ export default function MapView({
   // rasterising the uncropped path made the rebuild visible for seconds. Cropped,
   // the swap is imperceptible. See scripts/crop-basemap.mjs.
   //
-  // `water` and `terrain` are the slots for the Fertile Crescent rivers and
-  // relief (January). Jesus's World's Levant-only layers were dropped rather than
-  // shown patchily at this scale; until the new generators land both stay null
-  // and the map draws without them.
+  // The rivers and lakes come in the same swap, so there is one rebuild, not two.
   const [hiBasemap, setHiBasemap] = useState(null)
-  const water = null
-  const terrain = null
+  const [water, setWater] = useState(null)
+  // The deepest zoom reached, as the `minK` of the finest relief sheet it calls
+  // for; -1 until the page is idle. It only rises, so a sheet once fetched stays.
+  const [reliefK, setReliefK] = useState(-1)
+  const reliefReadyRef = useRef(false)
+  const wantRelief = k => {
+    if (!reliefReadyRef.current) return
+    const need = Math.max(...relief.sheets.map(s => s.minK).filter(m => m <= Math.max(k, 0)))
+    setReliefK(prev => Math.max(prev, need))
+  }
   useEffect(() => {
     let cancelled = false
     const load = () => {
-      import('../data/basemap-crescent.json')
-        .then(m => { if (!cancelled) setHiBasemap(m.default ?? m) })
-        .catch(() => {}) // 50m stays if the fetch fails
+      reliefReadyRef.current = true
+      wantRelief(kRef.current)
+      Promise.all([
+        import('../data/basemap-crescent.json').catch(() => null), // 50m stays if the fetch fails
+        import('../data/water-crescent.json').catch(() => null),
+      ]).then(([base, wet]) => {
+        if (cancelled) return
+        if (base) setHiBasemap(base.default ?? base)
+        if (wet) setWater(wet.default ?? wet)
+      })
     }
     const ric = window.requestIdleCallback
     const id = ric ? ric(load, { timeout: 8000 }) : setTimeout(load, 3000)
@@ -542,10 +533,10 @@ export default function MapView({
   // against the 50m land (always bundled; independent of the lazy basemap swap),
   // so the classification never shifts when the crisper basemap arrives.
   // A leg is a sea crossing if it leaves the land mass *or* crosses inland
-  // water. In Jesus's World the second half was missing until the water layer
-  // existed, and 0 of 42 legs classified as sea. No Genesis itinerary crosses
-  // open water, so every leg should come back 'land' — worth re-checking once
-  // the Fertile Crescent water layer lands.
+  // water. It samples the straight line between two stops, so a road that follows
+  // a bay can look like a crossing: a waypoint's `by` overrides it (Dothan to Egypt
+  // cuts the corner of the Mediterranean, but Joseph went with a camel caravan,
+  // 37:25-28). With that, every Genesis leg is 'land'.
   const segModes = useMemo(() => {
     const landTest = topojson.feature(countries50m, countries50m.objects.land)
     const lakePolys = (water?.lakes ?? []).map(l => ({
@@ -566,7 +557,7 @@ export default function MapView({
         ;[0.25, 0.5, 0.75].forEach(t => {
           if (!onLand([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t])) sea++
         })
-        modes[`${j.id}:${i}`] = sea >= 2 ? 'sea' : 'land'
+        modes[`${j.id}:${i}`] = wps[i + 1].by ?? (sea >= 2 ? 'sea' : 'land')
       }
     })
     return modes
@@ -590,7 +581,9 @@ export default function MapView({
         const t = event.transform
         kRef.current = t.k
         mapG.attr('transform', t)
+        d3.select(groundRef.current).attr('transform', t)
         applyZoomStyling(mapGRef.current, t.k)
+        wantRelief(t.k)
       })
 
     zoomRef.current = zoom
@@ -651,6 +644,18 @@ export default function MapView({
     // Halo behind labels — sits between the theme's land and sea tones
     const haloColor = ink.halo
 
+    // ── Sea. The land itself is the ground group underneath (flat colour, then the
+    // relief images), which outlives this rebuild; here the sea is painted over it
+    // as one big rectangle with the land cut out. That way the relief needs neither
+    // a clip path nor a blend mode, and the coast stays a crisp vector.
+    const landPathD = pathGen(land)
+    mapG.append('path')
+      .attr('class', 'map-sea')
+      .attr('d', `M-9000,-9000H9000V9000H-9000Z${landPathD}`)
+      .attr('fill-rule', 'evenodd')
+      .attr('fill', ink.sea)
+      .attr('stroke', 'none')
+
     // ── Graticule
     mapG.append('path')
       .datum(d3.geoGraticule().step([5, 5])())
@@ -660,58 +665,6 @@ export default function MapView({
       .attr('stroke', ink.graticule)
       .attr('stroke-width', 0.5)
       .attr('opacity', 0.4)
-
-    // ── Land
-    const landPathD = pathGen(land)
-    mapG.append('path')
-      .attr('d', landPathD)
-      .attr('fill', ink.land)
-      .attr('stroke', 'none')
-
-    // ── Terrain relief — impressionistic elevation shading, clipped to the land
-    // silhouette, standing in until the Fertile Crescent hillshade is built. The
-    // story's geography is a ring of highlands around a lowland arc: the Taurus
-    // and the Armenian highlands to the north, the Zagros to the east, the
-    // Lebanon and the Judean hills along the west, Sinai's granite to the south —
-    // with the Tigris–Euphrates plain and the Jordan rift low between them. Soft
-    // radial gradients only: this is a sketch of where the high ground is, not a
-    // claim of surveyed contours.
-    mapG.append('clipPath').attr('id', 'map-relief-clip')
-      .append('path').attr('d', landPathD)
-    const reliefG = mapG.append('g')
-      .attr('clip-path', 'url(#map-relief-clip)')
-      .style('pointer-events', 'none')
-
-    // A near-black hollow reads as depth on the dark theme's already-dark land,
-    // but the same treatment on parchment reads as a dirty stain — light mode gets
-    // a lighter slate at a fraction of the weight.
-    const RIFT_MULT = isLight ? 0.45 : 1
-    const RELIEF_HIGHLANDS = [
-      // [lon, lat, radiusPx at k=1, weight]
-      // Kept faint: at the opening view these are a hint of high ground, and
-      // any stronger they read as fog blotches rather than terrain.
-      [37.6, 37.9, 120, 0.08],  // Taurus
-      [43.2, 39.0, 140, 0.09],  // Armenian highlands (Urartu)
-      [46.8, 34.6, 150, 0.08],  // Zagros
-      [35.9, 34.0, 45, 0.08],   // Lebanon and Anti-Lebanon
-      [35.15, 31.7, 26, 0.08],  // Judean and Samarian hills
-      [35.85, 31.0, 40, 0.07],  // Transjordan plateau (Moab, Edom)
-      [33.9, 28.7, 60, 0.08],   // Sinai massif
-    ]
-    const RELIEF_RIFT = [
-      [35.48, 31.5, 14, 0.30 * RIFT_MULT],  // Dead Sea — the lowest land on earth
-      [35.56, 32.2, 10, 0.16 * RIFT_MULT],  // Jordan valley
-    ]
-    const relief = (list, color, prefix) => list.forEach(([lon, lat, r, op], i) => {
-      const [x, y] = projection([lon, lat])
-      const gid = `${prefix}-${i}`
-      const grad = reliefG.append('radialGradient').attr('id', gid)
-      grad.append('stop').attr('offset', '0%').attr('stop-color', color).attr('stop-opacity', op)
-      grad.append('stop').attr('offset', '100%').attr('stop-color', color).attr('stop-opacity', 0)
-      reliefG.append('circle').attr('cx', x).attr('cy', y).attr('r', r).attr('fill', `url(#${gid})`)
-    })
-    relief(RELIEF_HIGHLANDS, ink.highland, 'relief-hi')
-    relief(RELIEF_RIFT, ink.rift, 'relief-rift')
 
     // ── Coastline stroke — sharpens the sea/land edge
     mapG.append('path')
@@ -736,66 +689,8 @@ export default function MapView({
       .attr('flood-color', ink.castFlood)
       .attr('flood-opacity', isLight ? 0.3 : 0.55)
 
-    // ── Hillshade + contours + inland water: slots for the January generators
-    // (Fertile Crescent terrain at z7–8; the Euphrates, Tigris, Nile, Jordan and
-    // Dead Sea, with modern reservoirs excluded). Both are null until then.
-    if (terrain?.hillshade) {
-      const hs = terrain.hillshade
-      const [hx0, hy0] = projection([hs.bounds.west, hs.bounds.north])
-      const [hx1, hy1] = projection([hs.bounds.east, hs.bounds.south])
-      mapG.append('image')
-        .attr('class', 'map-hillshade')
-        .attr('href', hs.src)
-        .attr('x', hx0).attr('y', hy0)
-        .attr('width', hx1 - hx0).attr('height', hy1 - hy0)
-        .attr('preserveAspectRatio', 'none')
-        .attr('opacity', isLight ? 0.3 : 0.42)
-        .style('mix-blend-mode', isLight ? 'multiply' : 'soft-light')
-        .attr('pointer-events', 'none')
-    }
-    if (terrain?.levels) {
-      const contourG = mapG.append('g').attr('class', 'map-contours')
-      terrain.levels.forEach(({ level, lines }) => {
-        if (!lines?.length) return
-        contourG.append('path')
-          .attr('class', 'map-contour')
-          .attr('data-level', level)
-          .attr('d', pathGen({ type: 'MultiLineString', coordinates: lines }))
-          .attr('fill', 'none')
-          .attr('stroke', ink.coast)
-          .attr('stroke-width', level === 0 ? 0.5 : 0.35)
-          .attr('stroke-linejoin', 'round')
-          .attr('stroke-opacity', 0)   // zoom decides; see applyZoomStyling
-      })
-    }
-    if (water) {
-      const waterG = mapG.append('g').attr('class', 'map-water')
-      water.lakes?.forEach(lake => {
-        waterG.append('path')
-          .attr('class', 'map-lake')
-          .attr('data-lake', lake.id)
-          .attr('d', pathGen({ type: 'Polygon', coordinates: lake.rings }))
-          .attr('fill', ink.sea)
-          .attr('fill-opacity', 0.95)
-          .attr('stroke', ink.coast)
-          .attr('stroke-width', 1.1)
-          .attr('stroke-opacity', 0.9)
-      })
-      water.rivers?.forEach(river => {
-        waterG.append('path')
-          .attr('class', 'map-river')
-          .attr('data-river', river.id)
-          .attr('d', pathGen({ type: 'MultiLineString', coordinates: river.lines }))
-          .attr('fill', 'none')
-          .attr('stroke', ink.coast)
-          .attr('stroke-width', 0.8)
-          .attr('stroke-opacity', 0.85)
-          .attr('stroke-linecap', 'round')
-          .attr('stroke-linejoin', 'round')
-      })
-    }
-
-    // ── Country borders — modern, so anachronistic here: kept faint and low.
+    // ── Country borders — modern, so anachronistic here: kept faint and low, and
+    // under the water, or one runs down the middle of the Dead Sea.
     mapG.append('path')
       .datum(borders)
       .attr('d', pathGen)
@@ -804,6 +699,31 @@ export default function MapView({
       .attr('stroke', ink.border)
       .attr('stroke-width', 0.5)
       .attr('stroke-opacity', 0.6)
+
+    // ── Rivers and lakes. Rivers first, so a lake covers the line that enters it.
+    if (water) {
+      const waterG = mapG.append('g').attr('class', 'map-water').attr('pointer-events', 'none')
+      water.rivers.forEach(river => {
+        waterG.append('path')
+          .attr('class', 'map-river')
+          .attr('data-river', river.id)
+          .attr('d', pathGen({ type: 'MultiLineString', coordinates: river.lines }))
+          .attr('fill', 'none')
+          .attr('stroke', ink.river)
+          .attr('stroke-opacity', 0.75)
+          .attr('stroke-linecap', 'round')
+          .attr('stroke-linejoin', 'round')
+      })
+      water.lakes.forEach(lake => {
+        waterG.append('path')
+          .attr('class', 'map-lake')
+          .attr('data-lake', lake.id)
+          .attr('d', pathGen({ type: 'MultiPolygon', coordinates: lake.rings.map(r => [r]) }))
+          .attr('fill', ink.sea)
+          .attr('stroke', ink.river)
+          .attr('stroke-opacity', 0.6)
+      })
+    }
 
     // ── Period routes
     const linesG = mapG.append('g')
@@ -1095,6 +1015,26 @@ export default function MapView({
 
     const placedBoxes = []
 
+    // Water names: small italics in the river's own colour, under every other
+    // label. WATER_LABELS picks open stretches, clear of the places.
+    if (water) WATER_LABELS.forEach(({ text, at, turn, kmin }) => {
+      const [x, y] = projection(at)
+      regionG.append('text')
+        .attr('class', 'water-label')
+        .attr('data-kmin', kmin)
+        .attr('transform', `translate(${x},${y}) rotate(${turn})`)
+        .attr('text-anchor', 'middle')
+        .attr('font-family', 'Cormorant Garamond, serif')
+        .attr('font-style', 'italic')
+        .attr('font-weight', 600)
+        .attr('fill', ink.riverLabel)
+        .attr('paint-order', 'stroke')
+        .attr('stroke', haloColor)
+        .attr('stroke-opacity', 0.55)
+        .attr('stroke-linejoin', 'round')
+        .text(text)
+    })
+
     // Regions first: an area label under everything, never a dot.
     places.filter(p => p.kind === 'region').forEach(place => {
       if (labelPlaceIds && !labelPlaceIds.has(place.id)) return
@@ -1272,7 +1212,7 @@ export default function MapView({
 
     applyZoomStyling(mapGRef.current, kRef.current)
 
-  }, [projection, pathGen, land, borders, water, terrain, activePeriods, selectedEventId, placeById, lineGen, theme, isLight, ink, segModes, labelPlaceIds])
+  }, [projection, pathGen, land, borders, water, activePeriods, selectedEventId, placeById, lineGen, theme, isLight, ink, segModes, labelPlaceIds])
 
   // ── Progressive reveal — synchronized to timelineYear ─────────────────
   useEffect(() => {
@@ -1463,6 +1403,22 @@ export default function MapView({
           </filter>
         </defs>
         <rect width={W} height={H} fill={ink.sea} />
+        {/* The ground: land colour, then the shaded relief. Kept out of the d3
+            group because that one is emptied and rebuilt whenever a filter or the
+            day changes, and a rebuilt <image> blinks. */}
+        <g ref={groundRef} pointerEvents="none">
+          <rect x={-9000} y={-9000} width={18000} height={18000} fill={ink.land} />
+          {relief.sheets.filter(s => s.minK <= reliefK).map(s => {
+            const [x0, y0] = projection([s.bounds.west, s.bounds.north])
+            const [x1, y1] = projection([s.bounds.east, s.bounds.south])
+            const src = s.src[isLight ? 'light' : 'dark']
+            return (
+              <image key={src} className="map-relief" data-sheet={s.id} href={src}
+                x={x0} y={y0} width={x1 - x0} height={y1 - y0} preserveAspectRatio="none"
+                onLoad={e => { e.currentTarget.style.opacity = 1 }} />
+            )
+          })}
+        </g>
         <g ref={mapGRef} />
       </svg>
 

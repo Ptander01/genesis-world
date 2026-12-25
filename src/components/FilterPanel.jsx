@@ -224,6 +224,14 @@ export default function FilterPanel({
           <a href="https://www.openbible.info/geo/" target="_blank" rel="noreferrer">OpenBible.info</a>
           {' '}(CC BY 4.0)
         </div>
+        <div className="fp-attr-credit">
+          Rivers and coasts are modern lines; the Dead Sea is a provisional
+          reconstruction. Relief from SRTM and GMTED2010, courtesy of the U.S.
+          Geological Survey, and ETOPO1, NOAA. Water and coasts from Natural Earth
+          and ©{' '}
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>
+          {' '}(ODbL)
+        </div>
       </aside>
     </>
   )

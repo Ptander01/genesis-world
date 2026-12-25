@@ -108,7 +108,7 @@
         { "placeId": "hebron", "year": -1899, "basis": "text", "durationDays": 20, "note": "Joseph, 17, sent from the valley of Hebron to find his brothers", "ref": "Gen 37:14" },
         { "placeId": "shechem", "year": -1899, "basis": "text", "durationDays": 2, "note": "Wandering in the fields near Shechem", "ref": "Gen 37:12-15" },
         { "placeId": "dothan", "year": -1899, "basis": "text", "durationDays": 2, "note": "Thrown into the pit and sold to Ishmaelite traders", "ref": "Gen 37:17-28" },
-        { "placeId": "egypt", "year": -1899, "basis": "text", "durationDays": 4700, "note": "Potiphar's house, then prison; raised at 30 before Pharaoh (1886 BC)", "ref": "Gen 39:1" },
+        { "placeId": "egypt", "year": -1899, "basis": "text", "durationDays": 4700, "by": "land", "note": "Potiphar's house, then prison; raised at 30 before Pharaoh (1886 BC)", "ref": "Gen 39:1" },
         { "placeId": "on", "year": -1886, "basis": "text", "durationDays": 3300, "note": "Married to Asenath, daughter of the priest of On; Manasseh and Ephraim born before the famine", "ref": "Gen 41:45-52" },
         { "placeId": "goshen", "year": -1876, "basis": "text", "durationDays": 6200, "note": "Joseph meets Jacob in Goshen; the family settles there", "ref": "Gen 46:28-29" },
         { "placeId": "abel-mizraim", "year": -1859, "basis": "text", "durationDays": 7, "note": "Seven days of mourning for Jacob at the threshing floor of Atad", "ref": "Gen 50:10-11" },

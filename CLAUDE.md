@@ -27,13 +27,14 @@ Generators — re-run after editing their inputs, **never hand-edit their output
 node scripts/build-reading-plan.mjs   # src/data/reading-plan/ (--refetch bypasses the HTTP cache)
 node scripts/crop-basemap.mjs         # src/data/basemap-crescent.json
 node scripts/build-hero-art.mjs       # src/assets/hero/genesis-*.svg
+node scripts/build-terrain.mjs        # public/relief/*.webp + src/data/relief.json (needs sharp, a devDependency)
+node scripts/build-water.mjs          # src/data/water-crescent.json
 ```
 
 Not yet ported (still Levant-only from Jesus's World; January work):
-`build-water.mjs`, `build-terrain.mjs`, `generate_regions.py`. Their old
-outputs were deleted rather than shown patchily at this scale; MapView carries
-null `water`/`terrain` slots for them. `scripts/recolor-css.py` is a one-off
-record of the green→crimson CSS migration, not something to re-run.
+`generate_regions.py`. Its old output was deleted rather than shown patchily at
+this scale. `scripts/recolor-css.py` is a one-off record of the green→crimson CSS
+migration, not something to re-run.
 
 ## Workflow
 
@@ -86,7 +87,7 @@ The vocabulary was renamed on day one so no field name lies about what it holds
   **undated**: `dateRange: null`, no waypoints), `abraham` (11:27–25:18),
   `jacob` = Isaac & Jacob (25:19–37:1), `joseph` (37:2–50:26). Each has `span`
   (text position, `[[c,v],[c,v]]`), `dateRange` (BC as negatives), colours, and
-  `waypoints[]` (`placeId`, `year`, `basis`, `durationDays`, `note`, `ref`).
+  `waypoints[]` (`placeId`, `year`, `basis`, `durationDays`, `note`, `ref`, optional `by`).
   **Periods overlap in time** (Abraham dies when the twins are 15), so anything
   that asks "which period is this year in" takes the latest-starting one, and
   anything that asks "which period is this verse in" uses `span`, never year.
@@ -130,8 +131,9 @@ holds Ur, Haran, the Nile delta and Ararat. `K_MIN 0.85` keeps the frame inside
 the cropped basemap (lon 18–60, lat 16–46); `K_MAX 24` separates Bethel from Ai.
 `panScaleFor(place)`: regions 1.8, Canaan sites 4.5, elsewhere 2.2.
 
-Colours live in the module-level `MAP_INK` (per theme), not tokens — d3 writes
-them as attributes. The ground is desaturated umber/parchment; the crimson
+Colours live in `MAP_INK` (`src/lib/mapInk.js`, per theme), not tokens — d3 writes
+them as attributes, and `build-terrain.mjs` bakes `land` and `relief` into the
+relief images, so **re-run it after changing either**. The ground is desaturated umber/parchment; the crimson
 belongs to the chrome; light theme's "on" is crimson because gold reads olive.
 
 Engine pieces carried from Jesus's World and still load-bearing:
@@ -140,12 +142,41 @@ Engine pieces carried from Jesus's World and still load-bearing:
   `waypointArcLengths` (monotone forward walk — a revisited place must not
   collapse a leg), progressive reveal by year, chevrons, the traveller marker;
 - `applyZoomStyling` (labels 1/k, lines k^0.6, point marks capped at k=8);
-- `segModes` sea/land classification (every Genesis leg should be land);
+- `segModes` sea/land classification (every Genesis leg is land; it samples the
+  straight line, so Dothan → Egypt needs `"by": "land"` on its waypoint);
 - the cropped basemap lazy-swap — **never rewind rings at runtime**.
 
 Handlers ride refs (`onPlaceClickRef`, `onPlaceHoverRef`): the reader passes
 inline no-ops, and putting them in the render effect's deps would rebuild the
 map every render. The hover glow is set as attributes with no transition.
+
+### Relief and water
+
+Bottom to top: land colour → relief sheets (both in `groundRef`) → sea →
+graticule → coast → modern borders → rivers → lakes → routes → region and water
+names → dots → labels.
+
+- **The sea is painted over the land**, as one rectangle with the land cut out.
+  So the relief needs no clip path and no blend mode, both of which cost on every
+  frame of a pan. The sheets are opaque, finished ground, one set per theme.
+- **`groundRef` is React's, not d3's.** The render effect empties and rebuilds
+  `mapGRef` on every filter or day change, and a rebuilt `<image>` blinks. The
+  zoom handler sets the same transform on both groups.
+- Three sheets, each finer and smaller, feathered into the one below: `wide` (the
+  whole basemap), `crescent`, `canaan`. A sheet is fetched only once the zoom
+  passes its `minK`, and never before the page is idle.
+- No contours: the relief carries the shape, and lines would compete with routes.
+- `WATER_LABELS` in MapView places the water names by hand, clear of the places.
+
+`build-water.mjs` draws from an allow-list, so no modern reservoir can slip in.
+Natural Earth gives the long rivers and highland lakes; OpenStreetMap the Jordan
+and Galilee (ODbL: the credit in FilterPanel is required). **Rivers and coasts are
+the modern lines and say so**; old courses and the old Gulf shore are debated, so
+none is drawn. The one reconstruction is the Dead Sea, marked
+`provisional-reconstruction`: everything under −390 m joined to the lake, because
+today's is split by evaporation ponds. Kagan et al. 2015 (abstract only read) has
+it near −370 m in the Middle Bronze Age and below −414 m in the Late Bronze. The
+elevation survey is modern too, so reservoirs show in the relief as flat floors.
 
 ### The Reader (`Reader.jsx`, `ReaderTimeline.jsx`, `scripts/build-reading-plan.mjs`)
 

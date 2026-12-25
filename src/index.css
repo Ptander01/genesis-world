@@ -51,6 +51,9 @@ body {
   pointer-events: none;
 }
 
+/* Shaded relief fades in when its image has loaded (MapView sets opacity 1) */
+.map-relief { opacity: 0; transition: opacity 0.5s ease; }
+
 /* ── Theme toggle ───────────────────────────────────────────────────────── */
 .tt-wrap {
   flex-shrink: 0;
