@@ -593,7 +593,11 @@ export default function MapView({
       d3.select(svgEl).interrupt('pan').transition('search-pan').duration(700).call(zoomRef.current.transform, t)
     })
 
-    return () => svg.on('.zoom', null)
+    return () => {
+      // A pan still in flight would go on zooming a map that is no longer there
+      for (const name of ['pan', 'search-pan', 'zoom-to-period']) svg.interrupt(name)
+      svg.on('.zoom', null)
+    }
     // Mount-only by design: re-running would rebuild the zoom behaviour and
     // reset the user's pan. projection is memoised with no deps, and
     // initialFocus/onMapReady are read once, at mount, on purpose.
