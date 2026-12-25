@@ -1,8 +1,9 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import data from '../data/genesis-data.json'
 import ScriptureReveal from './ScriptureReveal.jsx'
 import StepIcon from './StepIcon.jsx'
 import { BEATS } from '../lib/storyBeats.js'
+import { sceneOf } from '../lib/scenes.js'
 import { formatYear } from '../lib/years.js'
 
 const [PLAY_FROM, PLAY_TO] = data.dateRange
@@ -12,6 +13,14 @@ export default function StoryLayer({
   onStoryPlay, onPlay, onPause, onStep, onExit,
 }) {
   const beat = BEATS[beatIndex] ?? null
+  const scene = beat?.event ? sceneOf(beat.event.id) : null
+
+  // Fetch the next picture while this stop is told, so it is there on arrival
+  useEffect(() => {
+    if (beatIndex < 0) return
+    const next = BEATS.slice(beatIndex + 1).find(b => b.event && sceneOf(b.event.id))
+    if (next) new Image().src = sceneOf(next.event.id).src
+  }, [beatIndex])
 
   // Flag events that fall in the year being played, other than the one the
   // caption is already named for
@@ -46,6 +55,10 @@ export default function StoryLayer({
       {/* Only the text is keyed by beat, so it fades in anew at each stop while
           the buttons below stay mounted and keep keyboard focus. */}
       <div className="story-caption__body" key={beatIndex} aria-live={isPlaying ? 'off' : 'polite'}>
+        {scene && (
+          <img className="story-caption__scene" src={scene.src} alt={scene.alt} width="1400" height="840"
+            style={{ objectPosition: `50% ${scene.focus}%` }} />
+        )}
         <div className="story-caption__top">
           <span className="story-caption__badge" style={{ color: beat.color }}>
             {beat.periodName}

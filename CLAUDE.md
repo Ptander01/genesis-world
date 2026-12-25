@@ -214,14 +214,20 @@ showing: a verse id (`data-ref`), never a scroll offset, since a day's height
 changes with the screen and the fonts. Restoring and saving share `PLACE_TOP`.
 Marking a day read drops its place. It is per browser, and the index says so.
 
-**Story scenes** (`src/lib/scenes.js`, `scripts/build-scenes.mjs`): a picture
-after the verse it draws, never before it, keyed by the verse's `data-ref`. Three
-so far: 7:18, 15:17, 28:12. They are images, not inline SVG like ContextArt,
-because blur would cost a phone every frame of a scroll. They keep the hour the
-text gives, so there is one version for both themes. A scene draws only what its
-verses say: no faces, no picture of God, no wings on angels. Its `note` says where
-the drawing had to choose or what the text leaves open. The `<img>` has a fixed
-size and is not lazy: the reader reopens at a verse, and a late height would move it.
+**Story scenes** (`src/lib/scenes.js`, `scripts/build-scenes.mjs`): one picture for
+each of the 14 flag events, keyed by event id, so a new flag event needs a scene.
+Shown in three places: the reader (after the verse it draws, never before it),
+the atlas event panel, and the playback caption, which shows only a band of it
+(`focus` says how far down the subject sits). The drawings are in
+`scripts/scenes/`: `kit.mjs` holds the shared figures, animals, light and filters,
+and each exported function in the other three files is one scene, named by its
+event id. They are images, not inline SVG like ContextArt, because blur would cost
+a phone every frame of a scroll. They keep the hour the text gives, so there is one
+version for both themes. A scene draws only what its verses say: no faces, no
+picture of God, no wings on angels, and the right number of people (nine brothers
+at the pit, ten in the hall, twelve at the bed). Its `note` says where the drawing
+had to choose or what the text leaves open. The reader's `<img>` has a fixed size
+and is not lazy: the reader reopens at a verse, and a late height would move it.
 
 ReaderTimeline: an undated **Before Abraham** band (narrative position, by
 chapter/verse) left of a linear BC axis; periods in two lanes because they

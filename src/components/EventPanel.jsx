@@ -1,5 +1,6 @@
 import data from '../data/genesis-data.json'
 import ScriptureReveal from './ScriptureReveal.jsx'
+import { sceneOf } from '../lib/scenes.js'
 
 const placeById = Object.fromEntries(data.places.map(p => [p.id, p]))
 const periodById = Object.fromEntries(data.periods.map(p => [p.id, p]))
@@ -15,6 +16,7 @@ function dateNote(ev) {
 export default function EventPanel({ event, onClose }) {
   const place = event?.placeId ? placeById[event.placeId] : null
   const period = event ? periodById[event.periodId] : null
+  const scene = event ? sceneOf(event.id) : null
 
   return (
     <div className={`bdp${event ? ' bdp--open' : ''}`}>
@@ -29,6 +31,13 @@ export default function EventPanel({ event, onClose }) {
             {period && <span className="bdp-badge-period"> · {period.name}</span>}
           </div>
           <div className="bdp-attr-note">{dateNote(event)}</div>
+
+          {scene && (
+            <figure className="bdp-scene" key={event.id}>
+              <img src={scene.src} alt={scene.alt} width="1400" height="840" />
+              <figcaption>{scene.note}</figcaption>
+            </figure>
+          )}
 
           {place && (
             <div className="bdp-section">

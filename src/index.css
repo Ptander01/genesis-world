@@ -546,6 +546,21 @@ body {
   .story-caption__body { animation: none; }
 }
 
+/* A flag event's picture, as a band across the top of the card: the whole
+   picture would hide the map it is about. */
+.story-caption__scene {
+  display: block;
+  width: calc(100% + 16px);
+  margin: -4px -8px 10px;
+  height: auto;
+  aspect-ratio: 5 / 2;
+  object-fit: cover;
+  border-radius: var(--radius-card);
+  background: #1a0c10;
+}
+@media (max-width: 768px), (max-height: 700px) {
+  .story-caption__scene { aspect-ratio: 7 / 2; }
+}
 .story-caption__top {
   display: flex;
   justify-content: space-between;
@@ -1355,6 +1370,25 @@ body {
 .bdp-close:hover {
   color: var(--cream);
   box-shadow: var(--lip-hover);
+}
+
+.bdp-scene { margin: 16px 0 20px; }
+.bdp-scene img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 3;
+  border-radius: var(--radius-card);
+  background: #1a0c10;
+}
+.bdp-scene figcaption {
+  margin-top: 8px;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 14px;
+  line-height: 1.4;
+  font-variant-numeric: lining-nums;
+  color: var(--cream-dim);
 }
 
 .bdp-title {
