@@ -8,6 +8,7 @@ import StudyLinks from './StudyLinks.jsx'
 import planIndex from '../data/reading-plan/index.json'
 import data from '../data/genesis-data.json'
 import { formatYear } from '../lib/years.js'
+import { sceneAfter } from '../lib/scenes.js'
 import { verseStudyUrl } from '../lib/studyLinks.js'
 import { lastOpened, noteOpened, placeIn, readDays, savePlace, setDayRead } from '../lib/readingProgress.js'
 import { useMediaQuery } from '../lib/useMediaQuery.js'
@@ -103,6 +104,19 @@ function Mark({ mark, on, refCb }) {
 }
 
 /**
+ * A picture of the verse just read. Its size is set before it loads: the reader
+ * reopens a day by scrolling to a verse, and a late change of height would move it.
+ */
+function Scene({ scene }) {
+  return (
+    <figure className="gr-scene">
+      <img src={scene.src} alt={scene.alt} width="1400" height="840" fetchPriority="low" />
+      <figcaption>{scene.note}</figcaption>
+    </figure>
+  )
+}
+
+/**
  * Verse numbers show the chapter too whenever the chapter turns mid-passage.
  * Each one links to its verse's Hebrew, word by word, at Blue Letter Bible.
  */
@@ -111,11 +125,13 @@ function Passage({ passage, book, markAt, register, activeKey }) {
     <div className="gr-passage">
       {passage.verses.map((v, i) => {
         const m = markAt.get(`${v.c}:${v.v}`)
+        const ref = `${book}-${v.c}-${v.v}`
+        const scene = sceneAfter(ref)
         const turned = i > 0 && v.c !== passage.verses[i - 1].c
         return (
           <div key={`${v.c}:${v.v}`}>
             {m && <Mark mark={m.mark} on={m.key === activeKey} refCb={el => register(m.key, el)} />}
-            <p className="rd-v" data-ref={`${book}-${v.c}-${v.v}`}>
+            <p className="rd-v" data-ref={ref}>
               <a
                 className={`rd-vn${turned ? ' rd-vn--chapter' : ''}`}
                 href={verseStudyUrl(book, v.c, v.v)}
@@ -127,6 +143,7 @@ function Passage({ passage, book, markAt, register, activeKey }) {
               </a>
               {v.t}
             </p>
+            {scene && <Scene scene={scene} />}
           </div>
         )
       })}

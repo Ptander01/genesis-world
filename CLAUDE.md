@@ -27,6 +27,7 @@ Generators — re-run after editing their inputs, **never hand-edit their output
 node scripts/build-reading-plan.mjs   # src/data/reading-plan/ (--refetch bypasses the HTTP cache)
 node scripts/crop-basemap.mjs         # src/data/basemap-crescent.json
 node scripts/build-hero-art.mjs       # src/assets/hero/genesis-*.svg
+node scripts/build-scenes.mjs         # src/assets/scenes/*.webp (needs sharp; name a scene to draw only that one)
 node scripts/build-terrain.mjs        # public/relief/*.webp + src/data/relief.json (needs sharp, a devDependency)
 node scripts/build-water.mjs          # src/data/water-crescent.json
 ```
@@ -212,6 +213,15 @@ foot, never by scrolling. An unfinished day reopens at the first verse that was
 showing: a verse id (`data-ref`), never a scroll offset, since a day's height
 changes with the screen and the fonts. Restoring and saving share `PLACE_TOP`.
 Marking a day read drops its place. It is per browser, and the index says so.
+
+**Story scenes** (`src/lib/scenes.js`, `scripts/build-scenes.mjs`): a picture
+after the verse it draws, never before it, keyed by the verse's `data-ref`. Three
+so far: 7:18, 15:17, 28:12. They are images, not inline SVG like ContextArt,
+because blur would cost a phone every frame of a scroll. They keep the hour the
+text gives, so there is one version for both themes. A scene draws only what its
+verses say: no faces, no picture of God, no wings on angels. Its `note` says where
+the drawing had to choose or what the text leaves open. The `<img>` has a fixed
+size and is not lazy: the reader reopens at a verse, and a late height would move it.
 
 ReaderTimeline: an undated **Before Abraham** band (narrative position, by
 chapter/verse) left of a linear BC axis; periods in two lanes because they

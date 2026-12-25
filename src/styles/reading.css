@@ -906,3 +906,28 @@
 @media (prefers-reduced-motion: reduce) {
   .gr-tlc-caret { transition: none; }
 }
+
+/* ── Story scenes: a picture after the verse it draws, like a plate in a book.
+   They keep the hour the text gives them, so they are the same in both themes. ── */
+.gr-scene { margin: 20px 0 26px; }
+.gr-scene img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 3;
+  border-radius: var(--radius-card);
+  background: #1a0c10;
+}
+.gr-scene figcaption {
+  margin-top: 9px;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 15px;
+  line-height: 1.45;
+  font-variant-numeric: lining-nums;
+  color: var(--cream-dim);
+}
+@media (max-width: 820px) {
+  /* Out to the text's rule on the left and the column's edge on the right */
+  .gr-scene img { width: calc(100% + 10px); margin-left: -10px; }
+}
