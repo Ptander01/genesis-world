@@ -61,6 +61,7 @@ Root.jsx                 — hash router; theme; hero/tour flags; the one <Analy
 │   ├── SearchBar.jsx · ThemeToggle.jsx
 │   ├── FilterPanel.jsx  — Periods / Events / Places (places grouped by certainty)
 │   ├── MapView.jsx      — the map
+│   ├── CanaanInset.jsx  — close-up of Canaan in the corner, or a button where there is no room
 │   ├── StoryLayer.jsx   — "The Patriarchs" / "Step through" buttons + caption card with previous / play / next
 │   ├── EventPanel.jsx   — selected flag event: date basis, setting, certainty
 │   ├── TimelineBar.jsx  — BC axis, laned period bars, 4-state flags, place thread
@@ -149,6 +150,29 @@ Engine pieces carried from Jesus's World and still load-bearing:
 Handlers ride refs (`onPlaceClickRef`, `onPlaceHoverRef`): the reader passes
 inline no-ops, and putting them in the render effect's deps would rebuild the
 map every render. The hover glow is set as attributes with no transition.
+
+`src/lib/routes.js` holds what a route and a place look like at a given moment
+(reveal by year, active places, an event's leg), shared with the inset so the two
+maps cannot disagree. The scale bar is redrawn by the zoom handler: the longest
+round distance that fits, at the latitude mid-frame. Anything set on a label must go
+as 1/k, letter-spacing included.
+
+### The Canaan inset (`CanaanInset.jsx`, `src/lib/canaanInset.js`, `canaan-inset.css`)
+
+Atlas only. A React drawing at one fixed scale, not a second map engine: same data,
+`MAP_INK` and `canaan` relief sheet, no zoom. It loads its files at idle.
+
+- **Dots never move; names do, on leader lines.** `LABEL_PLAN` gives each place a
+  side and a stack, and `spread` moves a stack's rows the least that clears them.
+  A new site inside the frame needs a row there or it gets no name. A land's name
+  with no clear ground is left out. Widths are measured, so the fonts load first.
+- `insetSlot` decides where it stands: top right; beside the filter panel while the
+  event panel is open; else a small "Canaan" button (always at 768px and below).
+  It repeats the sizes of the panels in `index.css`, so change them together.
+- MapView's `frame` prop draws the outline and reports through `onFrameNear` when
+  the main map is itself close in, and the inset steps aside. Both are unset in the
+  reader. Clicking it zooms the main map in, and pauses playback, which would
+  otherwise pan straight back.
 
 ### Relief and water
 

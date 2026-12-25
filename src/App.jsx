@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import MapView from './components/MapView'
+import CanaanInset from './components/CanaanInset'
 import FilterPanel from './components/FilterPanel'
 import TimelineBar from './components/TimelineBar'
 import EventPanel from './components/EventPanel'
@@ -11,6 +12,7 @@ import NavTabs from './components/NavTabs'
 import data from './data/genesis-data.json'
 import { BEATS, beatIndexAt, beatBounds } from './lib/storyBeats.js'
 import { formatYear } from './lib/years.js'
+import { CANAAN_FRAME } from './lib/canaanInset.js'
 import './index.css'
 
 // Play runs the dated span: Abram's birth to Joseph's death, early chronology.
@@ -57,6 +59,9 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
   const [activePlaceTracks, setActivePlaceTracks] = useState(new Set())
   const setDetailPeriodId = id => { setDetailPeriodIdState(id); setActivePlaceTracks(new Set()) }
   const panToPlaceRef = useRef(null)
+  const zoomToFrameRef = useRef(null)
+  // The main map is itself close in on Canaan, so the inset steps aside
+  const [nearCanaan, setNearCanaan]         = useState(false)
 
   const playFrameRef           = useRef(null)
   const playStartTimeRef       = useRef(null)
@@ -264,6 +269,12 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
     panToPlaceRef.current?.(placeId)
   }
 
+  // The inset's own click. Playback would pan the map straight back, so it pauses.
+  function handleCanaanZoom() {
+    if (isPlaying) handlePause()
+    zoomToFrameRef.current?.({ coveredBelow: timelineYear === null ? 0 : STORY_CARD_H })
+  }
+
   // Leaving the story puts the atlas back as it opened, with Abraham's route lit
   function handleStoryExit() {
     handleReset()
@@ -325,13 +336,27 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
             timelineYear={timelineYear}
             storyWaypoint={picked?.waypoint ?? null}
             hoveredPlaceId={hoveredPlaceId}
-            onMapReady={panFn => { panToPlaceRef.current = panFn }}
+            onMapReady={(panFn, frameFn) => { panToPlaceRef.current = panFn; zoomToFrameRef.current = frameFn }}
+            frame={CANAAN_FRAME}
+            onFrameNear={setNearCanaan}
             onPlaceHover={setHoveredPlaceId}
             onPlaceClick={handlePlaceLocate}
             isPlaying={isPlaying}
             detailPeriodId={detailPeriodId}
             theme={theme}
             initialFocus={INITIAL_FOCUS}
+          />
+          <CanaanInset
+            theme={theme}
+            away={nearCanaan}
+            activePeriods={activePeriods}
+            selectedEvent={selectedEvent}
+            timelineYear={timelineYear}
+            storyWaypoint={picked?.waypoint ?? null}
+            hoveredPlaceId={hoveredPlaceId}
+            onZoom={handleCanaanZoom}
+            onPlaceClick={handlePlaceLocate}
+            onPlaceHover={setHoveredPlaceId}
           />
           <StoryLayer
             timelineYear={timelineYear}

@@ -5,6 +5,10 @@ import countries50m from 'world-atlas/countries-50m.json'
 import data from '../data/genesis-data.json'
 import relief from '../data/relief.json'
 import { MAP_INK } from '../lib/mapInk'
+import {
+  CERTAINTY_SUB, activePlaces, eventLeg, firstYears, placeById, revealStateFor, routeStops,
+  tint, waypointArcLengths,
+} from '../lib/routes'
 
 const W = 1200
 const H = 680
@@ -74,46 +78,6 @@ function dashedRevealArray(visible, segLen, dash, gap) {
   return parts.join(' ')
 }
 
-// Reveal state for a period's route at a year (null year = no scrub → full
-// route). Returns { len, op }, or null when the route should keep its current
-// state. An undated period (Genesis 1–11) has no route and never gets here.
-// `at` is a hand-picked stop (one of a period's waypoints): its own period's
-// route is drawn exactly that far, because the year cannot say — Shechem,
-// Bethel and the Negev all fall in 2091 BC.
-function revealStateFor(period, jd, year, isActive, at = null) {
-  if (year === null) return { len: jd.total, op: jd.baseOpacity }
-  if (!isActive || !period.dateRange) return null
-  const pick = at ? period.waypoints.indexOf(at) : -1
-  if (pick >= 0) {
-    // The drawn route skips a stop that repeats the place before it, so step
-    // back to the nearest one it kept.
-    for (let i = pick; i >= 0; i--) {
-      const drawn = jd.wps.indexOf(period.waypoints[i])
-      if (drawn >= 0) return { len: jd.wpLengths[drawn], op: jd.baseOpacity }
-    }
-  }
-  if (year < period.dateRange[0]) return { len: 0, op: jd.baseOpacity }
-  if (period.dateRange[1] <= year) return { len: jd.total, op: 0.18 }
-  const wps = jd.wps
-  const nextIdx = wps.findIndex(wp => wp.year > year)
-  let len
-  if (nextIdx === -1) len = jd.total
-  else if (nextIdx === 0) len = 0
-  else {
-    const prevIdx = nextIdx - 1
-    const denom   = wps[nextIdx].year - wps[prevIdx].year
-    const t       = denom > 0 ? Math.max(0, Math.min(1, (year - wps[prevIdx].year) / denom)) : 1
-    len = jd.wpLengths[prevIdx] + t * (jd.wpLengths[nextIdx] - jd.wpLengths[prevIdx])
-  }
-  return { len, op: jd.baseOpacity }
-}
-
-// Mix a route colour toward the map's ground (for casings) or its ink (for
-// chevrons). Always this rather than d3's brighter()/darker(), which scale RGB
-// channels and clip: brighter() turned the gold route's light-theme casing into
-// a neon #ffff86 and its chevrons into #fffd73.
-const tint = (c, toward, t) => d3.interpolateRgb(c, toward)(t)
-
 // Route glow strength, as a fraction of the route's own opacity.
 const GLOW_OP = 0.16
 // Direction arrows: a notched dart, tip at the origin's +x, so a rotate() to the
@@ -166,8 +130,10 @@ function applyZoomStyling(mapGEl, k) {
     .attr('letter-spacing', 1.8 / k)
     .attr('opacity', function () { return k >= +(this.dataset.kmin ?? 0) ? 0.9 : 0 })
   // Certainty sublabels ("traditional", "contested") ride under their place name.
+  // Every one of these goes as 1/k, the tracking included: left fixed, it spread the
+  // letters until the line ran out from under its name.
   g.selectAll('.label-sub').attr('font-size', 8.5 / k).attr('stroke-width', 2 / k)
-    .attr('dy', 10 / k)
+    .attr('dy', 10 / k).attr('letter-spacing', 0.4 / k)
   // Halos are kept narrow and partly transparent: a fat opaque halo turns
   // Cinzel's thin serifs into a blob. A little tracking opens the caps up.
   g.selectAll('.label-t1').attr('font-size', 13 / k).attr('stroke-width', 2.4 / k).attr('letter-spacing', 0.9 / k)
@@ -262,57 +228,7 @@ function greedyLabelPos(cx, cy, text, fontSize, placed) {
   return { lx: cx + LABEL_TRIES[0].dx, ly: cy + LABEL_TRIES[0].dy, ta: LABEL_TRIES[0].ta }
 }
 
-// ── Ternary search: arc length at closest point to (tx, ty) on pathNode
-// Arc length along the spine at each waypoint, in order.
-//
-// The spine is a Catmull-Rom through the waypoints, so it passes exactly through
-// every one of them — but a route that revisits a city gives the distance-to-
-// that-city function several minima, and the previous implementation ternary-
-// searched the whole path for the single closest point. Every visit after the
-// first therefore resolved to the first visit's arc length, the segment measured
-// zero, and the `l1 - l0 < 0.5` guard dropped it. The map drew 26 of the 41
-// segments the data implies: the Galilean ministry (Capernaum ×5) lost most of
-// its shuttle legs, and every return crossing of the Sea of Galilee vanished.
-//
-// Walking a dense sample forward without backtracking is monotone by
-// construction, which is the actual invariant — waypoint i cannot sit earlier
-// along the spine than waypoint i-1.
-function waypointArcLengths(pathNode, pts, total) {
-  if (total === 0) return pts.map(() => 0)
-  // Sample count, not sample spacing: Passion Week's entire route spans about
-  // six viewBox units, so a fixed 3-unit step put consecutive waypoints on the
-  // same sample and dropped two of its six segments.
-  const n = Math.max(200, Math.ceil(total / 3))
-  const step = total / n
-  const sx = new Float64Array(n + 1), sy = new Float64Array(n + 1)
-  for (let i = 0; i <= n; i++) {
-    const p = pathNode.getPointAtLength((i / n) * total)
-    sx[i] = p.x; sy[i] = p.y
-  }
-  // Within ~1.5 samples of the waypoint counts as "the curve passes here".
-  const TOL2 = (step * 1.5) ** 2
-  const out = []
-  let cursor = 0
-  for (let k = 0; k < pts.length; k++) {
-    const [tx, ty] = pts[k]
-    let best = cursor, bestD = Infinity
-    for (let i = cursor; i <= n; i++) {
-      const d = (sx[i] - tx) ** 2 + (sy[i] - ty) ** 2
-      if (d < bestD) { bestD = d; best = i }
-      // Once we are within a sample step of the waypoint and moving away again,
-      // this is the approach that belongs to it — later ones belong to later
-      // waypoints.
-      else if (bestD <= TOL2) break
-    }
-    out.push((best / n) * total)
-    cursor = Math.min(best + 1, n)
-  }
-  out[0] = 0
-  out[out.length - 1] = total
-  return out
-}
-
-function getLocationAtYear(year, placeById) {
+function getLocationAtYear(year) {
   // Periods overlap in time (Abraham dies when the twins are fifteen), so the
   // traveller follows the latest-starting period that contains the year.
   const candidates = data.periods.filter(p => p.dateRange).reverse()
@@ -351,37 +267,70 @@ function panScaleFor(place) {
   return inCanaan(place.coords) ? 4.5 : 2.2
 }
 
-// Scale bar showing a fixed reference in the bottom-right corner
-function ScaleBar({ projection, theme, fitMode }) {
+// The scale bar, bottom-right. It holds the longest round distance that fits
+// SCALE_MAX units, at the latitude in the middle of the frame (Mercator stretches
+// with latitude, by about 15% between the delta and Ararat). The zoom handler calls
+// drawScaleBar on every frame, so it writes attributes and React renders only the
+// empty shapes.
+const SCALE_MAX = 130
+const SCALE_STEPS = [1, 2, 5, 10, 20, 50, 100, 200, 500]
+
+function drawScaleBar(el, projection, t) {
+  if (!el) return
+  const [, lat] = projection.invert(t.invert([W / 2, H / 2]))
+  const unitsPerKm = t.k * projection.scale() / 6371 / Math.cos(lat * Math.PI / 180)
+  const km = SCALE_STEPS.findLast(n => n * unitsPerKm <= SCALE_MAX) ?? SCALE_STEPS[0]
+  const x1 = W - 40, x0 = x1 - km * unitsPerKm, y = H - 28
+  const g = d3.select(el)
+  g.select('path').attr('d', `M${x0},${y - 5}V${y + 5}M${x0},${y}H${x1}M${x1},${y - 5}V${y + 5}`)
+  g.select('text').attr('x', (x0 + x1) / 2).attr('y', y - 8).text(`${km} KM`)
+}
+
+function ScaleBar({ ref, theme, fitMode }) {
   const barColor = MAP_INK[theme === 'light' ? 'light' : 'dark'].scale
-  const TARGET_KM = 200
-  const R = 6371
-  // Pixel width for TARGET_KM at the map's centre latitude (~33°N)
-  const centerLat = 33 * Math.PI / 180
-  const dLon = (TARGET_KM / R) / Math.cos(centerLat) * (180 / Math.PI)
-  const [x0] = projection([38, 33])
-  const [x1] = projection([38 + dLon, 33])
-  const barW = Math.round(x1 - x0)
-
-  // Position in SVG units, bottom-right
-  const bx = W - barW - 40
-  const by = H - 28
-
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}
       preserveAspectRatio={`xMidYMid ${fitMode}`}
       style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
     >
-      <line x1={bx} y1={by} x2={bx + barW} y2={by} stroke={barColor} strokeWidth={1.5} />
-      <line x1={bx} y1={by - 5} x2={bx} y2={by + 5} stroke={barColor} strokeWidth={1.5} />
-      <line x1={bx + barW} y1={by - 5} x2={bx + barW} y2={by + 5} stroke={barColor} strokeWidth={1.5} />
-      <text x={bx + barW / 2} y={by - 8} textAnchor="middle"
-        fontFamily="Cinzel, serif" fontSize={9} letterSpacing={2} fill={barColor}>
-        {TARGET_KM} KM
-      </text>
+      <g ref={ref} className="map-scale">
+        <path fill="none" stroke={barColor} strokeWidth={1.5} />
+        <text textAnchor="middle" fontFamily="Cinzel, serif" fontSize={9} letterSpacing={2} fill={barColor} />
+      </g>
     </svg>
   )
+}
+
+// ── The framed area (the Canaan inset's) on this map
+const FRAME_MIN_K = 3.4
+
+function frameBox([[west, south], [east, north]], projection) {
+  const [x, y] = projection([west, north])
+  const [x1, y1] = projection([east, south])
+  return { x, y, w: x1 - x, h: y1 - y }
+}
+
+// How much of the map is on screen, in viewBox units: 'meet' letterboxes, and the
+// map draws on into the bands.
+function seenSize(svgEl) {
+  const { clientWidth: cw, clientHeight: ch } = svgEl.parentElement
+  const perPx = 1 / (Math.min(cw / W, ch / H) || 1)
+  return { w: cw * perPx, h: ch * perPx, perPx }
+}
+
+// Close in on the frame: it stands at least half as tall as the pane, and most of
+// it (or, further in, most of the pane) is what is on screen. The bar is lower on
+// the way out, so a map resting at the edge does not flicker between the two.
+function isNear(frame, projection, t, svgEl, was) {
+  const box = frameBox(frame, projection)
+  const seen = seenSize(svgEl)
+  const w = box.w * t.k, h = box.h * t.k
+  if (h < seen.h * (was ? 0.42 : 0.5)) return false
+  const x = t.applyX(box.x) - (W - seen.w) / 2, y = t.applyY(box.y) - (H - seen.h) / 2
+  const ow = Math.min(x + w, seen.w) - Math.max(x, 0)
+  const oh = Math.min(y + h, seen.h) - Math.max(y, 0)
+  return ow > 0 && oh > 0 && ow * oh > Math.min(w * h, seen.w * seen.h) * (was ? 0.4 : 0.5)
 }
 
 // Where the water names sit, at what slant, and how far in before they show.
@@ -393,12 +342,6 @@ const WATER_LABELS = [
   { text: 'Sea of Galilee', at: [35.66, 32.80], turn: 0,   kmin: 5 },
   { text: 'Dead Sea',       at: [35.51, 31.66], turn: 100, kmin: 6 },
 ]
-
-const CERTAINTY_SUB = {
-  traditional: 'traditional site',
-  contested: 'location contested',
-  approximate: 'approximate',
-}
 
 export default function MapView({
   activePeriods,
@@ -424,6 +367,11 @@ export default function MapView({
   // landscape viewBox into a portrait box and leave a 237px dead band above and
   // below; 'slice' fills and crops instead.
   fitMode = 'meet',
+  // The area the atlas's Canaan inset covers, [[west, south], [east, north]], and a
+  // callback told when the map comes in close enough on it to do without the inset
+  // (and when it leaves again). The outline shows until then. null in the reader.
+  frame = null,
+  onFrameNear,
 }) {
   const isLight = theme === 'light'
   const ink = MAP_INK[isLight ? 'light' : 'dark']
@@ -431,6 +379,9 @@ export default function MapView({
   const mapGRef     = useRef(null)
   const groundRef   = useRef(null)
   const containerRef = useRef(null)
+  const scaleRef    = useRef(null)
+  const frameRef    = useRef(null)
+  const frameNearRef = useRef(false)
   const kRef        = useRef(1)
   const zoomRef     = useRef(null)
   const lineDataRef = useRef({})   // period.id → { node, total, wps, wpLengths }
@@ -507,13 +458,6 @@ export default function MapView({
   )
   const pathGen = useMemo(() => d3.geoPath(projection), [projection])
 
-  const placeById = useMemo(() => {
-    const map = {}
-    data.places.forEach(c => { map[c.id] = c })
-    return map
-  }, [])
-
-
   // Mirror of timelineYear for the render effect (which must not re-run per frame)
   const timelineYearRef = useRef(timelineYear)
   const storyWaypointRef = useRef(storyWaypoint)
@@ -547,9 +491,7 @@ export default function MapView({
     const onLand = pt => landTest.features.some(f => d3.geoContains(f, pt)) && !inLake(pt)
     const modes = {}
     data.periods.forEach(j => {
-      const wps = j.waypoints
-        .filter((wp, i) => i === 0 || wp.placeId !== j.waypoints[i - 1].placeId)
-        .filter(wp => placeById[wp.placeId]?.coords) // Eden and Nod have none
+      const wps = routeStops(j)
       for (let i = 0; i < wps.length - 1; i++) {
         const a = placeById[wps[i].placeId].coords
         const b = placeById[wps[i + 1].placeId].coords
@@ -561,14 +503,14 @@ export default function MapView({
       }
     })
     return modes
-  }, [placeById, water])
+  }, [water])
 
   const lineGen = useMemo(() =>
     d3.line()
       .x(d => projection(placeById[d.placeId].coords)[0])
       .y(d => projection(placeById[d.placeId].coords)[1])
       .curve(d3.curveCatmullRom.alpha(1)), // chordal — less overshoot at sharp turns than 0.5
-  [projection, placeById])
+  [projection])
 
   // ── Zoom — runs once on mount ──────────────────────────────────────────
   useEffect(() => {
@@ -579,9 +521,19 @@ export default function MapView({
       .scaleExtent([K_MIN, K_MAX])
       .on('zoom', event => {
         const t = event.transform
+        // Before anything is written, so the size read costs no extra layout
+        if (frame) {
+          const near = isNear(frame, projection, t, svgRef.current, frameNearRef.current)
+          if (near !== frameNearRef.current) {
+            frameNearRef.current = near
+            onFrameNear?.(near)
+          }
+        }
         kRef.current = t.k
         mapG.attr('transform', t)
         d3.select(groundRef.current).attr('transform', t)
+        d3.select(frameRef.current).attr('transform', t)
+        drawScaleBar(scaleRef.current, projection, t)
         applyZoomStyling(mapGRef.current, t.k)
         wantRelief(t.k)
       })
@@ -589,6 +541,7 @@ export default function MapView({
     zoomRef.current = zoom
     svg.call(zoom)
     svg.on('dblclick.zoom', null)
+    drawScaleBar(scaleRef.current, projection, d3.zoomIdentity)
 
     // Curated first load: settle on the Galilee cluster instead of the full dark
     // strip with nothing lit. Applied synchronously (no transition) — the app is
@@ -626,11 +579,23 @@ export default function MapView({
       const t = d3.zoomIdentity.translate(W / 2 - scale * px, H / 2 - lift - scale * py).scale(scale)
       // A play-mode pan still in flight would fight this one for the frame
       d3.select(svgEl).interrupt('pan').transition('search-pan').duration(700).call(zoomRef.current.transform, t)
+    }, ({ coveredBelow = 0 } = {}) => {
+      // The second function brings the map in on `frame`: as much of the pane as is
+      // really on screen, which on a phone is far taller than the viewBox.
+      const svgEl = svgRef.current
+      if (!svgEl || !zoomRef.current) return
+      const { x, y, w, h } = frameBox(frame, projection)
+      const seen = seenSize(svgEl)
+      const covered = coveredBelow * seen.perPx
+      const scale = Math.min(K_MAX, Math.max(FRAME_MIN_K, 0.88 * Math.min(seen.w / w, (seen.h - covered) / h)))
+      const t = d3.zoomIdentity
+        .translate(W / 2 - scale * (x + w / 2), H / 2 - covered / 2 - scale * (y + h / 2)).scale(scale)
+      d3.select(svgEl).interrupt('pan').transition('search-pan').duration(700).call(zoomRef.current.transform, t)
     })
 
     return () => svg.on('.zoom', null)
     // Mount-only by design: re-running would rebuild the zoom behaviour and
-    // reset the user's pan. projection/placeById are memoised with no deps, and
+    // reset the user's pan. projection is memoised with no deps, and
     // initialFocus/onMapReady are read once, at mount, on purpose.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -751,9 +716,7 @@ export default function MapView({
       // slices through the other's colour. Toward the ground in both themes.
       const caseColor = tint(colors.primary, ink.caseToward, 0.55)
 
-      const waypoints = period.waypoints
-        .filter((wp, i) => i === 0 || wp.placeId !== period.waypoints[i - 1].placeId)
-        .filter(wp => placeById[wp.placeId]?.coords)
+      const waypoints = routeStops(period)
 
       // The undated primeval period has no itinerary and so no route.
       if (waypoints.length < 2) return
@@ -937,21 +900,7 @@ export default function MapView({
       }
 
       if (isEventPeriod && selectedEvent && selectedEvent.year != null) {
-        // The one leg of the route the event falls on, bracketed by year with no
-        // padding (Jesus's World's old ±0.5-year pad selected most of a period).
-        // An event dated exactly at a stop shows the leg arriving there, or the
-        // leg leaving the period's first stop.
-        const y = selectedEvent.year
-        const last = waypoints.length - 1
-        let startIdx = waypoints.reduce((acc, wp, i) => wp.year <= y ? i : acc, -1)
-        let endIdx   = waypoints.findIndex(wp => wp.year >= y)
-        if (startIdx < 0) startIdx = 0
-        if (endIdx   < 0) endIdx   = last
-        if (startIdx >= endIdx) {
-          startIdx = Math.max(0, Math.min(startIdx, last) - 1)
-          endIdx   = Math.min(last, startIdx + 1)
-        }
-        const segWps = waypoints.slice(startIdx, endIdx + 1)
+        const segWps = eventLeg(waypoints, selectedEvent.year)
 
         if (segWps.length >= 2) {
           linesG.append('path')
@@ -991,21 +940,7 @@ export default function MapView({
     const dotsG   = mapG.append('g')
     const labsG   = mapG.append('g').attr('pointer-events', 'none')
 
-    // A place is "active" if any active period passes through it — on its
-    // itinerary, or as the setting of one of its events — or if it is the
-    // selected event's own place.
-    const relevantPeriodIds = new Set([
-      ...activePeriods,
-      ...(selectedEvent ? [selectedEvent.periodId] : []),
-    ])
-    const activePlaceIds = new Set([
-      ...data.periods
-        .filter(p => relevantPeriodIds.has(p.id))
-        .flatMap(p => p.waypoints.map(w => w.placeId)),
-      ...data.events.filter(e => relevantPeriodIds.has(e.periodId)).map(e => e.placeId),
-      ...data.periodEvents.filter(e => relevantPeriodIds.has(e.periodId)).map(e => e.placeId),
-      ...(eventPlace ? [eventPlace.id] : []),
-    ].filter(Boolean))
+    const activePlaceIds = activePlaces(activePeriods, selectedEvent)
 
     // Every place the story touches is drawn (a ghost ring when its period is
     // off), except those with no coordinates — Eden and Nod get no pin at all.
@@ -1212,23 +1147,14 @@ export default function MapView({
 
     applyZoomStyling(mapGRef.current, kRef.current)
 
-  }, [projection, pathGen, land, borders, water, activePeriods, selectedEventId, placeById, lineGen, theme, isLight, ink, segModes, labelPlaceIds])
+  }, [projection, pathGen, land, borders, water, activePeriods, selectedEventId, lineGen, theme, isLight, ink, segModes, labelPlaceIds])
 
   // ── Progressive reveal — synchronized to timelineYear ─────────────────
   useEffect(() => {
     const mapG = d3.select(mapGRef.current)
 
     // ── Place dot visibility
-    const placeFirstYear = {}
-    if (timelineYear !== null) {
-      data.periods.forEach(period => {
-        if (!activePeriods.has(period.id) || !period.dateRange) return
-        period.waypoints.forEach(wp => {
-          if (!placeFirstYear[wp.placeId] || wp.year < placeFirstYear[wp.placeId])
-            placeFirstYear[wp.placeId] = wp.year
-        })
-      })
-    }
+    const placeFirstYear = timelineYear === null ? {} : firstYears(activePeriods)
 
     mapG.selectAll('.place-dot').each(function() {
       const placeId = d3.select(this).attr('data-place')
@@ -1277,7 +1203,7 @@ export default function MapView({
       const now = performance.now()
       if (now - lastPanRef.current > 250 && zoomRef.current && svgRef.current) {
         lastPanRef.current = now
-        const loc = getLocationAtYear(timelineYear, placeById)
+        const loc = getLocationAtYear(timelineYear)
         if (loc) {
           const [px, py] = projection(loc)
           const targetK  = getPlayZoom(loc)
@@ -1291,7 +1217,7 @@ export default function MapView({
       }
     }
 
-  }, [timelineYear, storyWaypoint, activePeriods, isPlaying, placeById, projection])
+  }, [timelineYear, storyWaypoint, activePeriods, isPlaying, projection])
 
   // ── Period bounds zoom — fires when detailPeriodId changes ──────────
   const homeTransformRef = useRef(null)
@@ -1349,7 +1275,7 @@ export default function MapView({
       .transition('zoom-to-period').duration(800).ease(d3.easeCubicInOut)
       .call(zoomRef.current.transform, d3.zoomIdentity.translate(tx, ty).scale(scale))
 
-  }, [detailPeriodId, projection, placeById])
+  }, [detailPeriodId, projection])
 
   // ── Hover from elsewhere (a timeline stop, the reader's current place) →
   // glow the place on the map. Set as attributes with no transition: the
@@ -1420,10 +1346,18 @@ export default function MapView({
           })}
         </g>
         <g ref={mapGRef} />
+        {frame && (() => {
+          const { x, y, w, h } = frameBox(frame, projection)
+          return (
+            <g ref={frameRef} pointerEvents="none">
+              <rect className="map-frame" x={x} y={y} width={w} height={h} rx={0.8}
+                fill="none" stroke={ink.mark} vectorEffect="non-scaling-stroke" />
+            </g>
+          )
+        })()}
       </svg>
 
-      {/* Scale bar — fixed 200 km reference, bottom-right */}
-      <ScaleBar projection={projection} theme={theme} fitMode={fitMode} />
+      <ScaleBar ref={scaleRef} theme={theme} fitMode={fitMode} />
 
       {segmentTip && !tooltipPlace && (
         <div className="place-tooltip" style={{
