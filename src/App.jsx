@@ -3,6 +3,7 @@ import MapView from './components/MapView'
 import CanaanInset from './components/CanaanInset'
 import FilterPanel from './components/FilterPanel'
 import TimelineBar from './components/TimelineBar'
+import AtlasTimelineCompact from './components/AtlasTimelineCompact'
 import EventPanel from './components/EventPanel'
 import PlayControls from './components/PlayControls'
 import StoryLayer from './components/StoryLayer'
@@ -13,14 +14,13 @@ import data from './data/genesis-data.json'
 import { BEATS, beatIndexAt, beatBounds } from './lib/storyBeats.js'
 import { formatYear } from './lib/years.js'
 import { CANAAN_FRAME } from './lib/canaanInset.js'
+import { PHONE, useMediaQuery } from './lib/useMediaQuery.js'
 import './index.css'
+import './styles/atlas-phone.css'
 
 // Play runs the dated span: Abram's birth to Joseph's death, early chronology.
 const [PLAY_START, PLAY_END] = data.dateRange
 
-// Roughly the story card and its margin, in px: the first step pans the map
-// before there is a card on screen to measure
-const STORY_CARD_H = 200
 // Seconds of playback per year. 360 years at 1× is three minutes — slow enough
 // to read the captions, fast enough that the four centuries feel like a story.
 const SECONDS_PER_YEAR = 0.5
@@ -58,8 +58,14 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
   // what tripped react-hooks/set-state-in-effect in Jesus's World.
   const [activePlaceTracks, setActivePlaceTracks] = useState(new Set())
   const setDetailPeriodId = id => { setDetailPeriodIdState(id); setActivePlaceTracks(new Set()) }
+  const phone = useMediaQuery(PHONE)
   const panToPlaceRef = useRef(null)
   const zoomToFrameRef = useRef(null)
+  const goHomeRef = useRef(null)
+  // What lies over the map, for MapView to centre places clear of
+  const storyCardRef = useRef(null)
+  const eventSheetRef = useRef(null)
+  const covers = useMemo(() => [storyCardRef, eventSheetRef], [])
   // The main map is itself close in on Canaan, so the inset steps aside
   const [nearCanaan, setNearCanaan]         = useState(false)
 
@@ -96,6 +102,19 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
 
   // Hop to the previous or next stop. Always pauses: a button that moved the
   // story only for playback to run on past it would be no control at all.
+  // On a phone the story replaces the drill-down, so it does not stay inside it
+  function leaveDrillDown() {
+    if (!phone || detailPeriodId === null) return
+    setDetailPeriodId(null)
+    detailPeriodIdRef.current = null
+  }
+
+  // The card or sheet a move brings up has to be on screen before the map can be
+  // centred clear of it, so the pan waits for the next frame.
+  function panClear(placeId) {
+    requestAnimationFrame(() => panToPlaceRef.current?.(placeId))
+  }
+
   function handleStep(dir) {
     if (dir < 0 ? !canPrev : !canNext) return
     const i = Math.min(lastBeat, Math.max(firstBeat, beatIndex + dir))
@@ -108,7 +127,8 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
       data.periods.filter(p => p.dateRange && p.dateRange[0] <= beat.year).map(p => p.id)
     ))
     setHoveredPlaceId(beat.placeId)
-    panToPlaceRef.current?.(beat.placeId, { coveredBelow: STORY_CARD_H })
+    leaveDrillDown()
+    panClear(beat.placeId)
   }
 
   function stopFrame() {
@@ -235,9 +255,16 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
     })
   }
 
+  // A phone shows a strip of map above the event's sheet: put its place there
+  function showEvent(eventId) {
+    const place = data.events.find(e => e.id === eventId)?.placeId
+    if (phone && place) panClear(place)
+  }
+
   function handleEventSelect(eventId) {
     if (isPlaying) handlePause()
     setSelectedEventId(prev => prev === eventId ? null : eventId)
+    if (eventId !== selectedEventId) showEvent(eventId)
   }
 
   function handleYearChange(year) {
@@ -272,13 +299,14 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
   // The inset's own click. Playback would pan the map straight back, so it pauses.
   function handleCanaanZoom() {
     if (isPlaying) handlePause()
-    zoomToFrameRef.current?.({ coveredBelow: timelineYear === null ? 0 : STORY_CARD_H })
+    zoomToFrameRef.current?.()
   }
 
   // Leaving the story puts the atlas back as it opened, with Abraham's route lit
   function handleStoryExit() {
     handleReset()
     setActivePeriods(new Set(['abraham']))
+    if (phone) goHomeRef.current?.()
   }
 
   // Arrow keys walk the story once it is open
@@ -297,7 +325,7 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
   useEffect(() => () => stopFrame(), [])
 
   return (
-    <div className="app">
+    <div className={`app${timelineYear !== null ? ' app--story' : ''}`}>
       <header className="app-header">
         <h1>Genesis World</h1>
         <NavTabs current="atlas" />
@@ -306,6 +334,7 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
           onEventSelect={eventId => {
             setSelectedEventId(eventId)
             setViewMode('events')
+            showEvent(eventId)
           }}
         />
         <button
@@ -336,7 +365,13 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
             timelineYear={timelineYear}
             storyWaypoint={picked?.waypoint ?? null}
             hoveredPlaceId={hoveredPlaceId}
-            onMapReady={(panFn, frameFn) => { panToPlaceRef.current = panFn; zoomToFrameRef.current = frameFn }}
+            onMapReady={(panFn, frameFn, homeFn) => {
+              panToPlaceRef.current = panFn
+              zoomToFrameRef.current = frameFn
+              goHomeRef.current = homeFn
+            }}
+            toldPlaceId={(BEATS[beatIndex] ?? selectedEvent)?.placeId ?? null}
+            covers={covers}
             frame={CANAAN_FRAME}
             onFrameNear={setNearCanaan}
             onPlaceHover={setHoveredPlaceId}
@@ -359,6 +394,7 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
             onPlaceHover={setHoveredPlaceId}
           />
           <StoryLayer
+            cardRef={storyCardRef}
             timelineYear={timelineYear}
             beatIndex={beatIndex}
             canPrev={canPrev}
@@ -371,12 +407,24 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
             onExit={handleStoryExit}
           />
           <EventPanel
+            sheetRef={phone ? eventSheetRef : null}
             event={selectedEvent}
             onClose={() => handleEventSelect(null)}
           />
         </div>
       </div>
-      <TimelineBar
+      {phone && (timelineYear !== null || !detailPeriodId) ? (
+        <AtlasTimelineCompact
+          timelineYear={timelineYear}
+          activePeriods={activePeriods}
+          selectedEventId={selectedEventId}
+          playSpeed={playSpeed}
+          onYearChange={handleYearChange}
+          onSpeedChange={handleSpeedChange}
+          onPeriodOpen={setDetailPeriodId}
+          onEventSelect={handleEventSelect}
+        />
+      ) : <TimelineBar
         activePeriods={activePeriods}
         selectedEventId={selectedEventId}
         timelineYear={timelineYear}
@@ -393,8 +441,8 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
         onPlaceTrackToggle={handlePlaceTrackToggle}
         onPlaceHover={setHoveredPlaceId}
         hoveredPlaceId={hoveredPlaceId}
-      />
-      <PlayControls
+      />}
+      {!phone && <PlayControls
         isPlaying={isPlaying}
         playSpeed={playSpeed}
         onPlay={handlePlay}
@@ -404,7 +452,7 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
         canPrev={canPrev}
         canNext={canNext}
         onSpeedChange={handleSpeedChange}
-      />
+      />}
     </div>
   )
 }

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { PHONE, useMediaQuery } from '../lib/useMediaQuery.js'
 
 // A first-run walkthrough of the atlas. The app has a lot of surface — a layers
 // pane with three filter modes, two top-level tabs, a timeline with four
@@ -9,8 +10,9 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 // the app mid-step, so no step can leave the atlas in a state a later step
 // contradicts. `spot` is the element to cut out of the scrim; `spotMobile` is
 // the stand-in for a target that lives in the off-canvas panel on small
-// screens. A step whose target is missing or collapsed falls back to a centred
-// card, so nothing ever points at empty space.
+// screens, and `phone` replaces any of a step's fields there. A step whose
+// target is missing or collapsed falls back to a centred card, so nothing ever
+// points at empty space.
 const STEPS = [
   {
     spot: null,
@@ -38,16 +40,28 @@ const STEPS = [
     spot: '.tl-state-nav',
     title: 'Four levels of timeline',
     body: 'The timeline discloses in stages: the period bars, then the event flags, then their labels, then the events alone with their dates. The years are the early chronology (Abram born 2166 BC); Genesis 1–11 is left undated on purpose.',
+    phone: {
+      spot: '.atl-events',
+      title: 'Fourteen events',
+      body: 'Slide this row and tap an event for its picture, its place and its verses. The years are the early chronology (Abram born 2166 BC); the names in italics are from Genesis 1–11, which is left undated on purpose.',
+    },
   },
   {
     spot: '.timeline-bar',
     title: 'Drill into a period',
     body: 'Click any period bar to open it: every stop at its length of stay and the events of that period. Drag anywhere on the timeline to scrub the year, and the map draws the routes as you go.',
+    phone: {
+      spot: '.atl-axis',
+      body: 'Tap a period to open it: every stop at its length of stay and the events of that period.',
+    },
   },
   {
     spot: '.story-btn',
     title: 'Or just watch it',
     body: 'The Patriarchs plays the whole dated span end to end — the routes draw themselves, the map follows, and a caption names each place as it arrives. Step through walks the same story one stop at a time, with buttons (or the arrow keys) to go back and forward. The PLAY tab under the timeline holds the transport controls and speed.',
+    phone: {
+      body: 'The Patriarchs plays the whole dated span end to end — the routes draw themselves, the map follows, and a caption names each place as it arrives. Step through walks the same story one stop at a time. While it is open, the slider at the foot moves the year and the button beside it sets the speed.',
+    },
   },
   {
     spot: null,
@@ -57,7 +71,6 @@ const STEPS = [
 ]
 
 const PAD = 8            // breathing room between the spotlight and its target
-const CARD_W = 340
 const GAP = 14           // between spotlight and card
 const MARGIN = 12        // keep the card clear of the viewport edges
 
@@ -66,7 +79,8 @@ export default function Tour({ onClose }) {
   const holeRef = useRef(null)
   const cardRef = useRef(null)
 
-  const step = STEPS[i]
+  const phone = useMediaQuery(PHONE)
+  const step = useMemo(() => phone ? { ...STEPS[i], ...STEPS[i].phone } : STEPS[i], [i, phone])
   const last = i === STEPS.length - 1
 
   const close = useCallback(() => {
@@ -82,7 +96,7 @@ export default function Tour({ onClose }) {
     const card = cardRef.current
     if (!card) return
 
-    const onFallback = window.innerWidth <= 768 && !!step.spotMobile
+    const onFallback = phone && !!step.spotMobile
     const sel = onFallback ? step.spotMobile : step.spot
     // Three consecutive steps describe the layers panel, which is off-canvas on
     // small screens; without this the copy talks about controls that are not on
@@ -109,17 +123,17 @@ export default function Tour({ onClose }) {
       return
     }
     card.style.transform = 'none'
-    const h = card.offsetHeight
+    const h = card.offsetHeight, w = card.offsetWidth
     const below = r.bottom + PAD + GAP
     const top = below + h + MARGIN <= window.innerHeight
       ? below
       : Math.max(MARGIN, r.top - PAD - GAP - h)
     card.style.top = `${top}px`
     card.style.left = `${Math.min(
-      Math.max(MARGIN, r.left + r.width / 2 - CARD_W / 2),
-      window.innerWidth - CARD_W - MARGIN,
+      Math.max(MARGIN, r.left + r.width / 2 - w / 2),
+      window.innerWidth - w - MARGIN,
     )}px`
-  }, [step])
+  }, [step, phone])
 
   useLayoutEffect(() => {
     place()

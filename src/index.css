@@ -2235,7 +2235,8 @@ body {
   display: none;
 }
 
-@media (max-width: 768px) {
+/* A phone on its side counts too: PHONE in src/lib/useMediaQuery.js */
+@media (max-width: 768px), (max-height: 500px) {
   /* ── Layout ── */
   .app-header h1 { font-size: 15px; letter-spacing: 0.15em; }
 

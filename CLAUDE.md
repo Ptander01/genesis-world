@@ -67,7 +67,8 @@ Root.jsx                 — hash router; theme; hero/tour flags; the one <Analy
 │   ├── EventPanel.jsx   — selected flag event: date basis, setting, certainty
 │   ├── TimelineBar.jsx  — BC axis, laned period bars, 4-state flags, place thread
 │   │   └── TimelineDetail.jsx → OverviewTrack · StopTrack · EventTrack · PlaceTrack
-│   └── PlayControls.jsx
+│   ├── PlayControls.jsx
+│   └── AtlasTimelineCompact.jsx — the phone's timeline, in place of the two above
 ├── Reader.jsx     (#/read, #/read/<day>)
 │   ├── MapView.jsx      — reused, fitMode="slice", labels only the day's places
 │   ├── StudyLinks.jsx   — the app's own studies, then "Go deeper", after each chapter and Psalm
@@ -155,7 +156,8 @@ each zoom, and only then: it does not depend on the pan. A name and its
 spots round its dot, then rows further out joined to the dot by a line; `COST` says
 what it avoids (other names, dots, routes, standing nearer another place's dot).
 Larger places choose first and never move for smaller ones. A name with no clear
-room is hidden, except tier 1 and the reader's day places. Type sizes live in
+room is hidden, except tier 1, the reader's day places, and `toldPlaceId`: the place the
+story or open event is at, which chooses first. Type sizes live in
 `SITE_TYPE` and its neighbours there, used for both measuring and drawing.
 
 Handlers ride refs (`onPlaceClickRef`, `onPlaceHoverRef`): the reader passes
@@ -167,6 +169,22 @@ map every render. The hover glow is set as attributes with no transition.
 maps cannot disagree. The scale bar is redrawn by the zoom handler: the longest
 round distance that fits, at the latitude mid-frame. Anything set on a label must go
 as 1/k, letter-spacing included.
+
+**Sizes answer to the pane, not only the zoom.** A viewBox unit is a third of a pixel
+on a phone, so `upscaleFor` draws type and marks up to 3× larger there: `applyZoomStyling`
+and `placeLabels` take the zoom *over that*. A pan centres its place in the part of the
+pane no card covers (`clearPane`, measured from the `covers` refs) and comes in closer on
+a tall pane, so call `panToPlaceRef` a frame after the card or sheet appears (`panClear`).
+
+### The atlas on a phone (`AtlasTimelineCompact.jsx`, `styles/atlas-phone.css`)
+
+`PHONE` in `useMediaQuery.js`: 768px wide and below, or 500px high and below (a phone on
+its side); the CSS repeats it. While the story is told (`.app--story`) the map gets the
+room: search goes, the timeline is a year slider with a speed button, and the card docks
+at the foot, or beside the map on its side. Otherwise the timeline is plain HTML: period
+buttons and a row of all 14 events. `TimelineBar` is used on a phone only for the period
+drill-down, which starting the story closes. The desktop's four flag states, its place
+row and the Play tab have no phone version. A tour step's `phone` field replaces its text.
 
 ### The Canaan inset (`CanaanInset.jsx`, `src/lib/canaanInset.js`, `canaan-inset.css`)
 
@@ -390,7 +408,8 @@ hash must become `/`**, or the atlas records nothing. Reader days group as
    rendered as `none` until it was.
 3. **SVG ids are document-scoped** — every inline SVG gets its own defs prefix.
 4. **Cinzel ships only 400/600/700.**
-5. **The Claude browser pane** can run with `document.hidden`, so d3
+5. **The Claude browser pane** may draw only about a frame a second, so a map pan there
+   looks stuck; time and phone checks are truer in headless Chrome. It can run with `document.hidden`, so d3
    transitions may not finish; it can open at 0×0 (`resize_window` first); its
    screenshots can catch a pan mid-flight. Assert on attributes and computed
    styles. Its `scroll-behavior: smooth` also means scroll in a test, then wait.

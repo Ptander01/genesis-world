@@ -42,7 +42,7 @@ export function measureLabels({ sites, regions, waters }) {
 
 const BASE = 3.5        // from a dot's centre down to the baseline of a name beside it
 const PAD = 1.5         // clear ground kept round every name
-const COST = { overlap: 1000, crossing: 25, dot: 14, astray: 16, through: 7, order: 8, route: 2.5, routeMax: 7.5, water: 5 }
+const COST = { overlap: 1000, crossing: 25, dot: 14, astray: 16, through: 7, order: 8, route: 2.5, routeMax: 7.5, water: 5, edge: 30 }
 
 // The places a name may stand, best first: beside its dot, off a corner, over or
 // under it, and then further out in rows, joined to the dot by a line. `reach` is
@@ -81,16 +81,25 @@ function crosses([ax, ay], [bx, by], q) {
 }
 
 /**
- * sites:   { id, name, sub, tier, x, y, r, first, keep } — `first` is placed before
- *          all others, `keep` is never hidden
- * regions: { id, name, x, y, tier, kmin, keep } · waters: { name, x, y, turn, kmin }
+ * sites:   { id, name, sub, tier, x, y, r, first, keepFrom } — `first` is placed before
+ *          all others; from the zoom `keepFrom` it is never hidden
+ * regions: { id, name, x, y, tier, kmin, keepFrom } · waters: { name, x, y, turn, kmin }
  * dots:    { id, x, y, r } — every mark a name should not print over
  * routes:  [[x, y], …] per leg of a route, as the line it is drawn with
+ * told:    the id of the place the story is at, whose name is chosen first and always shows
  * mark:    how much larger than at k = 1 the marks are drawn
+ * sides:   the west and east edges of the opening view, while the map is at it: a name
+ *          should not run off the screen there. Null once the map has been moved in.
  * Returns, in the same order: sites { x, y, side, leader, hidden }, regions
  * { x, y, hidden }, waters { hidden }; coordinates back in map units.
  */
-export function layoutLabels({ sites, regions, waters, dots, routes }, k, mark) {
+export function layoutLabels({ sites, regions, waters, dots, routes, told }, k, mark, sides = null) {
+  if (told) {
+    const always = s => s.id === told ? { ...s, first: true, kmin: 0, keepFrom: 0 } : s
+    sites = sites.map(always)
+    regions = regions.map(always)
+  }
+  const cut = box => sides && (box.x0 < sides[0] * k || box.x1 > sides[1] * k)
   const marks = dots.map(({ id, x, y, r }) => {
     const R = r * mark
     return { id, x: x * k, y: y * k, R, x0: x * k - R, x1: x * k + R, y0: y * k - R, y1: y * k + R }
@@ -123,7 +132,7 @@ export function layoutLabels({ sites, regions, waters, dots, routes }, k, mark) 
   }
 
   const shown = sites.map((s, i) => ({ s, i, X: s.x * k, Y: s.y * k, r: s.r * mark }))
-    .filter(({ s }) => k >= SITE_TYPE[s.tier].kmin)
+    .filter(({ s }) => k >= (s.kmin ?? SITE_TYPE[s.tier].kmin))
     .sort((a, b) => (b.s.first ? 1 : 0) - (a.s.first ? 1 : 0) || a.s.tier - b.s.tier)
   shown.forEach(it => {
     const { X, Y, r } = it
@@ -136,6 +145,7 @@ export function layoutLabels({ sites, regions, waters, dots, routes }, k, mark) 
     const near = legsNear(X, Y, it.s.w + 70, 110)
     it.places = sitePlaces(it.s, X, Y, reach).map(c => {
       let own = c.cost + routeCost(c.box, near)
+      if (cut(c.box)) own += COST.edge
       const mine = gap(c.box, X, Y) - r
       let astray = false
       for (const m of marks) {
@@ -190,7 +200,7 @@ export function layoutLabels({ sites, regions, waters, dots, routes }, k, mark) 
       })
       if (!moved) break
     }
-    group.forEach(it => { if (it.at.total >= COST.overlap && !it.s.keep) it.at = null })
+    group.forEach(it => { if (it.at.total >= COST.overlap && k < it.s.keepFrom) it.at = null })
   }
 
   const down = shown.filter(it => it.at)
@@ -213,13 +223,14 @@ export function layoutLabels({ sites, regions, waters, dots, routes }, k, mark) 
       const x = r.x * k + dx, y = r.y * k + dy
       const box = { x0: x - r.w / 2 - PAD, x1: x + r.w / 2 + PAD, y0: y - h, y1: y + h }
       let total = Math.abs(dy) * 0.3 + Math.abs(dx) * 0.2 + routeCost(box, near)
+      if (cut(box)) total += COST.edge
       for (const t of taken) if (overlaps(box, t)) total += COST.overlap
       for (const [a, b] of leaders) if (crosses(a, b, box)) total += COST.crossing
       for (const m of marks) if (overlaps(box, m)) total += COST.dot
       for (const w of wet) if (overlaps(box, w)) { total += COST.water; break }
       if (!best || total < best.total) best = { x, y, box, total }
     }
-    if (best.total >= COST.overlap && !r.keep) return
+    if (best.total >= COST.overlap && k < r.keepFrom) return
     taken.push(best.box)
     regionOut[i] = { x: best.x / k, y: best.y / k, hidden: false }
   })

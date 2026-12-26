@@ -124,9 +124,14 @@ function applyRevealState(jd, revealLen, opacity) {
   })
 }
 
+// The main places' names always show from here in. Further out, which only a phone
+// gets, Canaan is too small to hold them all.
+const KEEP_FROM = 0.85
+
 // How far point marks shrink in map units as the map zooms in
 const markShrink = k => k <= K_MARK_CAP ? Math.pow(k, 0.6) : k / MARK_CAP_S
 
+// `k` here is the zoom over the pane's upscale: what the size of a mark answers to
 function applyZoomStyling(mapGEl, k) {
   const g = d3.select(mapGEl)
   // Names hold constant screen size (1/k), tracking and halo included; where each
@@ -176,6 +181,7 @@ function applyZoomStyling(mapGEl, k) {
   g.selectAll('.alt-link').attr('stroke-width', 0.8 / s)
   g.selectAll('.map-borders').attr('stroke-width', 0.5 / s)
   g.selectAll('.map-graticule').attr('stroke-width', 0.4 / s)
+  g.selectAll('.place-hit').attr('r', 13 / k)
   g.selectAll('.seg-hit').attr('stroke-width', 12 / k) // hit zone stays screen-constant
 
   g.selectAll('.place-dot, .place-alt').each(function () {
@@ -188,10 +194,10 @@ function applyZoomStyling(mapGEl, k) {
 
 // Stand every name where this zoom has room for it. Only the zoom matters, so a
 // pan or a scroll of the reader at one zoom writes nothing.
-function placeLabels(specs, k) {
+function placeLabels(specs, k, sides) {
   if (!specs || specs.placedAt === k) return
   specs.placedAt = k
-  const at = layoutLabels(specs, k, k / markShrink(k))
+  const at = layoutLabels(specs, k, k / markShrink(k), sides)
   specs.sites.forEach(({ el, line, tier }, i) => {
     const { x, y, side, leader, hidden } = at.sites[i]
     el.setAttribute('opacity', hidden ? 0 : SITE_TYPE[tier].opacity)
@@ -263,15 +269,59 @@ function panScaleFor(place) {
 const SCALE_MAX = 130
 const SCALE_STEPS = [1, 2, 5, 10, 20, 50, 100, 200, 500]
 
-function drawScaleBar(el, projection, t) {
+// How much of the map is on screen, in viewBox units ('meet' letterboxes, and the
+// map draws on into the bands), and how many of those units one CSS pixel is.
+function seenSize(svgEl, fitMode = 'meet') {
+  const { clientWidth: cw, clientHeight: ch } = svgEl.parentElement
+  const fit = fitMode === 'slice' ? Math.max : Math.min
+  const perPx = 1 / (fit(cw / W, ch / H) || 1)
+  return { w: cw * perPx, h: ch * perPx, perPx }
+}
+
+// Type and marks are drawn for a pane where a viewBox unit is about a pixel. On a
+// phone it is a third of one, so everything is drawn that much larger to come out
+// the same size on the glass. Every size below is set for k over this.
+const UPSCALE_MAX = 3
+const upscaleFor = perPx => Math.min(UPSCALE_MAX, Math.max(1, 0.9 * perPx))
+
+// The part of the pane no card covers: its size and its centre, in viewBox units.
+// `covers` are the elements that may lie over the map (the story card, a phone's
+// event sheet). Offsets, not client rects: a sheet still sliding in counts where it
+// will land.
+function clearPane(svgEl, fitMode, covers = []) {
+  const { w, h, perPx } = seenSize(svgEl, fitMode)
+  const { clientWidth: cw, clientHeight: ch } = svgEl.parentElement
+  let below = 0, right = 0
+  for (const { current: el } of covers) {
+    if (!el?.offsetHeight) continue
+    // Beside the map (a phone on its side) or along its foot
+    if (el.offsetHeight > ch * 0.8 && el.offsetWidth < cw * 0.6) right = Math.max(right, el.offsetWidth)
+    else below = Math.max(below, ch - el.offsetTop)
+  }
+  return {
+    w: w - right * perPx, h: h - below * perPx,
+    x: W / 2 - right * perPx / 2, y: H / 2 - below * perPx / 2,
+  }
+}
+
+// The zooms below are chosen for a pane 680 units high. One with more clear room
+// than that both ways, which is a phone's, comes in until it shows the same ground.
+const closer = clear => Math.max(1, Math.min(clear.w, clear.h) / H)
+
+function drawScaleBar(el, projection, t, up = 1, seenH = H) {
   if (!el) return
   const [, lat] = projection.invert(t.invert([W / 2, H / 2]))
   const unitsPerKm = t.k * projection.scale() / 6371 / Math.cos(lat * Math.PI / 180)
-  const km = SCALE_STEPS.findLast(n => n * unitsPerKm <= SCALE_MAX) ?? SCALE_STEPS[0]
-  const x1 = W - 40, x0 = x1 - km * unitsPerKm, y = H - 28
+  const km = SCALE_STEPS.findLast(n => n * unitsPerKm <= SCALE_MAX * up) ?? SCALE_STEPS[0]
+  // On a phone the bands above and below the viewBox are map too, so the bar goes to
+  // the pane's own foot, over the story buttons
+  const x1 = W - 40, x0 = x1 - km * unitsPerKm
+  const y = up > 1.6 ? H / 2 + seenH / 2 - 78 * up : H - 28
   const g = d3.select(el)
-  g.select('path').attr('d', `M${x0},${y - 5}V${y + 5}M${x0},${y}H${x1}M${x1},${y - 5}V${y + 5}`)
-  g.select('text').attr('x', (x0 + x1) / 2).attr('y', y - 8).text(`${km} KM`)
+  g.select('path').attr('stroke-width', 1.5 * up)
+    .attr('d', `M${x0},${y - 5 * up}V${y + 5 * up}M${x0},${y}H${x1}M${x1},${y - 5 * up}V${y + 5 * up}`)
+  g.select('text').attr('font-size', 9 * up).attr('letter-spacing', 2 * up)
+    .attr('x', (x0 + x1) / 2).attr('y', y - 8 * up).text(`${km} KM`)
 }
 
 function ScaleBar({ ref, theme, fitMode }) {
@@ -283,8 +333,8 @@ function ScaleBar({ ref, theme, fitMode }) {
       style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
     >
       <g ref={ref} className="map-scale">
-        <path fill="none" stroke={barColor} strokeWidth={1.5} />
-        <text textAnchor="middle" fontFamily="Cinzel, serif" fontSize={9} letterSpacing={2} fill={barColor} />
+        <path fill="none" stroke={barColor} />
+        <text textAnchor="middle" fontFamily="Cinzel, serif" fill={barColor} />
       </g>
     </svg>
   )
@@ -297,14 +347,6 @@ function frameBox([[west, south], [east, north]], projection) {
   const [x, y] = projection([west, north])
   const [x1, y1] = projection([east, south])
   return { x, y, w: x1 - x, h: y1 - y }
-}
-
-// How much of the map is on screen, in viewBox units: 'meet' letterboxes, and the
-// map draws on into the bands.
-function seenSize(svgEl) {
-  const { clientWidth: cw, clientHeight: ch } = svgEl.parentElement
-  const perPx = 1 / (Math.min(cw / W, ch / H) || 1)
-  return { w: cw * perPx, h: ch * perPx, perPx }
 }
 
 // Close in on the frame: it stands at least half as tall as the pane, and most of
@@ -360,6 +402,10 @@ export default function MapView({
   // (and when it leaves again). The outline shows until then. null in the reader.
   frame = null,
   onFrameNear,
+  // The place the story or the open event is at: its name shows at any zoom
+  toldPlaceId = null,
+  // Refs to whatever may lie over the map, so a place is centred in what is left
+  covers,
 }) {
   const isLight = theme === 'light'
   const ink = MAP_INK[isLight ? 'light' : 'dark']
@@ -371,6 +417,7 @@ export default function MapView({
   const frameRef    = useRef(null)
   const frameNearRef = useRef(false)
   const kRef        = useRef(1)
+  const upRef       = useRef(1)      // upscaleFor the pane, kept by the resize observer
   const zoomRef     = useRef(null)
   const lineDataRef = useRef({})   // period.id → { node, total, wps, wpLengths }
   const lastPanRef  = useRef(0)
@@ -451,7 +498,12 @@ export default function MapView({
   const storyWaypointRef = useRef(storyWaypoint)
   useEffect(() => { timelineYearRef.current = timelineYear }, [timelineYear])
   useEffect(() => { storyWaypointRef.current = storyWaypoint }, [storyWaypoint])
+  const coversRef = useRef(covers)
+  useEffect(() => { coversRef.current = covers }, [covers])
   const markerRef = useRef(null)
+  const toldRef = useRef(null)
+  useEffect(() => { toldRef.current = toldPlaceId }, [toldPlaceId])
+  const sidesRef = useRef(null)    // layoutLabels' `sides`
   const labelsRef = useRef(null)   // what placeLabels needs of every name and mark
 
   // Names are placed by their measured widths, and the fonts may come after them
@@ -463,7 +515,7 @@ export default function MapView({
       if (gone || !labels) return
       measureLabels(labels)
       labels.placedAt = null
-      placeLabels(labels, kRef.current)
+      placeLabels(labels, kRef.current / upRef.current, sidesRef.current)
     }).catch(() => {})
     return () => { gone = true }
   }, [])
@@ -536,16 +588,33 @@ export default function MapView({
         mapG.attr('transform', t)
         d3.select(groundRef.current).attr('transform', t)
         d3.select(frameRef.current).attr('transform', t)
-        drawScaleBar(scaleRef.current, projection, t)
-        applyZoomStyling(mapGRef.current, t.k)
-        placeLabels(labelsRef.current, t.k)
+        dress(t)
         wantRelief(t.k)
       })
+
+    // Everything whose size answers to the zoom and the pane
+    function dress(t) {
+      const k = t.k / upRef.current, seen = seenSize(svgRef.current, fitMode)
+      const home = homeTransformRef.current
+      sidesRef.current = home && t.k <= home.k * 1.05
+        ? [-1, 1].map(s => home.invertX(W / 2 + s * seen.w / 2)) : null
+      drawScaleBar(scaleRef.current, projection, t, upRef.current, seen.h)
+      applyZoomStyling(mapGRef.current, k)
+      placeLabels(labelsRef.current, k, sidesRef.current)
+    }
+    const measure = () => {
+      if (!containerRef.current?.clientWidth || !containerRef.current.clientHeight) return
+      upRef.current = upscaleFor(seenSize(svgRef.current, fitMode).perPx)
+      zoom.scaleExtent([K_MIN, K_MAX * upRef.current])
+      dress(d3.zoomTransform(svgRef.current))
+    }
+    const ro = new ResizeObserver(measure)
 
     zoomRef.current = zoom
     svg.call(zoom)
     svg.on('dblclick.zoom', null)
-    drawScaleBar(scaleRef.current, projection, d3.zoomIdentity)
+    measure()
+    ro.observe(containerRef.current)
 
     // Curated first load: settle on the Galilee cluster instead of the full dark
     // strip with nothing lit. Applied synchronously (no transition) — the app is
@@ -564,43 +633,37 @@ export default function MapView({
       svg.call(zoom.transform, it)
     }
 
-    // Expose panToPlace so App (search) and the Reader (scroll) can call it.
-    // `coveredBelow` is how many screen pixels a card hides at the map's foot;
-    // the place is centred in what is left.
-    onMapReady?.((placeId, { coveredBelow = 0 } = {}) => {
+    const panTo = t => {
+      // A play-mode pan still in flight would fight this one for the frame
+      d3.select(svgRef.current).interrupt('pan').interrupt('zoom-to-period').transition('search-pan').duration(700).call(zoomRef.current.transform, t)
+    }
+    // What App (search, the story) and the Reader (scroll) move the map with. All in
+    // viewBox units, not screen pixels: the transform is applied to a <g> inside the
+    // SVG, and mixing the two put the target 80 units off on a wide atlas.
+    onMapReady?.(placeId => {
       const place = placeById[placeId]
       if (!place?.coords || !zoomRef.current || !svgRef.current) return
       const [px, py] = projection(place.coords)
-      const svgEl = svgRef.current
-      // Centre in viewBox units, not screen pixels. The transform is applied to a
-      // <g> inside the SVG, so it lives in the viewBox's coordinate space, while
-      // getBoundingClientRect() reports CSS pixels — mixing them put the target
-      // 80 units right of centre on a 1360px-wide atlas, and a quarter of the
-      // frame off once the reader narrowed the map to half width. `initialFocus`
-      // above already anchors against W, which is the correct space.
-      const scale = panScaleFor(place)
-      const lift = coveredBelow / 2 / (svgEl.getScreenCTM()?.d || 1)
-      const t = d3.zoomIdentity.translate(W / 2 - scale * px, H / 2 - lift - scale * py).scale(scale)
-      // A play-mode pan still in flight would fight this one for the frame
-      d3.select(svgEl).interrupt('pan').transition('search-pan').duration(700).call(zoomRef.current.transform, t)
-    }, ({ coveredBelow = 0 } = {}) => {
-      // The second function brings the map in on `frame`: as much of the pane as is
-      // really on screen, which on a phone is far taller than the viewBox.
-      const svgEl = svgRef.current
-      if (!svgEl || !zoomRef.current) return
+      const clear = clearPane(svgRef.current, fitMode, coversRef.current)
+      const scale = panScaleFor(place) * closer(clear)
+      panTo(d3.zoomIdentity.translate(clear.x - scale * px, clear.y - scale * py).scale(scale))
+    }, () => {
+      // The second function brings the map in on `frame`
+      if (!svgRef.current || !zoomRef.current) return
       const { x, y, w, h } = frameBox(frame, projection)
-      const seen = seenSize(svgEl)
-      const covered = coveredBelow * seen.perPx
-      const scale = Math.min(K_MAX, Math.max(FRAME_MIN_K, 0.88 * Math.min(seen.w / w, (seen.h - covered) / h)))
-      const t = d3.zoomIdentity
-        .translate(W / 2 - scale * (x + w / 2), H / 2 - covered / 2 - scale * (y + h / 2)).scale(scale)
-      d3.select(svgEl).interrupt('pan').transition('search-pan').duration(700).call(zoomRef.current.transform, t)
+      const clear = clearPane(svgRef.current, fitMode, coversRef.current)
+      const scale = Math.min(K_MAX, Math.max(FRAME_MIN_K, 0.88 * Math.min(clear.w / w, clear.h / h)))
+      panTo(d3.zoomIdentity.translate(clear.x - scale * (x + w / 2), clear.y - scale * (y + h / 2)).scale(scale))
+    }, () => {
+      // The third puts it back where it opened
+      if (svgRef.current && zoomRef.current) panTo(homeTransformRef.current ?? d3.zoomIdentity)
     })
 
     return () => {
       // A pan still in flight would go on zooming a map that is no longer there
       for (const name of ['pan', 'search-pan', 'zoom-to-period']) svg.interrupt(name)
       svg.on('.zoom', null)
+      ro.disconnect()
     }
     // Mount-only by design: re-running would rebuild the zoom behaviour and
     // reset the user's pan. projection is memoised with no deps, and
@@ -948,6 +1011,7 @@ export default function MapView({
     const regionG = mapG.append('g').attr('pointer-events', 'none')
     const altG    = mapG.append('g').attr('pointer-events', 'none')
     const leadG   = mapG.append('g').attr('pointer-events', 'none')
+    const hitsG   = mapG.append('g')     // finger room round each dot, under them all
     const dotsG   = mapG.append('g')
     const labsG   = mapG.append('g').attr('pointer-events', 'none')
 
@@ -983,6 +1047,9 @@ export default function MapView({
     })
 
     // Regions first: an area label under everything, never a dot.
+    // A phone's names are larger against the same ground, so a land's name comes in as
+    // far out as it does on a desk: at the zoom a story stop there is told at
+    const wide = upRef.current > 1.6 ? 1.6 : 1
     places.filter(p => p.kind === 'region').forEach(place => {
       if (labelPlaceIds && !labelPlaceIds.has(place.id)) return
       const [x, y] = projection(place.coords)
@@ -1009,8 +1076,8 @@ export default function MapView({
         // Tier decides how far in a region name waits before showing, like the
         // point labels: the big lands at the opening view, the small districts
         // once there is room for them.
-        kmin: labelPlaceIds || place.tier === 1 ? 0 : place.tier === 2 ? 1.8 : 3.2,
-        keep: !!labelPlaceIds || place.tier === 1,
+        kmin: labelPlaceIds || place.tier === 1 ? 0 : (place.tier === 2 ? 1.8 : 3.2) / wide,
+        keepFrom: labelPlaceIds ? 0 : place.tier === 1 ? KEEP_FROM : Infinity,
       })
     })
 
@@ -1032,19 +1099,7 @@ export default function MapView({
       const sw   = open ? 1.1 : (isActive ? (place.tier === 1 ? 1 : 0.5) : 0.5)
       const stroke = open && isActive ? ink.mark : (isActive ? ink.dotRim : ink.markDim)
 
-      dotsG.append('circle')
-        .attr('class', 'place-dot')
-        .attr('data-place', place.id)
-        .attr('data-certainty', cert)
-        .attr('data-r0', r)
-        .attr('data-sw0', sw)
-        .attr('cx', x).attr('cy', y).attr('r', r)
-        .attr('fill', fill).attr('fill-opacity', fo)
-        .attr('stroke', stroke)
-        .attr('stroke-width', sw)
-        .attr('stroke-opacity', isActive ? 1 : 0.15)
-        .attr('stroke-dasharray', cert === 'approximate' ? '1.6 1.2' : null)
-        .attr('cursor', isActive ? 'pointer' : 'default')
+      const interactive = mark => mark
         .on('click', function (event) {
           event.stopPropagation()
           if (isActive) onPlaceClickRef.current?.(place.id)
@@ -1067,6 +1122,27 @@ export default function MapView({
           setTooltipPlace(null)
           onPlaceHoverRef.current?.(null)
         })
+
+      dotsG.append('circle')
+        .attr('class', 'place-dot')
+        .attr('data-place', place.id)
+        .attr('data-certainty', cert)
+        .attr('data-r0', r)
+        .attr('data-sw0', sw)
+        .attr('cx', x).attr('cy', y).attr('r', r)
+        .attr('fill', fill).attr('fill-opacity', fo)
+        .attr('stroke', stroke)
+        .attr('stroke-width', sw)
+        .attr('stroke-opacity', isActive ? 1 : 0.15)
+        .attr('stroke-dasharray', cert === 'approximate' ? '1.6 1.2' : null)
+        .attr('cursor', isActive ? 'pointer' : 'default')
+        .call(interactive)
+      if (isActive) hitsG.append('circle')
+        .attr('class', 'place-hit')
+        .attr('cx', x).attr('cy', y)
+        .attr('fill', 'transparent')
+        .attr('cursor', 'pointer')
+        .call(interactive)
 
       if (!isActive) return
       labels.dots.push({ id: place.id, x, y, r })
@@ -1122,7 +1198,8 @@ export default function MapView({
         .attr('stroke', ink.labelDim)
       labels.sites.push({
         el: label.node(), line: line.node(), id: place.id, name: place.name, sub: second, tier, x, y, r,
-        first: place.id === selectedEvent?.placeId, keep: !!labelPlaceIds || tier === 1,
+        first: place.id === selectedEvent?.placeId, 
+        keepFrom: labelPlaceIds || place.id === selectedEvent?.placeId ? 0 : tier === 1 ? KEEP_FROM : Infinity,
       })
     })
 
@@ -1157,12 +1234,23 @@ export default function MapView({
       }
     }
 
-    applyZoomStyling(mapGRef.current, kRef.current)
+    const kNow = kRef.current / upRef.current
+    applyZoomStyling(mapGRef.current, kNow)
     measureLabels(labels)
     labelsRef.current = labels
-    placeLabels(labels, kRef.current)
+    labels.told = toldRef.current
+    placeLabels(labels, kNow, sidesRef.current)
 
   }, [projection, pathGen, land, borders, water, activePeriods, selectedEventId, lineGen, theme, isLight, ink, segModes, labelPlaceIds])
+
+  // The story has moved to another place, so the names are placed again round its own
+  useEffect(() => {
+    const labels = labelsRef.current
+    if (!labels || labels.told === toldPlaceId) return
+    labels.told = toldPlaceId
+    labels.placedAt = null
+    placeLabels(labels, kRef.current / upRef.current, sidesRef.current)
+  }, [toldPlaceId])
 
   // ── Progressive reveal — synchronized to timelineYear ─────────────────
   useEffect(() => {
@@ -1221,18 +1309,22 @@ export default function MapView({
         const loc = getLocationAtYear(timelineYear)
         if (loc) {
           const [px, py] = projection(loc)
-          const targetK  = getPlayZoom(loc)
-          const tx = W / 2 - px * targetK
-          const ty = H * 0.38 - py * targetK
+          const clear = clearPane(svgRef.current, fitMode, coversRef.current)
+          const near = closer(clear)
+          const targetK = getPlayZoom(loc) * near
+          // A wide pane has room to hold still above the card as it grows and shrinks
+          const roomy = near === 1 && clear.x === W / 2
+          const tx = (roomy ? W / 2 : clear.x) - px * targetK
+          const ty = (roomy ? H * 0.38 : clear.y) - py * targetK
           d3.select(svgRef.current)
-            .interrupt('search-pan')
+            .interrupt('search-pan').interrupt('zoom-to-period')
             .transition('pan').duration(600).ease(d3.easeQuadOut)
             .call(zoomRef.current.transform, d3.zoomIdentity.translate(tx, ty).scale(targetK))
         }
       }
     }
 
-  }, [timelineYear, storyWaypoint, activePeriods, isPlaying, projection])
+  }, [timelineYear, storyWaypoint, activePeriods, isPlaying, projection, fitMode])
 
   // ── Period bounds zoom — fires when detailPeriodId changes ──────────
   const homeTransformRef = useRef(null)
@@ -1281,7 +1373,8 @@ export default function MapView({
 
     const [x0, y0] = projection([Math.min(...lons) - padLon, Math.max(...lats) + padLat])
     const [x1, y1] = projection([Math.max(...lons) + padLon, Math.min(...lats) - padLat])
-    const raw = 0.9 / Math.max((x1 - x0) / W, (y1 - y0) / H)
+    const { h: seenH } = seenSize(svgRef.current, fitMode)
+    const raw = 0.9 / Math.max((x1 - x0) / W, (y1 - y0) / seenH)
     const scale = Math.max(K_MIN, Math.min(K_AUTO_MAX, raw))
     const tx = W / 2 - scale * (x0 + x1) / 2
     const ty = H / 2 - scale * (y0 + y1) / 2
@@ -1290,7 +1383,7 @@ export default function MapView({
       .transition('zoom-to-period').duration(800).ease(d3.easeCubicInOut)
       .call(zoomRef.current.transform, d3.zoomIdentity.translate(tx, ty).scale(scale))
 
-  }, [detailPeriodId, projection])
+  }, [detailPeriodId, projection, fitMode])
 
   // ── Hover from elsewhere (a timeline stop, the reader's current place) →
   // glow the place on the map. Set as attributes with no transition: the
@@ -1300,8 +1393,7 @@ export default function MapView({
   useEffect(() => {
     if (!mapGRef.current) return
     const g = d3.select(mapGRef.current)
-    const k = kRef.current
-    const sp = markShrink(k)
+    const sp = markShrink(kRef.current / upRef.current)
 
     g.selectAll('.place-dot').each(function() {
       const el = d3.select(this)
@@ -1326,7 +1418,7 @@ export default function MapView({
   }, [hoveredPlaceId, ink, theme, activePeriods, selectedEventId])
 
   return (
-    <div ref={containerRef} className="map-svg-wrapper" style={{ position: 'relative', width: '100%', height: '100%' }}>
+    <div ref={containerRef} className="map-svg-wrapper" onClick={() => setTooltipPlace(null)} style={{ position: 'relative', width: '100%', height: '100%' }}>
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}

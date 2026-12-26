@@ -1,0 +1,227 @@
+/* The atlas on a phone: upright (768px and below) or on its side (500px high and
+   below). The query is PHONE in src/lib/useMediaQuery.js; change the two together. */
+
+/* ── The timeline: AtlasTimelineCompact.jsx, drawn only on a phone ── */
+.atl {
+  position: relative;
+  z-index: 16;
+  flex-shrink: 0;
+  background: var(--chrome-bg);
+}
+.atl::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: var(--hairline-gold);
+}
+.atl-axis { position: relative; height: 82px; margin: 10px 16px 0; }
+.atl-period {
+  position: absolute;
+  top: calc(var(--lane) * 29px);
+  height: 27px;
+  padding: 0 0 0 10px;
+  text-align: left;
+  font-family: var(--font-serif);
+  font-size: 15px;
+  white-space: nowrap;
+  color: var(--cream);
+  background: color-mix(in srgb, var(--c) 22%, transparent);
+  border: none;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, transparent);
+  cursor: pointer;
+}
+.atl-period.on { background: color-mix(in srgb, var(--c) 48%, transparent); box-shadow: inset 0 0 0 1.5px var(--c); }
+.atl-line { position: absolute; top: 63px; left: 0; right: 0; height: 1px; background: var(--border-lt); }
+.atl-mark {
+  position: absolute;
+  top: 60px;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.atl-mark.on { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent); z-index: 1; }
+.atl-tick {
+  position: absolute;
+  top: 68px;
+  transform: translateX(-50%);
+  font-family: var(--font-body);
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--cream-dim);
+}
+.atl-events {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  padding: 8px 16px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.atl-events::-webkit-scrollbar { display: none; }
+.atl-event {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 14px 0 11px;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  color: var(--cream);
+  background: var(--pill-bg);
+  border: none;
+  border-radius: 18px;
+  box-shadow: var(--lip-out);
+  cursor: pointer;
+}
+.atl-event::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.atl-event--undated { font-style: italic; }
+.atl-event[aria-pressed="true"] { color: var(--accent); box-shadow: var(--lip-in-gold); }
+
+/* While the story is told: a slider over the periods, and the speed */
+.atl--story { display: flex; align-items: center; gap: 14px; height: 48px; padding: 0 10px 0 16px; }
+.atl-scrub { position: relative; flex: 1; height: 100%; margin: 0 11px; }
+.atl-band {
+  position: absolute;
+  top: calc(17px + var(--lane) * 8px);
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--c) 70%, transparent);
+}
+/* Wider than the bands by half a thumb each side, so the thumb's middle is the year */
+.atl-scrub input {
+  position: absolute;
+  inset: 0 -11px;
+  width: calc(100% + 22px);
+  height: 100%;
+  margin: 0;
+  background: none;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  touch-action: none;
+}
+.atl-scrub input::-webkit-slider-runnable-track { background: none; }
+.atl-scrub input::-moz-range-track { background: none; }
+.atl-scrub input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 3px solid var(--bg);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.atl-scrub input::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 3px solid var(--bg);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.atl-speed {
+  width: 44px;
+  height: 36px;
+  font-family: var(--font-body);
+  font-size: 15px;
+  color: var(--accent);
+  background: var(--pill-bg);
+  border: none;
+  border-radius: 18px;
+  box-shadow: var(--lip-out);
+  cursor: pointer;
+}
+.atl button:focus-visible,
+.atl-scrub input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.atl-event:focus-visible { outline-offset: -2px; }
+
+@media (max-width: 768px), (max-height: 500px) {
+  /* ── The story: the map gets the room ── */
+  .app--story .sb-wrap { display: none; }
+
+  .story-caption {
+    bottom: 10px;
+    width: min(440px, calc(100% - 20px));
+    padding: 10px 14px 8px;
+  }
+  .story-caption__scene { aspect-ratio: 4 / 1; margin: -4px -8px 8px; }
+  .story-caption__badge { font-size: 10px; letter-spacing: 1.2px; }
+  .story-caption__year { font-size: 13px; }
+  .story-caption__note { font-size: 15.5px; line-height: 1.3; }
+  .story-caption__ref { font-size: 11px; letter-spacing: 0.5px; }
+  .story-caption__writing { font-size: 13px; }
+  /* The reference and "Read" on one line */
+  .story-caption__body { position: relative; }
+  .story-caption__foot { min-height: 30px; align-items: center; margin-top: 2px; padding-right: 74px; }
+  .story-caption__scr { margin-top: 0; }
+  .story-caption__scr .scr-trigger {
+    position: absolute;
+    right: 0;
+    margin-top: -31px;
+    padding: 9px 0 9px 14px;
+    font-size: 11px;
+  }
+  .story-nav { margin-top: 2px; padding-top: 7px; }
+  .story-nav__count, .story-nav__exit { font-size: 11px; letter-spacing: 0.6px; }
+  .story-nav__exit { padding: 12px 0 12px 16px; }
+  .story-nav__btns { gap: 14px; }
+  .story-nav__btn { width: 42px; height: 42px; }
+
+  /* What a tapped place says, clear of the finger and inside the screen */
+  .map-container .place-tooltip {
+    left: 56px !important;
+    right: 56px;
+    top: 10px !important;
+    max-width: none;
+  }
+}
+
+/* A small phone has no room for the picture and the map; the event's sheet has it */
+@media (max-width: 768px) and (max-height: 600px) {
+  .story-caption__scene { display: none; }
+}
+
+/* Upright: the event rises from the foot and leaves its place in view above */
+@media (max-width: 768px) {
+  .bdp { bottom: 0; height: 60%; padding-top: 14px; }
+  .bdp-close {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    align-self: flex-end;
+    margin-bottom: -30px;
+    padding: 9px 14px;
+    background: var(--pill-bg), var(--bg);
+  }
+  .bdp-title { padding-right: 96px; }
+}
+
+/* On its side: the story stands beside the map, not over it */
+@media (min-width: 560px) and (max-height: 500px) {
+  .story-caption {
+    top: 8px;
+    bottom: 8px;
+    left: auto;
+    right: 8px;
+    transform: none;
+    display: flex;
+    flex-direction: column;
+    width: min(320px, 42%);
+    pointer-events: auto;
+  }
+  .story-caption__body { flex: 1; min-height: 0; overflow-y: auto; }
+  .story-caption__scene { width: 100%; margin: 0 0 8px; }
+  .bdp { top: 8px; bottom: 8px; right: 8px; left: auto; height: auto; width: min(320px, 42%); border-radius: var(--radius-panel); transform: translateX(calc(100% + 28px)); }
+  .bdp--open { transform: none; }
+  .app--story .canaan-inset--chip { display: none; }
+  /* The events are in the ☰ panel; the map needs their row */
+  .atl-events { display: none; }
+  .atl-axis { margin-bottom: 6px; }
+  .story-entry { left: auto; right: 10px; bottom: 10px; transform: none; flex-direction: column; align-items: flex-end; }
+  .story-btn__sub { display: none; }
+}

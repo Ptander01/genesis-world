@@ -147,7 +147,7 @@ export default function FilterPanel({
                   <button
                     key={ev.id}
                     className={`fp-pill ${selected ? 'fp-pill--on' : ''} ${ev.year == null ? 'fp-em' : ''}`}
-                    onClick={() => onEventSelect(selected ? null : ev.id)}
+                    onClick={() => { setMobileOpen(false); onEventSelect(selected ? null : ev.id) }}
                     title={`${ev.name} · ${ev.when}`}
                   >
                     <span className="fp-pill-dot" style={{ background: color }} />
@@ -173,7 +173,7 @@ export default function FilterPanel({
                     <button
                       type="button"
                       className="fp-evt-row"
-                      onClick={() => e.placeId && onLocate?.(e.placeId)}
+                      onClick={() => { if (e.placeId) { setMobileOpen(false); onLocate?.(e.placeId) } }}
                       disabled={!e.placeId}
                       title={`${e.label} — ${e.ref}`}
                     >
@@ -204,7 +204,7 @@ export default function FilterPanel({
                     <button
                       type="button"
                       className="fp-evt-row"
-                      onClick={() => p.coords && onLocate?.(p.id)}
+                      onClick={() => { if (p.coords) { setMobileOpen(false); onLocate?.(p.id) } }}
                       disabled={!p.coords}
                       title={p.identification}
                     >

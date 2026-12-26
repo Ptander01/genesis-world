@@ -13,13 +13,13 @@ function dateNote(ev) {
   return `From Genesis's own numbers, on the ${data.chronology.label.toLowerCase()} (${data.chronology.anchor}).`
 }
 
-export default function EventPanel({ event, onClose }) {
+export default function EventPanel({ event, onClose, sheetRef }) {
   const place = event?.placeId ? placeById[event.placeId] : null
   const period = event ? periodById[event.periodId] : null
   const scene = event ? sceneOf(event.id) : null
 
   return (
-    <div className={`bdp${event ? ' bdp--open' : ''}`}>
+    <div className={`bdp${event ? ' bdp--open' : ''}`} ref={event ? sheetRef : null}>
       {event && (
         <>
           <button className="bdp-close" onClick={onClose}>Clear ×</button>

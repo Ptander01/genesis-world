@@ -10,7 +10,7 @@ const [PLAY_FROM, PLAY_TO] = data.dateRange
 
 export default function StoryLayer({
   timelineYear, beatIndex, canPrev, canNext, isPlaying,
-  onStoryPlay, onPlay, onPause, onStep, onExit,
+  onStoryPlay, onPlay, onPause, onStep, onExit, cardRef,
 }) {
   const beat = BEATS[beatIndex] ?? null
   const scene = beat?.event ? sceneOf(beat.event.id) : null
@@ -51,7 +51,7 @@ export default function StoryLayer({
   if (!beat) return null
 
   return (
-    <div className="story-caption">
+    <div className="story-caption" ref={cardRef}>
       {/* Only the text is keyed by beat, so it fades in anew at each stop while
           the buttons below stay mounted and keep keyboard focus. */}
       <div className="story-caption__body" key={beatIndex} aria-live={isPlaying ? 'off' : 'polite'}>
