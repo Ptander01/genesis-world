@@ -325,6 +325,243 @@
    ],
    "sectionCount": 4,
    "verseCount": 92
+  },
+  {
+   "day": 17,
+   "cite": "Exodus 1–3 | Psalm 17",
+   "title": "Exodus 1–3",
+   "psalm": "Psalm 17",
+   "year": -1806,
+   "endYear": -1446,
+   "periodIds": [
+    "exodus"
+   ],
+   "startPlaceId": "egypt",
+   "placeIds": [
+    "egypt",
+    "goshen",
+    "pithom",
+    "midian",
+    "sinai"
+   ],
+   "sectionCount": 4,
+   "verseCount": 84
+  },
+  {
+   "day": 18,
+   "cite": "Exodus 4–6 | Psalm 18",
+   "title": "Exodus 4–6",
+   "psalm": "Psalm 18",
+   "year": -1446,
+   "endYear": -1445.95,
+   "periodIds": [
+    "exodus"
+   ],
+   "startPlaceId": "sinai",
+   "placeIds": [
+    "sinai",
+    "midian",
+    "egypt"
+   ],
+   "sectionCount": 4,
+   "verseCount": 134
+  },
+  {
+   "day": 19,
+   "cite": "Exodus 7–9 | Psalm 19",
+   "title": "Exodus 7–9",
+   "psalm": "Psalm 19",
+   "year": -1445.95,
+   "endYear": -1445.88,
+   "periodIds": [
+    "exodus"
+   ],
+   "startPlaceId": "egypt",
+   "placeIds": [
+    "egypt",
+    "goshen"
+   ],
+   "sectionCount": 4,
+   "verseCount": 106
+  },
+  {
+   "day": 20,
+   "cite": "Exodus 10–12 | Psalm 20",
+   "title": "Exodus 10–12",
+   "psalm": "Psalm 20",
+   "year": -1445.88,
+   "endYear": -1445.745,
+   "periodIds": [
+    "exodus"
+   ],
+   "startPlaceId": "goshen",
+   "placeIds": [
+    "goshen",
+    "egypt",
+    "rameses",
+    "succoth-egypt"
+   ],
+   "sectionCount": 4,
+   "verseCount": 99
+  },
+  {
+   "day": 21,
+   "cite": "Exodus 13–15 | Psalm 21",
+   "title": "Exodus 13–15",
+   "psalm": "Psalm 21",
+   "year": -1445.745,
+   "endYear": -1445.715,
+   "periodIds": [
+    "exodus"
+   ],
+   "startPlaceId": "succoth-egypt",
+   "placeIds": [
+    "succoth-egypt",
+    "etham",
+    "red-sea",
+    "marah",
+    "elim"
+   ],
+   "sectionCount": 4,
+   "verseCount": 93
+  },
+  {
+   "day": 22,
+   "cite": "Exodus 16–18 | Psalm 22",
+   "title": "Exodus 16–18",
+   "psalm": "Psalm 22",
+   "year": -1445.67,
+   "endYear": -1445.61,
+   "periodIds": [
+    "exodus"
+   ],
+   "startPlaceId": "sin",
+   "placeIds": [
+    "sin",
+    "rephidim",
+    "sinai"
+   ],
+   "sectionCount": 4,
+   "verseCount": 110
+  },
+  {
+   "day": 23,
+   "cite": "Exodus 19–21 | Psalm 23",
+   "title": "Exodus 19–21",
+   "psalm": "Psalm 23",
+   "year": -1445.6,
+   "endYear": -1445.59,
+   "periodIds": [
+    "exodus"
+   ],
+   "startPlaceId": "sinai",
+   "placeIds": [
+    "sinai"
+   ],
+   "sectionCount": 4,
+   "verseCount": 93
+  },
+  {
+   "day": 24,
+   "cite": "Exodus 22–24 | Psalm 24",
+   "title": "Exodus 22–24",
+   "psalm": "Psalm 24",
+   "year": -1445.59,
+   "endYear": -1445.56,
+   "periodIds": [
+    "exodus"
+   ],
+   "startPlaceId": "sinai",
+   "placeIds": [
+    "sinai"
+   ],
+   "sectionCount": 4,
+   "verseCount": 92
+  },
+  {
+   "day": 25,
+   "cite": "Exodus 25–27 | Psalm 25",
+   "title": "Exodus 25–27",
+   "psalm": "Psalm 25",
+   "year": -1445.55,
+   "endYear": -1445.55,
+   "periodIds": [
+    "exodus"
+   ],
+   "startPlaceId": "sinai",
+   "placeIds": [
+    "sinai"
+   ],
+   "sectionCount": 4,
+   "verseCount": 120
+  },
+  {
+   "day": 26,
+   "cite": "Exodus 28–29 | Psalm 26",
+   "title": "Exodus 28–29",
+   "psalm": "Psalm 26",
+   "year": -1445.55,
+   "endYear": -1445.55,
+   "periodIds": [
+    "exodus"
+   ],
+   "startPlaceId": "sinai",
+   "placeIds": [
+    "sinai"
+   ],
+   "sectionCount": 3,
+   "verseCount": 101
+  },
+  {
+   "day": 27,
+   "cite": "Exodus 30–31 | Psalm 27",
+   "title": "Exodus 30–31",
+   "psalm": "Psalm 27",
+   "year": -1445.55,
+   "endYear": -1445.55,
+   "periodIds": [
+    "exodus"
+   ],
+   "startPlaceId": "sinai",
+   "placeIds": [
+    "sinai"
+   ],
+   "sectionCount": 3,
+   "verseCount": 70
+  },
+  {
+   "day": 28,
+   "cite": "Exodus 32–34 | Psalm 28",
+   "title": "Exodus 32–34",
+   "psalm": "Psalm 28",
+   "year": -1445.45,
+   "endYear": -1445.4,
+   "periodIds": [
+    "exodus"
+   ],
+   "startPlaceId": "sinai",
+   "placeIds": [
+    "sinai"
+   ],
+   "sectionCount": 4,
+   "verseCount": 102
+  },
+  {
+   "day": 29,
+   "cite": "Exodus 35–40 | Psalm 29",
+   "title": "Exodus 35–40",
+   "psalm": "Psalm 29",
+   "year": -1445.4,
+   "endYear": -1444.79,
+   "periodIds": [
+    "exodus"
+   ],
+   "startPlaceId": "sinai",
+   "placeIds": [
+    "sinai"
+   ],
+   "sectionCount": 7,
+   "verseCount": 225
   }
  ]
 }

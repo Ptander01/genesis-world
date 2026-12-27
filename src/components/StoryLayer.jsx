@@ -23,11 +23,12 @@ export default function StoryLayer({
   }, [beatIndex])
 
   // Flag events that fall in the year being played, other than the one the
-  // caption is already named for
+  // caption is already named for. Not while stops are told by month: the whole
+  // escape from Egypt falls in one year, so every flag of it would be listed.
   const happening = useMemo(() => {
-    if (timelineYear === null) return []
+    if (timelineYear === null || !Number.isInteger(beat?.year ?? 0)) return []
     return data.events.filter(e =>
-      e.year != null && Math.abs(e.year - timelineYear) < 1 && e.id !== beat?.event?.id)
+      e.year != null && Number.isInteger(e.year) && Math.abs(e.year - timelineYear) < 1 && e.id !== beat?.event?.id)
   }, [timelineYear, beat])
 
   if (timelineYear === null) {
@@ -37,7 +38,7 @@ export default function StoryLayer({
           <svg width="10" height="12" viewBox="0 0 10 12" aria-hidden="true">
             <path d="M0 0 L10 6 L0 12 Z" fill="currentColor" />
           </svg>
-          <span>The Patriarchs</span>
+          <span>Abraham to Sinai</span>
           <span className="story-btn__sub">{formatYear(PLAY_FROM)}–{formatYear(PLAY_TO)}</span>
         </button>
         <button className="story-btn" onClick={() => onStep(1)} title="Walk the story one stop at a time">

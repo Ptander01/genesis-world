@@ -1,16 +1,16 @@
 import { useEffect, useId, useState } from 'react'
 import data from '../data/genesis-data.json'
 import { formatYear, tickYear } from '../lib/years.js'
-import { DOMAIN, PERIODS, PRIMEVAL, prologueFraction } from '../lib/readerAxis.js'
+import { DOMAIN, GAP, PERIODS, PRIMEVAL, bcScale, prologueFraction } from '../lib/readerAxis.js'
 
 const PLACE_NAME = new Map(data.places.map(p => [p.id, p.name]))
 
 // Percent across the axis. The prologue band has a fixed share, then a gap, so
 // it never reads as the first stretch of the BC years.
-const PRO_W = 23
-const AX0 = 28
-const pct = y => AX0 + ((y - DOMAIN[0]) / (DOMAIN[1] - DOMAIN[0])) * (100 - AX0)
-const TICKS = [-2100, -2000, -1900]
+const PRO_W = 19
+const AX0 = 22
+const pct = bcScale(DOMAIN, [AX0, 100])
+const TICKS = [-2100, -1900, -1500]
 
 /**
  * The reader's timeline on a phone. The wide strip squeezed to 375px left its
@@ -70,10 +70,11 @@ export default function ReaderTimelineCompact({ days, activeDay, stop, basis, re
             {TICKS.map(y => (
               <span key={y} className="gr-tlc-tick" style={{ left: `${pct(y)}%` }}>{tickYear(y)} BC</span>
             ))}
+            {GAP && <span className="gr-tlc-gap" style={{ left: `${pct((GAP[0] + GAP[1]) / 2)}%` }}>⋯</span>}
             {markerX != null && <span className="gr-tlc-marker" style={{ left: `${markerX}%` }} />}
           </div>
           <p className="gr-tlc-chron">
-            Genesis 1–11 is undated. Years follow the {data.chronology.label.toLowerCase()} ({data.chronology.anchor}).
+            Genesis 1–11 is undated. Years follow the {data.chronology.label.toLowerCase()} ({data.chronology.anchor}). The dots mark some 280 years in Egypt that the text passes over.
           </p>
 
           <div className="gr-tlc-days">
@@ -84,7 +85,7 @@ export default function ReaderTimelineCompact({ days, activeDay, stop, basis, re
                 aria-label={`Day ${d.day}: ${d.title}, ${d.psalm}${read.has(d.day) ? ', read' : ''}`}
                 onClick={() => { setOpen(false); onPickDay(d.day) }}>
                 <span className="gr-tlc-pick-n">Day {d.day}{read.has(d.day) && ' ✓'}</span>
-                <span className="gr-tlc-pick-c">{d.title.replace('Genesis ', 'Gen ')}</span>
+                <span className="gr-tlc-pick-c">{d.title.replace('Genesis ', 'Gen ').replace('Exodus ', 'Exod ')}</span>
               </button>
             ))}
           </div>

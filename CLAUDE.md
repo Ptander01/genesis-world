@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-**Genesis World** — an interactive atlas and reader for Genesis: a D3 map of the
+**Genesis World** — an interactive atlas and reader for Genesis and Exodus: a D3 map of the
 Fertile Crescent, a BC timeline, and a day-by-day reader that follows Patrick's
 2027 plan. Same engine and glass/lip UI as Jesus's World
 (`~/jesus-world`, which began as Paul's World), in crimson. The founding brief
@@ -86,7 +86,8 @@ Storage keys: `gw-theme`, `gw-entered` (session), `gw-tour-done`,
 The vocabulary was renamed on day one so no field name lies about what it holds
 (Jesus's World kept Paul's `journeys`/`books`/`churchEvents` and paid for it):
 
-- `periods` — four, from Genesis's own toledot structure: `primeval` (1:1–11:26,
+- `periods` — five: `exodus` (Exod 1:1–40:38, `"book": "Exodus"`; a period without
+  `book` is Genesis) after four from Genesis's own toledot structure: `primeval` (1:1–11:26,
   **undated**: `dateRange: null`, no waypoints), `abraham` (11:27–25:18),
   `jacob` = Isaac & Jacob (25:19–37:1), `joseph` (37:2–50:26). Each has `span`
   (text position, `[[c,v],[c,v]]`), `dateRange` (BC as negatives), colours, and
@@ -94,19 +95,25 @@ The vocabulary was renamed on day one so no field name lies about what it holds
   **Periods overlap in time** (Abraham dies when the twins are 15), so anything
   that asks "which period is this year in" takes the latest-starting one, and
   anything that asks "which period is this verse in" uses `span`, never year.
-- `events` — the 14 flag chips. **This array is the flag roster** — one
+- `events` — the 20 flag chips (14 Genesis, 6 Exodus). **This array is the flag roster** — one
   definition; nothing else decides what is a flag. `year` null for the four
   primeval ones; `when` is the display string; `markRef` optionally moves the
   reader's mark off the ref's first verse (the Flood reaches Ararat at 8:4).
 - `periodEvents` — everything else located/dated in a period. Optional `basis`.
 - `placeEvents` — empty; the drill-down PLACES row waits for it (January).
-- `places` — 41, each with `kind` (`site`|`region`), `coords` (null = **no pin**:
+- `places` — 53, each with `kind` (`site`|`region`), `coords` (null = **no pin**:
   Eden, Nod), `certainty`, `tier`, `identification` (prose), `openbible` (the
   OpenBible.info confidence score it was checked against, CC-BY), optional
-  `alt` for a contested place's rival identification (Sodom → Tall el-Hammam).
+  `alt` for a contested place's rivals (Sodom → Tall el-Hammam): one object or a list
+  (the sea crossing and Sinai have three each). Read it through `rivalsOf` in `routes.js`.
 - `chronology` — what the BC years rest on (early anchor, Abram 2166 BC) and the
   alternative (Middle Bronze, c. 1900–1700). The UI says which it uses.
 - `certaintyKey` — the legend text for each certainty tier.
+
+**Exodus is dated by month.** From the bush to Sinai all is 1446 BC, so its years carry
+fractions (Passover −1445.75, tabernacle −1444.79 = 1445 BC) to keep the order.
+`formatYear`/`tickYear` round with `Math.floor`; never print a year any other way. The
+years rest on 1 Kings 6:1, and the event panel names the 1200s BC view.
 
 `basis` on any year: `text`/`anchor` (from Genesis's numbers), `estimate`,
 `held` (reader only: no year of its own), `undated`. `src/lib/years.js`
@@ -142,10 +149,10 @@ belongs to the chrome; light theme's "on" is crimson because gold reads olive.
 Engine pieces carried from Jesus's World and still load-bearing:
 - the per-segment route system (invisible spine, sampled sub-paths, casing
   tinted from the route's own hue via `tint()` — never `d3.color().brighter()`),
-  `waypointArcLengths` (monotone forward walk — a revisited place must not
-  collapse a leg), progressive reveal by year, chevrons, the traveller marker;
+  `waypointArcLengths` (adds up the spine's own curve commands: exact, and a
+  search with `getPointAtLength` made redraws 2–3× slower), progressive reveal by year, chevrons, the traveller marker;
 - `applyZoomStyling` (type sizes 1/k, lines k^0.6, point marks capped at k=8);
-- `segModes` sea/land classification (every Genesis leg is land; it samples the
+- `segModes` sea/land classification (every leg is land; it samples the
   straight line, so Dothan → Egypt needs `"by": "land"` on its waypoint);
 - the cropped basemap lazy-swap — **never rewind rings at runtime**.
 
@@ -182,7 +189,7 @@ a tall pane, so call `panToPlaceRef` a frame after the card or sheet appears (`p
 its side); the CSS repeats it. While the story is told (`.app--story`) the map gets the
 room: search goes, the timeline is a year slider with a speed button, and the card docks
 at the foot, or beside the map on its side. Otherwise the timeline is plain HTML: period
-buttons and a row of all 14 events. `TimelineBar` is used on a phone only for the period
+buttons and a row of all the events. `TimelineBar` is used on a phone only for the period
 drill-down, which starting the story closes. The desktop's four flag states, its place
 row and the Play tab have no phone version. A tour step's `phone` field replaces its text.
 
@@ -234,14 +241,18 @@ elevation survey is modern too, so reservoirs show in the relief as flat floors.
 ### The Reader (`Reader.jsx`, `ReaderTimeline.jsx`, `scripts/build-reading-plan.mjs`)
 
 Plan: **"One Story That Leads to Jesus — Reading Plan 2027"** (canonical order,
-one Psalm a day). Genesis is plan days 1–16; day numbers are day-of-year, so a
+one Psalm a day). Genesis is plan days 1–16 and Exodus 17–29 (Leviticus starts at day
+30, not built); day numbers are day-of-year, so a
 day has a date (`dateLabel`). With no day in the URL the reader opens on the day
 already open earlier today, else today's, else the last one open (`defaultIndex`).
 
 The generator holds the plan table verbatim and emits `index.json` plus
 `day-NNN.json` (zero-padded). It checks every Genesis chapter is read exactly
-once (50 chapters, 1,533 verses) and that every place id exists.
+once (50 chapters, 1,533 verses), every Exodus one (40, 1,213), and that every place
+id exists. `BOOKS` there holds each book's name, abbreviation and counts.
 
+- A section has `kind` (`story` | `psalm`) and `book`; verse refs are `exodus-3-2`.
+  The Exodus route and its rival sites come onto the reader's map only on Exodus days.
 - **Sections** are chapters (the plan has no sub-day breaks), then the Psalm.
 - **Marks** carry the location spine: every waypoint / flag event / period
   event with a ref becomes a mark at its first verse (precedence waypoint >
@@ -267,7 +278,8 @@ changes with the screen and the fonts. Restoring and saving share `PLACE_TOP`.
 Marking a day read drops its place. It is per browser, and the index says so.
 
 **Story scenes** (`src/lib/scenes.js`, `scripts/build-scenes.mjs`): one picture for
-each of the 14 flag events, keyed by event id, so a new flag event needs a scene.
+each of the 14 Genesis flag events, keyed by event id. **The six Exodus events have
+none yet**, and no Context study covers Exodus; everything that shows a scene copes.
 Shown in three places: the reader (after the verse it draws, never before it),
 the atlas event panel, and the playback caption, which shows only a band of it
 (`focus` says how far down the subject sits). The drawings are in
@@ -353,9 +365,17 @@ divided by passage, so its chapter match is a hand-made table. A 200 with the
 right title is not proof of a page: christianity.com's Matthew Henry has empty
 Psalms, which is why the checker also counts words.
 
+### The BC axis (`src/lib/bcAxis.js`)
+
+Every timeline measures with it. The 276 years from Joseph's death to the store cities
+are closed up to 34 and marked "⋯", or they would take a third of the width: place
+things with `bcScale`/`axisYears`, never `scaleLinear` on raw years. Playback has the
+same problem, so `playYear` (`storyBeats.js`) is its clock: half a second a year, 1.5 s
+for the gap, and 4 s between stops less than a year apart.
+
 ### TimelineBar
 
-BC domain `dateRange` padded (−2180…−1794). Capsule bars are laned like the
+BC domain `dateRange` padded, less the gap. Capsule bars are laned like the
 reader's (`CAPSULE_BARS[].lane`). Only dated events are flags; the undated
 prologue band on this timeline is still to do (January). The 4-state flag
 system, `packRow`, `getP` morphing, dock magnification and the `pbw-`/`tls-`

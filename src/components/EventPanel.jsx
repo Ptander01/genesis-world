@@ -6,10 +6,11 @@ const placeById = Object.fromEntries(data.places.map(p => [p.id, p]))
 const periodById = Object.fromEntries(data.periods.map(p => [p.id, p]))
 
 // The side panel for a selected flag event. Its date line says what kind of
-// date it is: from Genesis's own numbers, an estimate, or undated.
+// date it is: from the text's own numbers, an estimate, or undated.
 function dateNote(ev) {
   if (ev.year == null) return 'Genesis 1–11 is not dated on this atlas.'
   if (ev.basis === 'estimate') return `Estimated — the text gives no number here. ${data.chronology.label}.`
+  if (periodById[ev.periodId]?.book === 'Exodus') return `Counted back from Solomon's temple by 1 Kings 6:1 (${data.chronology.label.toLowerCase()}). Many scholars place the Exodus in the 1200s BC.`
   return `From Genesis's own numbers, on the ${data.chronology.label.toLowerCase()} (${data.chronology.anchor}).`
 }
 

@@ -1,21 +1,21 @@
 /**
  * Where to go deeper on a chapter: outside commentary, word study and
- * application, by book ("genesis" | "psalm") and chapter.
+ * application, by book ("genesis" | "exodus" | "psalm") and chapter.
  *
  * The voices are Patrick's pick: BEMA, BibleProject and Fee & Stuart, the same
  * sources as the Context page in Jesus's World, rather than the older Protestant
  * commentaries. All free but the one book, no sign-in, and matched to the chapter. Run `node scripts/check-study-links.mjs` after editing:
  * it fetches each one and checks the page is about the right chapter.
  *
- * Genesis and the Psalms are Hebrew, so the word study is Hebrew. The Greek
+ * Genesis, Exodus and the Psalms are Hebrew, so the word study is Hebrew. The Greek
  * here is the Septuagint, the translation the New Testament writers quote.
  */
 
 import { topicBySlug } from '../data/context/index.js'
 
 // Blue Letter Bible numbers chapters through the whole Bible: Genesis 1 is 1,
-// Psalm 1 is 479.
-const BLB = { genesis: { slug: 'gen', offset: 0 }, psalm: { slug: 'psa', offset: 478 } }
+// Exodus 1 is 51, Psalm 1 is 479.
+const BLB = { genesis: { slug: 'gen', offset: 0 }, exodus: { slug: 'exo', offset: 50 }, psalm: { slug: 'psa', offset: 478 } }
 
 /** One verse's Hebrew, word by word, with Strong's numbers and lexicon entries. */
 export function verseStudyUrl(book, c, v) {
@@ -30,6 +30,10 @@ const ABE = `${G12}abraham-genesis-121-2511/`
 const JAC = `${G12}jacob-genesis-2519-4933/`
 const JOS = `${G12}joseph-genesis-372-5026/`
 const PS1 = 'psalms-and-work/book-1-psalms-141/'
+const EGY = 'exodus-and-work/israel-in-egypt-exodus-111316/'
+const WAY = 'exodus-and-work/israel-at-the-red-sea-and-on-the-way-to-sinai-exodus-1317-1827/'
+const SIN = 'exodus-and-work/israel-at-mount-sinai-exodus-191-4038/'
+const RULES = `${SIN}instructions-about-work-exodus-201-17-and-211-239/`
 
 // Theology of Work divides by passage, not chapter, so the match is made by
 // hand: [chapters, page, what the page is about]. A chapter with no page of its
@@ -67,16 +71,32 @@ const APPLY = {
     [[50], `${JOS}god-meant-all-for-good-genesis-5015-21/`, '“God meant it for good”'],
     [[38, 48, 49], JOS, 'Joseph and his brothers as a whole'],
   ],
+  exodus: [
+    [[1], `${EGY}the-work-of-midwifery-and-mothering-exodus-115-210/`, 'The midwives, and work that saves lives'],
+    [[2, 3, 4], `${EGY}gods-call-to-moses-exodus-211-322/`, 'God’s call to Moses'],
+    [[5, 6], `${EGY}gods-work-of-redemption-for-israel-exodus-51-628/`, 'What God does to redeem a people'],
+    [[7, 8, 9, 10, 11, 12], `${EGY}moses-and-aaron-announce-gods-judgment-to-pharaoh-exodus-71-1251/`, 'Speaking hard truth to power'],
+    [[18], `${WAY}the-work-of-justice-among-the-people-of-israel-exodus-181-27/`, 'Jethro teaches Moses to share the load'],
+    [[13, 14, 15, 16, 17], WAY, 'The sea, the manna and learning to trust'],
+    [[20], `${RULES}the-ten-commandments-exodus-201-17/`, 'The Ten Commandments at work'],
+    [[21, 22, 23], `${RULES}case-laws-in-the-book-of-the-covenant-exodus-211-2333/`, 'Laws for fairness between neighbors'],
+    [[19, 24], `${SIN}the-meaning-of-law-in-exodus-exodus-191-2418/`, 'What “law” means in Exodus'],
+    [[25, 26, 27, 28, 29, 30, 31, 35, 36, 37, 38, 39, 40], `${SIN}the-tabernacle-exodus-251-4038/`, 'The tabernacle, and skill as a gift of the Spirit'],
+    [[32, 33, 34], SIN, 'Israel at Sinai as a whole'],
+  ],
   psalm: [
     [[1], `${PS1}personal-integrity-in-work-psalm-1/`, 'Personal integrity'],
     [[2], `${PS1}obedience-to-god-psalm-2/`, 'Obedience to God'],
-    [[4, 6, 7], `${PS1}foes-and-opponents-psalms-4-6-7-17/`, 'When people oppose you'],
+    [[4, 6, 7, 17], `${PS1}foes-and-opponents-psalms-4-6-7-17/`, 'When people oppose you'],
     [[8], `${PS1}authority-psalm-8/`, 'Using authority well'],
-    [[15], `${PS1}business-ethics-psalms-15-24-34/`, 'Doing business honestly'],
+    [[15, 24], `${PS1}business-ethics-psalms-15-24-34/`, 'Doing business honestly'],
+    [[20], `${PS1}trusting-god-in-the-face-of-institutional-pressure-psalm-20/`, 'Trusting God under pressure'],
+    [[23], `${PS1}gods-presence-in-our-struggles-at-work-psalm-23/`, 'God’s presence in hard places'],
+    [[25], `${PS1}gods-guidance-in-our-work-psalm-25/`, 'Asking God for guidance'],
   ],
 }
 
-// BEMA walks Genesis in its first season (episodes 1-16) and returns to the
+// BEMA walks Genesis and Exodus in its first season (episodes 1-23) and returns to the
 // Psalms years later. Chapters were matched from the episodes' transcripts.
 // [chapters, episode, its title, what it covers]
 const BEMA = {
@@ -96,9 +116,18 @@ const BEMA = {
     [[37, 38, 39, 40], 15, 'Into the Pit', 'the life of Joseph, part 1'],
     [[41, 42, 43, 44, 45, 46, 47, 48, 49, 50], 16, 'Out of the Pit', 'the life of Joseph, part 2'],
   ],
+  exodus: [
+    [[1, 2, 3, 4, 5, 6], 17, 'A God Who Hears the Cry', 'Israel in slavery and the call of Moses'],
+    [[7, 8, 9, 10, 11, 12, 13], 19, 'A Strengthened Heart', 'the plagues and the Passover'],
+    [[14, 15, 16], 20, 'With All Your Heart', 'crossing the sea, and the first test'],
+    [[17, 18], 21, 'With All Your Soul & “Very”', 'the tests on the way to Sinai'],
+    [[19, 20, 21, 22, 23], 22, 'Under the Chuppah', 'Sinai as a wedding, and the Ten Commandments'],
+    [null, 23, 'Falling on Joyful Faces', 'the tabernacle'],
+  ],
   psalm: [
     [[8], 382, 'Small, Not Insignificant', 'on Psalm 8'],
     [[13], 380, 'The Hidden Face', 'on Psalm 13'],
+    [[23], 381, 'A Sheep in the Mirror', 'on Psalm 23'],
     [null, 379, 'Every Season of Life', 'how the Psalms teach us to pray'],
   ],
 }
@@ -120,22 +149,51 @@ const BP = {
     [[40, 41, 42, 43, 44, 45], 'podcasts/joseph-suffering-servant', 'Podcast: Joseph the suffering servant'],
     [null, 'videos/genesis-12-50', 'Video: how Genesis 12–50 fits together'],
   ],
+  exodus: [
+    [[2], 'podcasts/moses-intercessor-mount-sinai', 'Podcast: Moses, from the river to the mountain'],
+    [[3], 'videos/yhwh-lord', 'Video: the name God gives Moses'],
+    [[4], 'podcasts/did-god-try-kill-moses', 'Podcast: the strange night at 4:24, and other questions'],
+    [[5, 6, 7], 'articles/pharaohs-heart-grew-harder', 'Article: who hardened Pharaoh’s heart?'],
+    [[8, 9, 10], 'podcasts/why-are-there-10-plagues', 'Podcast: why there are ten plagues'],
+    [[11, 12], 'podcasts/plague-firstborn', 'Podcast: the plague of the firstborn'],
+    [[13, 14], 'podcasts/day-lord-part-2-pharaoh-vs-warrior-god', 'Podcast: Pharaoh against the warrior God'],
+    [[15, 16, 17, 18], 'podcasts/israel-tests-yahweh', 'Podcast: Israel tested in the wilderness'],
+    [[19], 'podcasts/testing-mount-sinai', 'Podcast: the test at Mount Sinai'],
+    [[20], 'guides/the-10-commandments', 'Guide: the Ten Commandments'],
+    [[21, 22, 23], 'videos/law', 'Video: what the laws are for'],
+    [[24, 25], 'podcasts/whats-so-special-about-tabernacle', 'Podcast: what is special about the tabernacle'],
+    [[26, 27, 30], 'podcasts/why-does-tabernacle-furniture-even-matter', 'Podcast: why the furniture matters'],
+    [[28, 29, 39], 'articles/priestly-clothing-in-the-royal-priesthood', 'Article: why the priests shine'],
+    [[31], 'podcasts/cathedral-time', 'Podcast: the Sabbath and the tabernacle'],
+    [[32, 33, 40], 'podcasts/why-moses-couldnt-enter-tabernacle', 'Podcast: the calf, and why Moses could not go in'],
+    [[34], 'videos/character-of-god-exodus', 'Video: Exodus 34:6–7, line by line'],
+    [[1], 'videos/exodus-1-18', 'Video: how Exodus 1–18 fits together'],
+    [null, 'videos/exodus-19-40', 'Video: how Exodus 19–40 fits together'],
+  ],
   psalm: [
     [[1], 'videos/psalm-1', 'Video: Psalm 1, visually explained'],
     [[2], 'podcasts/anointed-king-psalms', 'Podcast: the anointed king in the Psalms'],
     [[8], 'videos/psalm-8', 'Video: Psalm 8, visually explained'],
+    [[23], 'articles/what-does-psalm-23-lord-my-shepherd-mean', 'Article: what Psalm 23 means'],
     [null, 'guides/book-of-psalms', 'Guide: how the Psalms are designed'],
   ],
 }
 
 // Rabbi Sacks wrote on the weekly Torah portions, so a chapter gets the portion
 // it (mostly) falls in: [last chapter, portion page, portion name].
-const SACKS = [
-  [5, 'bereishit', 'Bereishit'], [11, 'noach', 'Noach'], [17, 'lech-lecha', 'Lech Lecha'],
-  [22, 'vayera', 'Vayera'], [24, 'chayei-sarah', 'Chayei Sarah'], [27, 'toldot', 'Toldot'],
-  [31, 'vayetse', 'Vayetse'], [36, 'vayishlach', 'Vayishlach'], [40, 'vayeshev', 'Vayeshev'],
-  [43, 'mikketz', 'Mikketz'], [47, 'vayigash', 'Vayigash'], [50, 'vayechi', 'Vayechi'],
-]
+const SACKS = {
+  genesis: [
+    [5, 'bereishit', 'Bereishit'], [11, 'noach', 'Noach'], [17, 'lech-lecha', 'Lech Lecha'],
+    [22, 'vayera', 'Vayera'], [24, 'chayei-sarah', 'Chayei Sarah'], [27, 'toldot', 'Toldot'],
+    [31, 'vayetse', 'Vayetse'], [36, 'vayishlach', 'Vayishlach'], [40, 'vayeshev', 'Vayeshev'],
+    [43, 'mikketz', 'Mikketz'], [47, 'vayigash', 'Vayigash'], [50, 'vayechi', 'Vayechi'],
+  ],
+  exodus: [
+    [5, 'shemot', 'Shemot'], [9, 'vaera', 'Vaera'], [12, 'bo', 'Bo'], [17, 'beshallach', 'Beshallach'],
+    [20, 'yitro', 'Yitro'], [24, 'mishpatim', 'Mishpatim'], [26, 'terumah', 'Terumah'],
+    [29, 'tetzaveh', 'Tetzaveh'], [34, 'ki-tissa', 'Ki Tissa'], [37, 'vayakhel', 'Vayakhel'], [40, 'pekudei', 'Pekudei'],
+  ],
+}
 
 // The app's own Context studies, only where a study really discusses the chapter:
 // [chapter, study, what it says about this chapter]. A chapter can have two, or none.
@@ -202,7 +260,7 @@ export function studyLinks(book, c) {
   const [, ep, epTitle, epAbout] = rowFor(BEMA[book], c)
   const bema = { site: 'BEMA podcast', what: `${epTitle}: ${epAbout}`, url: `https://www.bemadiscipleship.com/${ep}` }
   const [, bpPath, bpWhat] = rowFor(BP[book], c)
-  const portion = !psalm && SACKS.find(([last]) => c <= last)
+  const portion = SACKS[book]?.find(([last]) => c <= last)
   const apply = rowFor(APPLY[book], c)
 
   const groups = [
@@ -213,7 +271,7 @@ export function studyLinks(book, c) {
         { site: 'BibleProject', what: bpWhat, url: `https://bibleproject.com/${bpPath}/` },
         // Not on Genesis 1-11: his page on chapter 6 offers ark sightings as
         // historical evidence, which this atlas can't vouch for.
-        (psalm || c >= 12) && { site: 'Enduring Word', what: 'David Guzik, verse by verse in plain language', url: `https://enduringword.com/bible-commentary/${book}-${c}/` },
+        (book !== 'genesis' || c >= 12) && { site: 'Enduring Word', what: 'David Guzik, verse by verse in plain language', url: `https://enduringword.com/bible-commentary/${book}-${c}/` },
         { site: 'Fee & Stuart', what: `Book: How to Read the Bible for All Its Worth, ch. ${psalm ? '11 on the Psalms' : '5 on Old Testament stories'}`, url: 'https://zondervanacademic.com/products/how-to-read-the-bible-for-all-its-worth-4th' },
       ],
     },
@@ -221,7 +279,7 @@ export function studyLinks(book, c) {
       title: 'Hebrew & Greek',
       links: [
         { site: 'Blue Letter Bible', what: 'Hebrew word by word, with Strong’s lexicon', url: verseStudyUrl(book, c, 1) },
-        { site: 'STEP Bible', what: 'English over Hebrew; tap a word for its meaning', url: `https://www.stepbible.org/?q=version=ESV|version=OHB|reference=${psalm ? 'Psa' : 'Gen'}.${c}&options=HVGUN` },
+        { site: 'STEP Bible', what: 'English over Hebrew; tap a word for its meaning', url: `https://www.stepbible.org/?q=version=ESV|version=OHB|reference=${{ genesis: 'Gen', exodus: 'Exo', psalm: 'Psa' }[book]}.${c}&options=HVGUN` },
         { site: 'Septuagint', what: 'The Greek Old Testament', url: `https://www.blueletterbible.org/lxx/${blb}/${c}/1/` },
       ],
     },

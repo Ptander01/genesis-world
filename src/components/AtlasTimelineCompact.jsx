@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react'
 import data from '../data/genesis-data.json'
 import { formatYear, tickYear } from '../lib/years.js'
-import { DOMAIN, PERIODS } from '../lib/readerAxis.js'
+import { DOMAIN, GAP, PERIODS, bcScale } from '../lib/readerAxis.js'
 
-const pct = y => ((y - DOMAIN[0]) / (DOMAIN[1] - DOMAIN[0])) * 100
-const TICKS = [-2100, -2000, -1900]
+const pct = bcScale(DOMAIN, [0, 100])
+const TICKS = [-2100, -2000, -1900, -1500]
 const SPEEDS = [1, 2, 0.5]
 const COLOR = Object.fromEntries(data.periods.map(p => [p.id, p.color]))
 const DATED = data.events.filter(e => e.year != null)
@@ -36,9 +36,10 @@ export default function AtlasTimelineCompact({
             <span key={p.id} className="atl-band" aria-hidden="true"
               style={{ left: `${pct(p.dr[0])}%`, width: `${pct(p.dr[1]) - pct(p.dr[0])}%`, '--lane': p.lane, '--c': p.color }} />
           ))}
-          <input type="range" min={DOMAIN[0]} max={DOMAIN[1]} step="1" value={Math.round(timelineYear)}
-            aria-label="Year" aria-valuetext={formatYear(Math.round(timelineYear))}
-            onChange={e => onYearChange(+e.target.value)} />
+          {/* It slides along the axis, not the years, so it keeps step with the bands */}
+          <input type="range" min="0" max="100" step="0.2" value={pct(timelineYear)}
+            aria-label="Year" aria-valuetext={formatYear(timelineYear)}
+            onChange={e => onYearChange(pct.invert(+e.target.value))} />
         </div>
         <button type="button" className="atl-speed" aria-label={`Playback speed ${playSpeed}×. Change`}
           onClick={() => onSpeedChange(SPEEDS[(SPEEDS.indexOf(playSpeed) + 1) % SPEEDS.length])}>
@@ -60,6 +61,7 @@ export default function AtlasTimelineCompact({
           </button>
         ))}
         <span className="atl-line" aria-hidden="true" />
+        {GAP && <span className="atl-gap" aria-hidden="true" style={{ left: `${pct((GAP[0] + GAP[1]) / 2)}%` }}>⋯</span>}
         {DATED.map(e => (
           <span key={e.id} aria-hidden="true" className={`atl-mark${e.id === selectedEventId ? ' on' : ''}`}
             style={{ left: `${pct(e.year)}%`, '--c': COLOR[e.periodId] }} />

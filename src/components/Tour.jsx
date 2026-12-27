@@ -16,19 +16,19 @@ import { PHONE, useMediaQuery } from '../lib/useMediaQuery.js'
 const STEPS = [
   {
     spot: null,
-    title: 'From Ur to Egypt',
-    body: 'Genesis laid over the map, the calendar and the text: the primeval history, then Abraham, Isaac and Jacob, and Joseph — four periods and forty-one places, from the Persian Gulf to the Nile. Ninety seconds and you will know where all of it lives.',
+    title: 'From Ur to Sinai',
+    body: 'Genesis and Exodus laid over the map, the calendar and the text: the primeval history, then Abraham, Isaac and Jacob, Joseph, and the Exodus — five periods and fifty-three places, from the Persian Gulf to the Nile. Ninety seconds and you will know where all of it lives.',
   },
   {
     spot: '.nav-tabs',
     title: 'Atlas and Reader',
-    body: 'The Atlas is the map and timeline in front of you. The Reader is Genesis a day at a time — sixteen days, with each day’s Psalm — and this same map follows the story as you scroll.',
+    body: 'The Atlas is the map and timeline in front of you. The Reader is Genesis and Exodus a day at a time — twenty-nine days, with each day’s Psalm — and this same map follows the story as you scroll.',
   },
   {
     spot: '.fp-tabs',
     spotMobile: '.fp-mobile-toggle',
     title: 'Periods, Events, Places',
-    body: 'Three ways into the data. Periods draws each patriarch’s itinerary as a route. Events lists the marquee moments and everything else that happens in each period. Places sorts every location by how well it is known.',
+    body: 'Three ways into the data. Periods draws each journey as a route. Events lists the marquee moments and everything else that happens in each period. Places sorts every location by how well it is known.',
   },
   {
     spot: '.fp-period-list',
@@ -42,8 +42,8 @@ const STEPS = [
     body: 'The timeline discloses in stages: the period bars, then the event flags, then their labels, then the events alone with their dates. The years are the early chronology (Abram born 2166 BC); Genesis 1–11 is left undated on purpose.',
     phone: {
       spot: '.atl-events',
-      title: 'Fourteen events',
-      body: 'Slide this row and tap an event for its picture, its place and its verses. The years are the early chronology (Abram born 2166 BC); the names in italics are from Genesis 1–11, which is left undated on purpose.',
+      title: 'Twenty events',
+      body: 'Slide this row and tap an event for its story, its place and its verses. The years are the early chronology (Abram born 2166 BC); the names in italics are from Genesis 1–11, which is left undated on purpose.',
     },
   },
   {
@@ -58,9 +58,9 @@ const STEPS = [
   {
     spot: '.story-btn',
     title: 'Or just watch it',
-    body: 'The Patriarchs plays the whole dated span end to end — the routes draw themselves, the map follows, and a caption names each place as it arrives. Step through walks the same story one stop at a time, with buttons (or the arrow keys) to go back and forward. The PLAY tab under the timeline holds the transport controls and speed.',
+    body: 'Abraham to Sinai plays the whole dated span end to end — the routes draw themselves, the map follows, and a caption names each place as it arrives. Step through walks the same story one stop at a time, with buttons (or the arrow keys) to go back and forward. The PLAY tab under the timeline holds the transport controls and speed.',
     phone: {
-      body: 'The Patriarchs plays the whole dated span end to end — the routes draw themselves, the map follows, and a caption names each place as it arrives. Step through walks the same story one stop at a time. While it is open, the slider at the foot moves the year and the button beside it sets the speed.',
+      body: 'Abraham to Sinai plays the whole dated span end to end — the routes draw themselves, the map follows, and a caption names each place as it arrives. Step through walks the same story one stop at a time. While it is open, the slider at the foot moves the year and the button beside it sets the speed.',
     },
   },
   {

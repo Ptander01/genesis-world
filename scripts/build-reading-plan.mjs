@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Builds the Genesis days of the 2027 reading plan into the data the reader
+ * Builds the Genesis and Exodus days of the 2027 reading plan into the data the reader
  * consumes. Reproducible: re-run it any time the plan table or
  * src/data/genesis-data.json changes. Nothing downstream is hand-edited — fix the
  * table below or the data file, and re-run.
@@ -8,19 +8,19 @@
  *   node scripts/build-reading-plan.mjs            # uses the HTTP cache
  *   node scripts/build-reading-plan.mjs --refetch  # ignores the cache
  *
- * Output: src/data/reading-plan/index.json   (16 days: citations, years, places —
+ * Output: src/data/reading-plan/index.json   (29 days: citations, years, places —
  *                                             small, imported eagerly)
  *         src/data/reading-plan/day-NNN.json (verse text + marks — lazy per day)
  *
  * ── The plan ──
  * "One Story That Leads to Jesus — Reading Plan 2027", which runs the Bible in
  * canonical order with one Psalm a day. Day numbers are the plan's own, which are
- * day-of-year (Genesis is days 1–16, Jan 1–16). Each day is a run of whole Genesis
- * chapters plus Psalm n on day n.
+ * day-of-year (Genesis is days 1–16, Exodus days 17–29). Each day is a run of whole
+ * chapters of one book, plus Psalm n on day n.
  *
  * ── Sections and marks ──
  * The plan has no sub-day breaks, so the section unit is the chapter — each
- * Genesis chapter is one section, then the day's Psalm. Chapters are too coarse
+ * chapter is one section, then the day's Psalm. Chapters are too coarse
  * for the map on their own (chapter 12 alone runs Haran → Shechem → Bethel → the
  * Negev → Egypt), so the location spine is carried by *marks*: every waypoint,
  * flag event and period event in genesis-data.json that has a ref becomes a mark
@@ -34,7 +34,7 @@
  * Joseph is sold in ch. 37). A stop with no year of its own holds the last one
  * seen, marked `yearBasis: 'held'`. Genesis 1–11 is undated: its stops carry
  * year null, and no interpolation is allowed to invent one. Psalms carry no
- * place and no year — the map and the timeline hold where Genesis left them.
+ * place and no year — the map and the timeline hold where the story left them.
  */
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, unlinkSync } from 'node:fs'
@@ -51,7 +51,7 @@ const TRANSLATION = { id: 'web', name: 'World English Bible', note: 'Public Doma
 const PLAN_NAME = 'One Story That Leads to Jesus — Reading Plan 2027'
 
 // ─────────────────────────────────────────────────────────────────────────────
-// The plan, verbatim from the print edition (day · Genesis chapters · Psalm).
+// The plan, verbatim from the print edition (day · chapters · Psalm).
 // This table is the source of truth.
 // ─────────────────────────────────────────────────────────────────────────────
 const PLAN = `
@@ -71,20 +71,40 @@ const PLAN = `
 14\tGenesis 43–45\tPsalm 14
 15\tGenesis 46–47\tPsalm 15
 16\tGenesis 48–50\tPsalm 16
+17\tExodus 1–3\tPsalm 17
+18\tExodus 4–6\tPsalm 18
+19\tExodus 7–9\tPsalm 19
+20\tExodus 10–12\tPsalm 20
+21\tExodus 13–15\tPsalm 21
+22\tExodus 16–18\tPsalm 22
+23\tExodus 19–21\tPsalm 23
+24\tExodus 22–24\tPsalm 24
+25\tExodus 25–27\tPsalm 25
+26\tExodus 28–29\tPsalm 26
+27\tExodus 30–31\tPsalm 27
+28\tExodus 32–34\tPsalm 28
+29\tExodus 35–40\tPsalm 29
 `.trim()
+
+// What each book must come to: every chapter once, every verse of the WEB.
+// `abbr` is how genesis-data.json cites it.
+const BOOKS = {
+  Genesis: { abbr: 'Gen', chapters: 50, verses: 1533 },
+  Exodus: { abbr: 'Exod', chapters: 40, verses: 1213 },
+}
 
 const dash = s => s.replace(/[–—−]/g, '-')
 
 function parsePlan(text) {
   return text.split('\n').filter(Boolean).map(raw => {
-    const [dayStr, gen, ps] = dash(raw).split('\t')
-    const g = /^Genesis (\d+)(?:-(\d+))?$/.exec(gen.trim())
+    const [dayStr, reading, ps] = dash(raw).split('\t')
+    const g = /^(\w+) (\d+)(?:-(\d+))?$/.exec(reading.trim())
     const p = /^Psalm (\d+)$/.exec(ps.trim())
-    if (!g || !p) throw new Error(`unparsed plan row: ${raw}`)
-    const c1 = +g[1], c2 = g[2] ? +g[2] : c1
+    if (!g || !BOOKS[g[1]] || !p) throw new Error(`unparsed plan row: ${raw}`)
+    const book = g[1], c1 = +g[2], c2 = g[3] ? +g[3] : c1
     const chapters = []
     for (let c = c1; c <= c2; c++) chapters.push(c)
-    return { day: +dayStr, chapters, psalm: +p[1], cite: `Genesis ${c1}${c2 > c1 ? `–${c2}` : ''}` }
+    return { day: +dayStr, book, chapters, psalm: +p[1], cite: `${book} ${c1}${c2 > c1 ? `–${c2}` : ''}` }
   })
 }
 
@@ -128,15 +148,17 @@ const PERIODS = data.periods
 // Period by position in the text, from each period's declared span — never by
 // year, because the periods overlap in time (Abraham dies when the twins are 15).
 const before = (a, b) => a[0] < b[0] || (a[0] === b[0] && a[1] <= b[1])
-function periodAt(c, v) {
-  const p = PERIODS.find(p => before(p.span[0], [c, v]) && before([c, v], p.span[1]))
+const bookOf = p => p.book ?? 'Genesis'
+function periodAt(book, c, v) {
+  const p = PERIODS.find(p => bookOf(p) === book && before(p.span[0], [c, v]) && before([c, v], p.span[1]))
   return p?.id ?? null
 }
 
-// First verse of a Genesis ref: "Gen 23:17-20" → [23, 17]; "Gen 18:16-19:29" → [18, 16]
+// First verse of a ref: "Gen 23:17-20" → { book: 'Genesis', c: 23, v: 17 }
+const BY_ABBR = Object.fromEntries(Object.entries(BOOKS).map(([book, b]) => [b.abbr, book]))
 function anchorOf(ref) {
-  const m = /Gen\s+(\d+):(\d+)/.exec(dash(ref ?? ''))
-  return m ? [+m[1], +m[2]] : null
+  const m = /(\w+)\s+(\d+):(\d+)/.exec(dash(ref ?? ''))
+  return m && BY_ABBR[m[1]] ? { book: BY_ABBR[m[1]], c: +m[2], v: +m[3] } : null
 }
 
 // Every located, referenced item becomes a candidate mark. Precedence when two
@@ -166,22 +188,23 @@ for (const c of candidates) {
   // A mark with neither a place nor a year moves nothing; it isn't a stop.
   if (!c.placeId && c.year == null) continue
   if (c.placeId && !PLACES.has(c.placeId)) badPlaces.push(`${c.ref} → ${c.placeId}`)
-  const k = `${a[0]}:${a[1]}`
+  const k = `${a.book} ${a.c}:${a.v}`
   const prev = marksByVerse.get(k)
-  if (!prev || RANK[c.kind] < RANK[prev.kind]) marksByVerse.set(k, { ...c, anchor: { c: a[0], v: a[1] } })
+  if (!prev || RANK[c.kind] < RANK[prev.kind]) marksByVerse.set(k, { ...c, anchor: { c: a.c, v: a.v } })
 }
 
 // ── Build ───────────────────────────────────────────────────────────────────
 
 const days = parsePlan(PLAN)
 
-// Integrity: every Genesis chapter exactly once, in order.
-const covered = days.flatMap(d => d.chapters)
-const missing = [], doubled = []
-for (let c = 1; c <= 50; c++) {
-  const n = covered.filter(x => x === c).length
-  if (n === 0) missing.push(c)
-  if (n > 1) doubled.push(c)
+// Integrity: every chapter of every book exactly once.
+const problems = []
+for (const [book, { chapters }] of Object.entries(BOOKS)) {
+  const covered = days.filter(d => d.book === book).flatMap(d => d.chapters)
+  for (let c = 1; c <= chapters; c++) {
+    const n = covered.filter(x => x === c).length
+    if (n !== 1) problems.push(`${book} ${c} is read ${n} times`)
+  }
 }
 
 mkdirSync(OUT_DIR, { recursive: true })
@@ -189,7 +212,8 @@ for (const f of readdirSync(OUT_DIR)) if (/^day-\d+\.json$/.test(f)) unlinkSync(
 
 // Running position, carried across sections and days in reading order.
 let here = { placeId: null, year: null }
-let genesisVerses = 0, psalmVerses = 0, markCount = 0, totalBytes = 0
+const bookVerses = Object.fromEntries(Object.keys(BOOKS).map(b => [b, 0]))
+let psalmVerses = 0, markCount = 0, totalBytes = 0
 const usedMarks = new Set()
 
 const index = {
@@ -205,24 +229,24 @@ for (const d of days) {
   const sections = []
 
   for (const c of d.chapters) {
-    const verses = await getChapter('Genesis', c)
-    genesisVerses += verses.length
+    const verses = await getChapter(d.book, c)
+    bookVerses[d.book] += verses.length
     totalBytes += verses.reduce((a, v) => a + v.t.length, 0)
 
     // The section's own stop sits at the chapter head: it is wherever the story
     // already was, unless a mark anchors on verse 1.
-    const periodId = periodAt(c, 1)
-    const head = marksByVerse.get(`${c}:1`)
+    const periodId = periodAt(d.book, c, 1)
+    const head = marksByVerse.get(`${d.book} ${c}:1`)
     const startPlace = head?.placeId ?? here.placeId
     const undated = PERIODS.find(p => p.id === periodId)?.dateRange == null
     const startYear = undated ? null : (head?.year ?? here.year)
 
     const marks = []
     for (const v of verses) {
-      const m = marksByVerse.get(`${c}:${v.v}`)
+      const m = marksByVerse.get(`${d.book} ${c}:${v.v}`)
       if (!m) continue
-      usedMarks.add(`${c}:${v.v}`)
-      const mPeriod = periodAt(c, v.v)
+      usedMarks.add(`${d.book} ${c}:${v.v}`)
+      const mPeriod = periodAt(d.book, c, v.v)
       const mUndated = PERIODS.find(p => p.id === mPeriod)?.dateRange == null
       // A mark without a pinnable place of its own leaves the map where it was —
       // that includes Eden and Nod, which are named but cannot be located, and
@@ -251,16 +275,17 @@ for (const d of days) {
     }
 
     sections.push({
-      id: `d${d.day}-gen${c}`,
-      kind: 'genesis',
-      cite: `Genesis ${c}`,
+      id: `d${d.day}-${BOOKS[d.book].abbr.toLowerCase()}${c}`,
+      kind: 'story',
+      book: d.book,
+      cite: `${d.book} ${c}`,
       chapter: c,
       placeId: startPlace,
       year: startYear,
       yearBasis: undated ? 'undated' : (head?.year != null ? head.basis : 'held'),
       periodId,
       verseCount: verses.length,
-      passages: [{ cite: `Genesis ${c}`, book: 'Genesis', verses }],
+      passages: [{ cite: `${d.book} ${c}`, book: d.book, verses }],
       marks,
     })
   }
@@ -272,6 +297,7 @@ for (const d of days) {
   sections.push({
     id: `d${d.day}-ps${d.psalm}`,
     kind: 'psalm',
+    book: 'Psalm',
     cite: `Psalm ${d.psalm}`,
     chapter: d.psalm,
     placeId: null,
@@ -286,8 +312,8 @@ for (const d of days) {
   const dayOut = { day: d.day, translation: TRANSLATION, sections }
   writeFileSync(join(OUT_DIR, `day-${String(d.day).padStart(3, '0')}.json`), JSON.stringify(dayOut))
 
-  const gen = sections.filter(s => s.kind === 'genesis')
-  const stops = gen.flatMap(s => [s, ...s.marks])
+  const told = sections.filter(s => s.kind === 'story')
+  const stops = told.flatMap(s => [s, ...s.marks])
   const years = stops.map(s => s.year).filter(y => y != null)
   const placeIds = [...new Set(stops.map(s => s.mapPlaceId ?? s.placeId)
     .filter(id => id && PLACES.get(id)?.coords))]
@@ -301,7 +327,7 @@ for (const d of days) {
     periodIds: [...new Set(stops.map(s => s.periodId).filter(Boolean))],
     // The first place to pan to when the day opens: where the day *starts*,
     // which may be carried over from the previous day.
-    startPlaceId: gen[0]?.placeId && PLACES.get(gen[0].placeId)?.coords ? gen[0].placeId : null,
+    startPlaceId: told[0]?.placeId && PLACES.get(told[0].placeId)?.coords ? told[0].placeId : null,
     placeIds,
     sectionCount: sections.length,
     verseCount: sections.reduce((a, s) => a + s.verseCount, 0),
@@ -315,13 +341,14 @@ const unused = [...marksByVerse.keys()].filter(k => !usedMarks.has(k))
 
 console.log(`\nplan      ${PLAN_NAME}`)
 console.log(`days      ${days.length} (plan days ${days[0].day}–${days[days.length - 1].day})`)
-console.log(`chapters  Genesis ${covered.length} · Psalms ${days.length}`)
-console.log(`verses    Genesis ${genesisVerses} · Psalms ${psalmVerses}`)
+console.log(`verses    ${Object.entries(bookVerses).map(([b, n]) => `${b} ${n}`).join(' · ')} · Psalms ${psalmVerses}`)
 console.log(`text      ${(totalBytes / 1024).toFixed(0)} KB`)
 console.log(`marks     ${markCount} anchored (of ${marksByVerse.size} candidates)`)
 console.log(`years     ${stopYears.length ? `${Math.min(...stopYears)} … ${Math.max(...stopYears)}` : '—'}`)
-if (missing.length) console.log(`\n!! Genesis chapters missing from the plan: ${missing.join(', ')}`)
-if (doubled.length) console.log(`\n!! Genesis chapters read twice: ${doubled.join(', ')}`)
+for (const [book, { verses }] of Object.entries(BOOKS)) {
+  if (bookVerses[book] !== verses) problems.push(`${book} has ${bookVerses[book]} verses, not ${verses}`)
+}
+if (problems.length) console.log(`\n!! the plan does not come out right:\n  ${problems.join('\n  ')}`)
 if (badPlaces.length) console.log(`\n!! place ids not in genesis-data.json:\n  ${badPlaces.join('\n  ')}`)
 if (unused.length) console.log(`\n!! marks whose anchor verse was never read: ${unused.join(', ')}`)
-if (missing.length || doubled.length || badPlaces.length) process.exitCode = 1
+if (problems.length || badPlaces.length) process.exitCode = 1

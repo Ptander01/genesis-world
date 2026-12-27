@@ -1,4 +1,6 @@
+import { scaleLinear } from 'd3'
 import data from '../data/genesis-data.json'
+import { GAP } from './bcAxis.js'
 
 /**
  * The story, stop by stop: every itinerary stop of the dated periods, with the
@@ -57,3 +59,25 @@ export function beatBounds(periodId) {
   const first = BEATS.findIndex(b => b.periodId === periodId)
   return first < 0 ? [0, BEATS.length - 1] : [first, BEATS.findLastIndex(b => b.periodId === periodId)]
 }
+
+// Playback's clock. Half a second a year is slow enough to read the captions and
+// fast enough that four centuries feel like a story. Two stretches need their own
+// pace: the silent years before Moses pass at once, and stops less than a year
+// apart (Exodus from the plagues to Sinai) each get time to be read.
+const SECONDS_PER_YEAR = 0.5
+const GAP_SECONDS = 1.5
+const STOP_SECONDS = 4
+
+const CLOCK = (() => {
+  const years = [...new Set([...data.dateRange, ...(GAP ?? []), ...BEATS.map(b => b.year)])].sort((a, b) => a - b)
+  let t = 0
+  const at = years.map((y, i) => {
+    if (i === 0) return 0
+    const span = y - years[i - 1]
+    return t += years[i - 1] === GAP?.[0] ? GAP_SECONDS : span < 1 ? STOP_SECONDS : span * SECONDS_PER_YEAR
+  })
+  return scaleLinear().domain(at).range(years).clamp(true)
+})()
+
+/** The year playback reaches `seconds` after leaving `from`. */
+export const playYear = (from, seconds) => CLOCK(CLOCK.invert(from) + seconds)

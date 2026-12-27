@@ -1,13 +1,13 @@
 # Genesis World
 
-An interactive atlas and reader for Genesis: a D3 map of the Fertile Crescent,
+An interactive atlas and reader for Genesis and Exodus: a D3 map of the Fertile Crescent,
 a BC timeline, and a day-by-day reader that follows the 2027 *One Story That
-Leads to Jesus* plan (Genesis on days 1–16, with each day's Psalm).
+Leads to Jesus* plan (Genesis on days 1–16 and Exodus on 17–29, with each day's Psalm).
 
-- **Reader** (`#/read`) — Genesis a chapter at a time with the map beside it.
+- **Reader** (`#/read`) — a chapter at a time with the map beside it.
   Place marks in the text move the map as the story moves: Haran → Shechem →
   Bethel → the Negev → Egypt, all within chapter 12.
-- **Atlas** (`#/`) — the patriarchs' itineraries as routes over the Fertile
+- **Atlas** (`#/`) — the patriarchs' itineraries and the way to Sinai as routes over the Fertile
   Crescent, a BC timeline with event flags, and a play mode.
 
 ## What it is honest about

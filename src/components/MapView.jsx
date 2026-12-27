@@ -9,8 +9,8 @@ import {
   REGION_TYPE, SITE_TYPE, SUB_TYPE, WATER_TYPE, layoutLabels, measureLabels,
 } from '../lib/labelLayout.js'
 import {
-  CERTAINTY_SUB, activePlaces, eventLeg, firstYears, placeById, revealStateFor, routeStops,
-  tint, waypointArcLengths,
+  CERTAINTY_SUB, activePlaces, eventLeg, firstYears, placeById, revealStateFor, rivalsOf,
+  routeStops, tint, waypointArcLengths,
 } from '../lib/routes'
 
 const W = 1200
@@ -50,7 +50,8 @@ const PERIOD_COLORS = Object.fromEntries(data.periods.map(p => [p.id, {
 // Sample a sub-range of a path into a polyline that matches the curve shape
 function samplePath(node, l0, l1, step = 6) {
   const pts = []
-  const n = Math.max(2, Math.ceil((l1 - l0) / step))
+  // At least a dozen points: a leg in the delta is a few units long and seen close up
+  const n = Math.max(12, Math.ceil((l1 - l0) / step))
   for (let i = 0; i <= n; i++) {
     const p = node.getPointAtLength(l0 + ((l1 - l0) * i) / n)
     pts.push(`${p.x.toFixed(2)},${p.y.toFixed(2)}`)
@@ -254,10 +255,14 @@ function getPlayZoom(location) {
 
 // How close to come in when the reader or search pans to a place. Regions are
 // lands, not points, so they get a wider frame.
-// Outside Canaan the places are far apart, so the frame stays wider there —
+// The delta's stops, from Rameses to the sea, are nearly as close together as Canaan's.
+// Elsewhere the places are far apart, so the frame stays wider there —
 // enough to keep a coastline or a neighbouring place in view.
+const inDelta = ([lon, lat]) => lon >= 31.6 && lon <= 32.6 && lat >= 30 && lat <= 31
+
 function panScaleFor(place) {
   if (place.kind === 'region') return 1.8
+  if (inDelta(place.coords)) return 4
   return inCanaan(place.coords) ? 4.5 : 2.2
 }
 
@@ -535,7 +540,7 @@ export default function MapView({
   // water. It samples the straight line between two stops, so a road that follows
   // a bay can look like a crossing: a waypoint's `by` overrides it (Dothan to Egypt
   // cuts the corner of the Mediterranean, but Joseph went with a camel caravan,
-  // 37:25-28). With that, every Genesis leg is 'land'.
+  // 37:25-28). With that, every leg is 'land', Moses's roads round the gulfs included.
   const segModes = useMemo(() => {
     const landTest = topojson.feature(countries50m, countries50m.objects.land)
     const lakePolys = (water?.lakes ?? []).map(l => ({
@@ -1147,10 +1152,11 @@ export default function MapView({
       if (!isActive) return
       labels.dots.push({ id: place.id, x, y, r })
 
-      // A contested place shows its rival identification as a second open ring,
-      // joined by a dotted line, so the map does not quietly pick a side.
-      if (cert === 'contested' && place.alt?.coords) {
-        const [ax, ay] = projection(place.alt.coords)
+      // A contested place shows its rival identifications as further open rings,
+      // joined by dotted lines, so the map does not quietly pick a side.
+      // The reader draws them only on the days that read about the place.
+      if (!labelPlaceIds || labelPlaceIds.has(place.id)) rivalsOf(place).forEach((rival, i) => {
+        const [ax, ay] = projection(rival.coords)
         altG.append('line')
           .attr('class', 'alt-link')
           .attr('x1', x).attr('y1', y).attr('x2', ax).attr('y2', ay)
@@ -1164,8 +1170,8 @@ export default function MapView({
           .attr('fill', 'none').attr('stroke', ink.mark)
           .attr('stroke-width', 1).attr('stroke-opacity', 0.7)
           .attr('stroke-dasharray', '1.4 1.2')
-        labels.dots.push({ id: `${place.id}-alt`, x: ax, y: ay, r: r * 0.8 })
-      }
+        labels.dots.push({ id: `${place.id}-alt${i}`, x: ax, y: ay, r: r * 0.8 })
+      })
 
       // The name. In the reader, only the day's places, all of them in full.
       if (labelPlaceIds && !labelPlaceIds.has(place.id)) return

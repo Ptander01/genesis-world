@@ -18,7 +18,9 @@ import { useMediaQuery } from '../lib/useMediaQuery.js'
 const DAY_FILES = import.meta.glob('../data/reading-plan/day-*.json')
 
 const DAYS = planIndex.days
+// The map holds the story so far: the Exodus comes on with its own days
 const ALL_PERIODS = new Set(data.periods.map(p => p.id))
+const GENESIS_PERIODS = new Set(data.periods.filter(p => p.book !== 'Exodus').map(p => p.id))
 const PLACE = new Map(data.places.map(p => [p.id, p]))
 const placeName = id => PLACE.get(id)?.name ?? null
 const pinned = id => Boolean(id && PLACE.get(id)?.coords)
@@ -51,7 +53,7 @@ function defaultIndex() {
 const PLACE_TOP = 72
 const placeLabel = ref => {
   const [book, c, v] = ref.split('-')
-  return `${book === 'psalm' ? 'Psalm' : 'Genesis'} ${c}:${v}`
+  return `${book[0].toUpperCase()}${book.slice(1)} ${c}:${v}`
 }
 
 // Genesis 1–11 is undated. While reading it the map's routes stay unrevealed —
@@ -61,7 +63,7 @@ const BEFORE_ABRAHAM = data.dateRange[0] - 1
 
 // A few days open on a year carried over from the day before. Whether it was an
 // estimate is then a question for the data: an estimate only if nothing dated to
-// that year rests on Genesis's own numbers.
+// that year rests on the text's own numbers.
 const DATED = [...data.periods.flatMap(p => p.waypoints ?? []), ...data.events, ...data.periodEvents]
 const carriedBasis = year => {
   const same = DATED.filter(x => x.year === year)
@@ -152,14 +154,14 @@ function Passage({ passage, book, markAt, register, activeKey }) {
 }
 
 /**
- * The reader: Genesis a day at a time, as the 2027 plan sets it — whole
+ * The reader: Genesis and Exodus a day at a time, as the 2027 plan sets them — whole
  * chapters, then the day's Psalm — with the map and the timeline tracking
  * where the story is.
  *
  * "Where am I" runs over a flat list of *stops* in document order: each section
  * head, plus each place mark inside it. A section head stands wherever the story
  * already was; a mark moves it on. Psalms have no place and no year, so the map
- * and the timeline hold where Genesis left them.
+ * and the timeline hold where the story left them.
  */
 export default function Reader({ theme = 'dark', onThemeChange, initialDay = null }) {
   const startIdx = useMemo(() => {
@@ -330,7 +332,7 @@ export default function Reader({ theme = 'dark', onThemeChange, initialDay = nul
   const activeKey = stop?.key ?? null
 
   // Where the story is, for the map and the timeline. A Psalm moves nothing, so
-  // it inherits the last Genesis stop before it.
+  // it inherits the last story stop before it.
   const story = useMemo(() => {
     if (!stop) return null
     if (stop.kind !== 'psalm') return stop
@@ -385,7 +387,7 @@ export default function Reader({ theme = 'dark', onThemeChange, initialDay = nul
       <div className="rd-map" aria-hidden="true">
         <div className="rd-map-layer rd-map-layer--on">
           <MapView
-            activePeriods={ALL_PERIODS}
+            activePeriods={meta.periodIds.includes('exodus') ? ALL_PERIODS : GENESIS_PERIODS}
             selectedEventId={null}
             timelineYear={mapYear}
             hoveredPlaceId={story?.mapPlaceId ?? null}
@@ -434,7 +436,7 @@ export default function Reader({ theme = 'dark', onThemeChange, initialDay = nul
               {meta.verseCount} verses
               {meta.year == null
                 ? <> · undated</>
-                : <> · {formatYear(meta.year)}{meta.endYear !== meta.year && <>–{formatYear(meta.endYear)}</>}</>}
+                : <> · {[...new Set([meta.year, meta.endYear].map(y => formatYear(y)))].join('–')}</>}
               {dayPlaces.length > 0 && <> · {dayPlaces.slice(0, 5).join(' · ')}{dayPlaces.length > 5 && ' …'}</>}
             </p>
             <p className="gr-study-hint">Tap a verse number for its Hebrew. Studies and more follow each chapter.</p>
@@ -464,6 +466,7 @@ export default function Reader({ theme = 'dark', onThemeChange, initialDay = nul
 
           {sections.map((s, si) => {
             const isPsalm = s.kind === 'psalm'
+            const book = s.book.toLowerCase()
             const where = isPsalm ? null : placeName(s.placeId)
             return (
               <section
@@ -478,20 +481,20 @@ export default function Reader({ theme = 'dark', onThemeChange, initialDay = nul
                     <span className="rd-place rd-undated">undated — before Abraham</span>
                   )}
                 </div>
-                {isPsalm && <p className="gr-note">The day’s Psalm. The map and the timeline hold where Genesis left them.</p>}
+                {isPsalm && <p className="gr-note">The day’s Psalm. The map and the timeline hold where the story left them.</p>}
                 <blockquote className="rd-verses">
                   {s.passages.map(p => (
                     <Passage
                       key={p.cite}
                       passage={p}
-                      book={isPsalm ? 'psalm' : 'genesis'}
+                      book={book}
                       markAt={isPsalm ? new Map() : markAt}
                       register={register}
                       activeKey={activeKey}
                     />
                   ))}
                 </blockquote>
-                <StudyLinks book={isPsalm ? 'psalm' : 'genesis'} chapter={s.chapter} cite={s.cite} />
+                <StudyLinks book={book} chapter={s.chapter} cite={s.cite} />
               </section>
             )
           })}
@@ -526,7 +529,7 @@ export default function Reader({ theme = 'dark', onThemeChange, initialDay = nul
             <p className="rd-end-note">
               Scripture quoted from the {planIndex.translation.name} ({planIndex.translation.note}),
               fetched from {planIndex.translation.source}. Days follow {planIndex.plan}: Genesis
-              in {DAYS.length} days, {totalVerses.toLocaleString()} verses with the Psalms. Years
+              and Exodus in {DAYS.length} days, {totalVerses.toLocaleString()} verses with the Psalms. Years
               follow the {data.chronology.label.toLowerCase()} ({data.chronology.anchor});{' '}
               {data.chronology.alternative}
             </p>

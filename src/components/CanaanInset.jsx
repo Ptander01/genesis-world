@@ -4,7 +4,8 @@ import data from '../data/genesis-data.json'
 import relief from '../data/relief.json'
 import { MAP_INK } from '../lib/mapInk'
 import {
-  activePlaces, eventLeg, firstYears, placeById, revealStateFor, routeStops, tint, waypointArcLengths,
+  activePlaces, eventLeg, firstYears, placeById, revealStateFor, rivalsOf, routeStops, tint,
+  waypointArcLengths,
 } from '../lib/routes'
 import {
   INSET_H, INSET_W, NAME_SIZE, NAME_TRACK, REGION_SIZE, REGION_TRACK, ROW, SUB_SIZE,
@@ -29,7 +30,7 @@ const SITES = data.places
 const SCALE_KM = 50
 
 // Each period's route as one path. The main map cuts it into legs so that a sea
-// crossing can be dashed; every leg of Genesis is by land.
+// crossing can be dashed; every leg of the story is by land.
 let routes = null
 function getRoutes() {
   routes ??= data.periods.flatMap(period => {
@@ -145,19 +146,19 @@ const Places = memo(function Places({ ink, active, layout, unreached, hoveredId,
       ))}
 
       {SITES.map(place => {
-        const { id, certainty, tier, xy: [x, y], alt } = place
+        const { id, certainty, tier, xy: [x, y] } = place
         const on = active.has(id)
         const open = certainty === 'approximate' || certainty === 'contested'
         const hot = on && hoveredId === id
-        const rival = on && certainty === 'contested' && alt?.coords ? projection(alt.coords) : null
+        const rivals = on ? rivalsOf(place).map(r => projection(r.coords)) : []
         return (
           <g key={id} {...(on ? target(id) : { pointerEvents: 'none' })}>
-            {rival && (
-              <g fill="none" stroke={ink.mark}>
+            {rivals.map(rival => (
+              <g key={rival} fill="none" stroke={ink.mark}>
                 <line x1={x} y1={y} x2={rival[0]} y2={rival[1]} strokeOpacity={0.55} strokeWidth={0.8} strokeDasharray="1 2" />
                 <circle cx={rival[0]} cy={rival[1]} r={DOT_R[tier] * 0.8} strokeOpacity={0.7} strokeDasharray="1.4 1.2" />
               </g>
-            )}
+            ))}
             {on && <circle cx={x} cy={y} r={7} fill="transparent" />}
             <circle className="canaan-inset__dot" data-certainty={certainty} cx={x} cy={y} r={DOT_R[tier]}
               fill={!on || open ? 'none' : tier === 1 ? ink.mark : ink.markDim}

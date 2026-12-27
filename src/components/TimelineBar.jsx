@@ -6,6 +6,7 @@ import PeriodStats from './PeriodStats'
 import TimelineDefs from './TimelineDefs'
 import { mat, bevelRect } from '../utils/timelineMaterial'
 import { formatYear, tickYear } from '../lib/years.js'
+import { GAP, bcScale, yearTicks } from '../lib/bcAxis.js'
 
 const M  = mat('pbw')    // main overview SVG
 const MS = mat('tls')    // place story row
@@ -45,9 +46,10 @@ const STATE_LABELS  = ['Periods', 'Events Appear', 'Periods + Events', 'The Even
 
 // The BC axis, early chronology, padded a few years either side so the first
 // and last flags (Abram's birth year, Joseph's death) don't sit on the frame.
-// Negative years run left to right toward zero, so a plain linear scale works.
+// Negative years run left to right toward zero. The scale is linear but for the one
+// marked break, Israel's silent years in Egypt (lib/bcAxis.js).
 const DOMAIN = [data.dateRange[0] - 14, data.dateRange[1] + 12]
-const xScale = d3.scaleLinear().domain(DOMAIN).range([80, 1140])
+const xScale = bcScale(DOMAIN, [80, 1140])
 
 // Minimum on-screen width for a capsule bar.
 const MIN_BAR_W = 7
@@ -82,7 +84,7 @@ const clipWidth = (fullW, shown) =>
   shown <= 0 ? 0 : shown >= fullW ? fullW + GLOW_PAD * 2 : shown + GLOW_PAD
 
 // Every fifty years, labelled as bare numbers; the axis says "BC" once.
-const YEAR_TICKS = d3.range(-2150, DOMAIN[1], 50)
+const YEAR_TICKS = yearTicks(-2150, 50)
 
 const jColor = {}
 data.periods.forEach(j => { jColor[j.id] = j.color })
@@ -322,6 +324,13 @@ function PlaceStoryRow({ selectedEvent, onPeriodDrill }) {
   const threadX1 = xScale(Math.min(...allYears))
   const threadX2 = xScale(Math.max(...allYears))
 
+  // Stops within a year of each other stand on one spot: print the year once, and
+  // under the line where the selected event's name is above it.
+  const besideSelected = v => Math.abs(xScale(v.year) - xScale(selectedEvent.year)) < 40
+  const labelAbove = (v, i) => i % 2 === 0 && !besideSelected(v)
+  const labelled = visits.map((v, i) => !visits.some((u, j) => j < i &&
+    tickYear(u.year) === tickYear(v.year) && (labelAbove(u, j) === labelAbove(v, i))))
+
   const SVG_H  = 64
   const TRACK_Y = 34
   const ABOVE_Y = 18
@@ -351,7 +360,7 @@ function PlaceStoryRow({ selectedEvent, onPeriodDrill }) {
         const x  = xScale(v.year)
         const r  = stopR(v.durationDays)
         const isH = hovered === v.key
-        const above = i % 2 === 0
+        const above = labelAbove(v, i)
         return (
           <g key={v.key} style={{ cursor: 'pointer' }}
             onMouseEnter={() => setHovered(v.key)}
@@ -373,7 +382,7 @@ function PlaceStoryRow({ selectedEvent, onPeriodDrill }) {
               textAnchor="middle" fontFamily="Cinzel, serif" fontSize={8.5} letterSpacing={0.5}
               fill={v.color} fillOpacity={isH ? 1 : 0.65}
               style={{ pointerEvents: 'none' }}
-            >{isH ? v.shortName : tickYear(v.year)}</text>
+            >{isH ? v.shortName : labelled[i] ? tickYear(v.year) : ''}</text>
           </g>
         )
       })}
@@ -827,6 +836,18 @@ export default function TimelineBar({
         .attr('fill', 'var(--muted)')
         .text(tickYear(yr))
     })
+    if (GAP) {
+      const gapX = xScale((GAP[0] + GAP[1]) / 2)
+      g.append('rect')
+        .attr('x', gapX - 11).attr('y', AXIS_Y - 4).attr('width', 22).attr('height', 8)
+        .attr('fill', 'var(--bg)')
+      g.append('text')
+        .attr('class', 'tl-gap')
+        .attr('x', gapX).attr('y', AXIS_Y + 4)
+        .attr('text-anchor', 'middle').attr('font-size', 14)
+        .attr('fill', 'var(--muted)')
+        .text('⋯')
+    }
     // The axis says what its years are, and which chronology it counts by.
     g.append('text')
       .attr('x', TW - 48).attr('y', AXIS_Y - 5)

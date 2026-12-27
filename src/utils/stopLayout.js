@@ -40,7 +40,12 @@ const stayYears = wp => (wp.durationDays || 1) / 365
 // else the first covering its year, else the last one begun by then.
 function stopIndexFor(ev, wps) {
   const covers = (wp, slack) => ev.year >= wp.year - slack && ev.year <= wp.year + stayYears(wp) + slack
-  const own = wps.findIndex(wp => wp.placeId === ev.placeId && covers(wp, 0.5))
+  // The nearest of them: two stays at Sinai are less than half a year apart
+  const off = wp => Math.max(0, wp.year - ev.year, ev.year - wp.year - stayYears(wp))
+  let own = -1
+  wps.forEach((wp, i) => {
+    if (wp.placeId === ev.placeId && covers(wp, 0.5) && (own < 0 || off(wp) < off(wps[own]))) own = i
+  })
   if (own >= 0) return own
   const any = wps.findIndex(wp => covers(wp, 0))
   if (any >= 0) return any
@@ -61,7 +66,7 @@ export function buildStopLayout(period) {
       const t = Math.min(1, Math.max(0, (ev.year - wps[stop].year) / stayYears(wps[stop])))
       return { ...ev, stop, t }
     })
-    // Same year: the order Genesis tells them in
+    // Same year: the order the text tells them in
     .sort((a, b) => a.stop - b.stop || a.year - b.year || refStart(a.ref) - refStart(b.ref))
 
   const events = []

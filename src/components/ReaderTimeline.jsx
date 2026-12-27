@@ -4,7 +4,7 @@ import data from '../data/genesis-data.json'
 import TimelineDefs from './TimelineDefs'
 import { mat } from '../utils/timelineMaterial'
 import { formatYear, tickYear } from '../lib/years.js'
-import { DOMAIN, PERIODS, PRIMEVAL, prologueFraction } from '../lib/readerAxis.js'
+import { DOMAIN, GAP, PERIODS, PRIMEVAL, bcScale, prologueFraction, yearTicks } from '../lib/readerAxis.js'
 
 const M = mat('rtl')
 
@@ -27,11 +27,12 @@ const DAY_Y = 37          // the day-picker rail
 const DAY_H = 8
 const SVG_H = 52
 
-const xScale = d3.scaleLinear().domain(DOMAIN).range([AX0, X1])
+const xScale = bcScale(DOMAIN, [AX0, X1])
 
-// Every fifty years — except where the chronology caption sits at the right end.
-const CHRON_W = 120
-const YEAR_TICKS = d3.range(-2150, DOMAIN[1], 50).filter(y => xScale(y) < X1 - CHRON_W)
+// Every fifty years. The chronology caption stands over the break, where there are
+// no years to label.
+const CHRON_X = GAP ? xScale((GAP[0] + GAP[1]) / 2) : X1 - 60
+const YEAR_TICKS = yearTicks(-2150, 50)
 const HINT_KEY = 'gw-reader-tl-hint'
 
 /**
@@ -39,12 +40,13 @@ const HINT_KEY = 'gw-reader-tl-hint'
  * one row cannot do both honestly:
  *
  *   BC   — the chronological axis: an undated "Before Abraham" band for
- *          Genesis 1–11, then the three dated periods on a linear BC scale
- *          (early chronology), and a marker for where the story is.
- *   DAYS — an evenly spaced rail, one segment per reading day, 1–16.
+ *          Genesis 1–11, then the dated periods on a linear BC scale
+ *          (early chronology) with one marked break, Israel's silent years in
+ *          Egypt, and a marker for where the story is.
+ *   DAYS — an evenly spaced rail, one segment per reading day.
  *
  * They are separate because the plan is non-uniform in time: days 1–3 have no
- * year at all, and day 16 alone spans fifty-three years. A day marked read shows
+ * year at all, day 16 spans fifty-three years, and days 20–28 fall inside one. A day marked read shows
  * as a filled dot on the rail. Phones get ReaderTimelineCompact instead.
  *
  * In the prologue the marker moves by narrative position (chapter and verse
@@ -148,6 +150,21 @@ export default function ReaderTimeline({ days, activeDay, stop, read, onPickDay 
         {/* a break in the axis between the prologue and the dated years */}
         <text className="gr-tl-break" x={(PRO_X1 + AX0) / 2} y={BAND_Y + BAND_H / 2 + 3} textAnchor="middle">⋯</text>
 
+        {/* The years Exodus 1:7 passes over, closed up on the axis */}
+        {GAP && (
+          <g
+            onMouseEnter={() => setTip({
+              key: 'gap', x: xScale((GAP[0] + GAP[1]) / 2),
+              label: `${formatYear(GAP[0])} – ${formatYear(GAP[1], 'estimate')}`,
+              sub: 'Israel in Egypt: years the text passes over, so the axis skips them',
+            })}
+            onMouseLeave={() => clear('gap')}
+          >
+            <rect x={xScale(GAP[0])} y={BAND_Y - 4} width={xScale(GAP[1]) - xScale(GAP[0])} height={BAND_H + 8} fill="transparent" />
+            <text className="gr-tl-break" x={xScale((GAP[0] + GAP[1]) / 2)} y={BAND_Y + BAND_H / 2 + 3} textAnchor="middle">⋯</text>
+          </g>
+        )}
+
         {/* ── the dated periods, laned ── */}
         {PERIODS.map(p => {
           const x1 = xScale(Math.max(DOMAIN[0], p.dr[0]))
@@ -194,13 +211,13 @@ export default function ReaderTimeline({ days, activeDay, stop, read, onPickDay 
         {/* Which chronology the axis uses — said on the axis itself. */}
         <g
           onMouseEnter={() => setTip({
-            key: 'chron', x: X1 - 60,
+            key: 'chron', x: CHRON_X,
             label: `${data.chronology.label} · ${data.chronology.anchor}`,
             sub: data.chronology.alternative,
           })}
           onMouseLeave={() => clear('chron')}
         >
-          <text className="gr-tl-chron" x={X1} y={BAND_Y - 6} textAnchor="end">
+          <text className="gr-tl-chron" x={CHRON_X} y={BAND_Y - 6} textAnchor="middle">
             {data.chronology.label.toUpperCase()} ⓘ
           </text>
         </g>

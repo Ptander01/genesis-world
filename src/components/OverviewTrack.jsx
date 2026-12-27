@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { formatYear } from '../lib/years.js'
+import { axisYears, inGap } from '../lib/bcAxis.js'
 
 const BAR_Y = 5, BAR_H = 15, LANE_GAP = 2
 const TICK_GAP = 60    // closest two year labels may sit
@@ -20,10 +21,10 @@ export default function OverviewTrack({ period, bars, layout, timelineYear, stor
     const to   = Math.max(...bars.map(b => b.dr[1]))
     const x0 = layout.xFromYear(start), x1 = layout.xFromYear(end)
     const perYear = (x1 - x0) / (end - start)
-    const lead = (start - from) * perYear
+    const lead = (axisYears(start) - axisYears(from)) * perYear
     const xOf = year => lead + (
-      year < start ? x0 - (start - year) * perYear
-        : year > end ? x1 + (year - end) * perYear
+      year < start ? x0 - (axisYears(start) - axisYears(year)) * perYear
+        : year > end ? x1 + (axisYears(year) - axisYears(end)) * perYear
           : layout.xFromYear(year))
 
     // Over the open period, the year each stop was reached, right above its dot.
@@ -33,11 +34,11 @@ export default function OverviewTrack({ period, bars, layout, timelineYear, stor
       x: lead + x + w / 2, stop: true, text: formatYear(wp.year, wp.basis).replace(' BC', ''),
     }))
     for (let y = Math.ceil(from / 10) * 10; y <= to; y += 10) {
-      if (y >= start && y <= end) continue
+      if ((y >= start && y <= end) || inGap(y)) continue
       const x = xOf(y)
       if (ticks.every(t => Math.abs(t.x - x) >= TICK_GAP)) ticks.push({ x, text: String(-y) })
     }
-    return { lead, width: lead + layout.totalWidth + (to - end) * perYear, xOf, ticks }
+    return { lead, width: lead + layout.totalWidth + (axisYears(to) - axisYears(end)) * perYear, xOf, ticks }
   }, [period, bars, layout])
 
   // Two-way scroll link with the rows. Each side ignores the one event its own

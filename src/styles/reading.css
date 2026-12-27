@@ -848,7 +848,7 @@
   display: grid;
   place-items: center;
   text-align: center;
-  font-size: 13px;
+  font-size: 12px;
   line-height: 1.15;
   border-radius: 8px;
 }
@@ -858,8 +858,8 @@
 .gr-tlc-period {
   top: calc(var(--lane) * 26px);
   height: 24px;
-  padding-left: 8px;
-  font-size: 13.5px;
+  padding-left: 5px;
+  font-size: 12px;
   line-height: 23px;
   white-space: nowrap;
   border-radius: 12px;
@@ -875,6 +875,7 @@
   color: var(--cream-dim);
   white-space: nowrap;
 }
+.gr-tlc-gap { position: absolute; top: 14px; transform: translateX(-50%); font-size: 13px; color: var(--cream-dim); }
 .gr-tlc-marker { position: absolute; top: -5px; width: 2px; height: 60px; margin-left: -1px; background: var(--accent); border-radius: 1px; }
 .gr-tlc-marker::before { content: ''; position: absolute; top: -4px; left: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
 .gr-tlc-chron { margin: 6px 0 14px; font-family: var(--font-serif); font-style: italic; font-size: 14px; line-height: 1.35; color: var(--cream-dim); }

@@ -22,7 +22,7 @@ const add = (url, c, what = '') => { if (!jobs.has(url)) jobs.set(url, [c, what]
 // An episode page must carry the title we print beside its link
 const plain = t => t.replace(/&quot;/g, '"').replace(/[“”]/g, '"').replace(/&amp;/g, '&')
 const wrongEpisode = (title, what) => !plain(title).includes(plain(what.split(': ')[0]))
-for (const [book, n] of [['genesis', 50], ['psalm', 16]]) {
+for (const [book, n] of [['genesis', 50], ['exodus', 40], ['psalm', 29]]) {
   for (let c = 1; c <= n; c++) {
     studyLinks(book, c).forEach(g => g.links.forEach(l => add(l.url, c, l.what)))
     const groups = studyLinks(book, c)
@@ -39,7 +39,8 @@ for (let c = 1; c <= 50; c++) {
 }
 for (const t of TOPICS) if (!named.has(t.slug)) { bad++; console.log(`STUDY NEVER LINKED ${t.slug}`) }
 add(verseStudyUrl('genesis', 50, 26), 50)
-add(verseStudyUrl('psalm', 16, 11), 16)
+add(verseStudyUrl('exodus', 40, 38), 40)
+add(verseStudyUrl('psalm', 29, 11), 29)
 
 const byHost = Map.groupBy([...jobs], ([url]) => new URL(url).host)
 await Promise.all([...byHost].map(async ([host, list]) => {

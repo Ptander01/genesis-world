@@ -21,8 +21,8 @@ export default function FilterPanel({
 }) {
   const [mobileOpen, setMobileOpen] = useState(false)
 
-  // Period events grouped by period, in text order (the order Genesis tells
-  // them, which is not always the order they happened in).
+  // Period events grouped by period, in text order (the order they are told
+  // in, which is not always the order they happened in).
   const eventsByPeriod = useMemo(() => data.periods.map(p => [
     p, data.periodEvents.filter(e => e.periodId === p.id),
   ]).filter(([, list]) => list.length), [])
@@ -118,7 +118,7 @@ export default function FilterPanel({
                         {period.name}
                       </span>
                       <span className="fp-period-date">
-                        Gen {period.chapters} · {undated
+                        {period.book === 'Exodus' ? 'Exod' : 'Gen'} {period.chapters} · {undated
                           ? 'undated'
                           : `${formatYear(period.dateRange[0])}–${formatYear(period.dateRange[1])}`}
                       </span>

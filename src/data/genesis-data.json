@@ -8,11 +8,11 @@
     "axisLabel": "BC · early chronology",
     "anchor": "Abram born 2166 BC",
     "basis": "Intervals between the patriarchs come from Genesis's own numbers (Abram 75 leaving Haran, 100 at Isaac's birth; Isaac 60 at the twins'; Jacob 130 entering Egypt; Joseph 17 when sold, 30 when raised, 110 at death). The absolute anchor counts back from an Exodus c. 1446 BC (1 Kgs 6:1) and 430 years in Egypt (Exod 12:40, Masoretic text).",
-    "alternative": "Many scholars place the patriarchs later, in the Middle Bronze Age (roughly 1900–1700 BC), reading the numbers differently or treating them as schematic; the Septuagint's Exod 12:40 counts the 430 years from Abraham, not from the descent into Egypt. The intervals shown here would hold under either anchor — only the BC labels would move.",
+    "alternative": "Many scholars place the patriarchs later, in the Middle Bronze Age (roughly 1900–1700 BC), reading the numbers differently or treating them as schematic; the Septuagint's Exod 12:40 counts the 430 years from Abraham, not from the descent into Egypt. The intervals shown here would hold under either anchor — only the BC labels would move. The Exodus has its own debate: many scholars put it in the 1200s BC, under Ramesses II, because Exod 1:11 names the city Raamses.",
     "undated": "Genesis 1–11 is not placed on the BC axis. Ussher-style dates for Creation, the Flood and Babel are reconstructions nobody can defend, and on a linear axis they would crush 360 patriarchal years into a sliver."
   },
 
-  "dateRange": [-2166, -1806],
+  "dateRange": [-2166, -1444.75],
 
   "periods": [
     {
@@ -115,6 +115,36 @@
         { "placeId": "machpelah", "year": -1859, "basis": "text", "durationDays": 2, "note": "Jacob buried with Abraham, Isaac, Rebekah and Leah", "ref": "Gen 50:13" },
         { "placeId": "egypt", "year": -1859, "basis": "text", "durationDays": 19300, "note": "Joseph returns to Egypt; dies at 110, asking that his bones go up to the land (1806 BC)", "ref": "Gen 50:14-26" }
       ]
+    },
+    {
+      "id": "exodus",
+      "book": "Exodus",
+      "name": "The Exodus",
+      "shortName": "Exodus",
+      "chapters": "1:1–40:38",
+      "span": [[1, 1], [40, 38]],
+      "dateRange": [-1530, -1444.75],
+      "color": "#bd82b0",
+      "colorDim": "#784d6e",
+      "colorLight": "#dcb2d2",
+      "reference": "Exod 1–40",
+      "description": "Slavery in Egypt, Moses drawn from the river and called at the bush, the plagues and the Passover, the way through the sea and the wilderness, the covenant at Sinai, the golden calf, and the tabernacle filled with glory. All but the first two chapters fall within about a year. The years inside 1446 BC carry a fraction so that stops weeks apart keep their order: the text dates several of them by month and day.",
+      "waypoints": [
+        { "placeId": "goshen", "year": -1530, "basis": "estimate", "durationDays": 1400, "note": "Israel has grown into a people in Egypt; a king who did not know Joseph puts them to forced labor. The text gives no year: this stands just before Moses is born", "ref": "Exod 1:8-14" },
+        { "placeId": "egypt", "year": -1526, "basis": "text", "durationDays": 14600, "note": "Moses is born, hidden three months, drawn out of the river and raised by Pharaoh's daughter", "ref": "Exod 2:1-10" },
+        { "placeId": "midian", "year": -1486, "basis": "estimate", "durationDays": 14550, "by": "land", "note": "Moses flees to Midian, marries Zipporah and keeps her father's flock. Acts 7:23-30 counts forty years in Egypt and forty here", "ref": "Exod 2:15-22" },
+        { "placeId": "sinai", "year": -1446, "basis": "anchor", "durationDays": 5, "by": "land", "note": "At Horeb, the mountain of God, a bush burns and is not burned up", "ref": "Exod 3:1-10" },
+        { "placeId": "egypt", "year": -1445.95, "basis": "anchor", "durationDays": 70, "by": "land", "note": "Moses and Aaron stand before Pharaoh: \"Let my people go\"", "ref": "Exod 5:1-2" },
+        { "placeId": "rameses", "year": -1445.75, "basis": "anchor", "durationDays": 1, "note": "At midnight the firstborn die; Egypt sends Israel out in haste", "ref": "Exod 12:29-36" },
+        { "placeId": "succoth-egypt", "year": -1445.745, "basis": "anchor", "durationDays": 1, "note": "The first stage out, with unleavened bread baked on the way", "ref": "Exod 12:37-39" },
+        { "placeId": "etham", "year": -1445.74, "basis": "anchor", "durationDays": 1, "note": "Camped on the edge of the wilderness, behind the pillar of cloud and fire", "ref": "Exod 13:20-22" },
+        { "placeId": "red-sea", "year": -1445.735, "basis": "anchor", "durationDays": 2, "note": "Turned back to camp by the sea, with Pharaoh's chariots behind; the sea opens", "ref": "Exod 14:1-31" },
+        { "placeId": "marah", "year": -1445.725, "basis": "anchor", "durationDays": 1, "by": "land", "note": "Three days without water in the wilderness of Shur, then a bitter spring made sweet", "ref": "Exod 15:22-25" },
+        { "placeId": "elim", "year": -1445.715, "basis": "anchor", "durationDays": 20, "note": "Twelve springs and seventy palm trees", "ref": "Exod 15:27" },
+        { "placeId": "sin", "year": -1445.67, "basis": "text", "durationDays": 10, "note": "The fifteenth day of the second month: the people are hungry, and manna comes with the dew", "ref": "Exod 16:1-36" },
+        { "placeId": "rephidim", "year": -1445.63, "basis": "anchor", "durationDays": 8, "note": "No water, until Moses strikes the rock; then Amalek attacks", "ref": "Exod 17:1-16" },
+        { "placeId": "sinai", "year": -1445.6, "basis": "text", "durationDays": 300, "by": "land", "note": "In the third month Israel camps before the mountain, and stays there for the rest of the book", "ref": "Exod 19:1-2" }
+      ]
     }
   ],
 
@@ -132,7 +162,13 @@
     { "id": "sold",      "name": "Joseph Sold",              "abbrev": "Sold",     "periodId": "joseph",   "order": 11, "year": -1899, "basis": "text",    "when": "1899 BC",        "placeId": "dothan",    "ref": "Gen 37:12-36",  "keyVerse": "Gen 37:28", "theme": "The dreamer thrown into a pit and sold for twenty pieces of silver" },
     { "id": "raised",    "name": "Joseph Raised",            "abbrev": "Raised",   "periodId": "joseph",   "order": 12, "year": -1886, "basis": "text",    "when": "1886 BC",        "placeId": "egypt",     "ref": "Gen 41:1-57",   "keyVerse": "Gen 41:38", "theme": "From the dungeon to Pharaoh's right hand, at thirty" },
     { "id": "reunion",   "name": "The Reunion",              "abbrev": "Reunion",  "periodId": "joseph",   "order": 13, "year": -1877, "basis": "text",    "when": "1877 BC",        "placeId": "egypt",     "ref": "Gen 45:1-28",   "keyVerse": "Gen 45:5",  "theme": "I am Joseph — God sent me before you to preserve life" },
-    { "id": "blessing",  "name": "Jacob's Blessing",         "abbrev": "Blessing", "periodId": "joseph",   "order": 14, "year": -1859, "basis": "text",    "when": "1859 BC",        "placeId": "goshen",    "ref": "Gen 49:1-33",   "keyVerse": "Gen 49:10", "theme": "The twelve sons blessed; the scepter shall not depart from Judah" }
+    { "id": "blessing",  "name": "Jacob's Blessing",         "abbrev": "Blessing", "periodId": "joseph",   "order": 14, "year": -1859, "basis": "text",    "when": "1859 BC",        "placeId": "goshen",    "ref": "Gen 49:1-33",   "keyVerse": "Gen 49:10", "theme": "The twelve sons blessed; the scepter shall not depart from Judah" },
+    { "id": "bush", "name": "The Burning Bush", "abbrev": "Bush", "periodId": "exodus", "order": 15, "year": -1446, "basis": "anchor", "when": "1446 BC", "placeId": "sinai", "ref": "Exod 3:1-4:17", "keyVerse": "Exod 3:14", "theme": "I have seen the affliction of my people, and I have come down to deliver them" },
+    { "id": "passover", "name": "The Passover", "abbrev": "Passover", "periodId": "exodus", "order": 16, "year": -1445.75, "basis": "anchor", "when": "1446 BC", "placeId": "rameses", "ref": "Exod 12:1-42", "keyVerse": "Exod 12:13", "theme": "Blood on the doorposts, bread without yeast, and a night to be remembered" },
+    { "id": "sea", "name": "The Sea Crossing", "abbrev": "Sea", "periodId": "exodus", "order": 17, "year": -1445.735, "basis": "anchor", "when": "1446 BC", "placeId": "red-sea", "ref": "Exod 14:1-31", "keyVerse": "Exod 14:14", "theme": "Israel walks through on dry ground, and Pharaoh's army does not" },
+    { "id": "commandments", "name": "The Ten Commandments", "abbrev": "Ten Words", "periodId": "exodus", "order": 18, "year": -1445.59, "basis": "anchor", "when": "1446 BC", "placeId": "sinai", "ref": "Exod 19:1-20:21", "markRef": "Exod 20:1", "keyVerse": "Exod 20:2", "theme": "Rescue comes first, and then the words to live by" },
+    { "id": "calf", "name": "The Golden Calf", "abbrev": "Calf", "periodId": "exodus", "order": 19, "year": -1445.45, "basis": "anchor", "when": "1446 BC", "placeId": "sinai", "ref": "Exod 32:1-35", "keyVerse": "Exod 32:32", "theme": "The covenant broken within weeks; Moses asks to be blotted out rather than lose the people" },
+    { "id": "tabernacle", "name": "The Tabernacle", "abbrev": "Tabernacle", "periodId": "exodus", "order": 20, "year": -1444.79, "basis": "text", "when": "1445 BC", "placeId": "sinai", "ref": "Exod 40:1-38", "markRef": "Exod 40:17", "keyVerse": "Exod 40:34", "theme": "God comes to live in the middle of the camp" }
   ],
 
   "periodEvents": [
@@ -175,7 +211,23 @@
     { "id": "pe-pharaoh",     "periodId": "joseph",   "year": -1876, "placeId": "goshen",         "label": "Jacob before Pharaoh",          "sublabel": "Jacob is 130", "ref": "Gen 47:1-12" },
     { "id": "pe-famine",      "periodId": "joseph",   "year": -1874, "placeId": "egypt",          "label": "The famine policy",             "sublabel": "Land bought for Pharaoh", "ref": "Gen 47:13-26", "basis": "estimate" },
     { "id": "pe-ephraim",     "periodId": "joseph",   "year": -1859, "placeId": "goshen",         "label": "Ephraim and Manasseh blessed",  "sublabel": "The younger set before the elder", "ref": "Gen 48:1-22", "basis": "estimate" },
-    { "id": "pe-joseph-dies", "periodId": "joseph",   "year": -1806, "placeId": "egypt",          "label": "Joseph dies at 110",            "sublabel": "Embalmed and put in a coffin in Egypt", "ref": "Gen 50:22-26" }
+    { "id": "pe-joseph-dies", "periodId": "joseph",   "year": -1806, "placeId": "egypt",          "label": "Joseph dies at 110",            "sublabel": "Embalmed and put in a coffin in Egypt", "ref": "Gen 50:22-26" },
+    { "id": "pe-store-cities", "periodId": "exodus", "year": -1530, "placeId": "pithom", "label": "Store cities built for Pharaoh", "sublabel": "Pithom and Raamses", "ref": "Exod 1:11-14", "basis": "estimate" },
+    { "id": "pe-midwives", "periodId": "exodus", "year": -1528, "placeId": null, "label": "Shiphrah and Puah", "sublabel": "The midwives fear God and let the boys live", "ref": "Exod 1:15-21", "basis": "estimate" },
+    { "id": "pe-kills", "periodId": "exodus", "year": -1486, "placeId": "egypt", "label": "Moses kills an Egyptian", "sublabel": "And learns that it is known", "ref": "Exod 2:11-14", "basis": "estimate" },
+    { "id": "pe-leaves-midian", "periodId": "exodus", "year": -1446, "placeId": "midian", "label": "Moses leaves Midian", "sublabel": "With his wife and sons, and the rod of God", "ref": "Exod 4:18-20", "basis": "anchor" },
+    { "id": "pe-aaron", "periodId": "exodus", "year": -1446, "placeId": "sinai", "label": "Aaron meets Moses", "sublabel": "At the mountain of God", "ref": "Exod 4:27-28", "basis": "anchor" },
+    { "id": "pe-blood", "periodId": "exodus", "year": -1445.9, "placeId": "egypt", "label": "The first plague", "sublabel": "The river turns to blood", "ref": "Exod 7:14-25", "basis": "anchor" },
+    { "id": "pe-goshen-spared", "periodId": "exodus", "year": -1445.88, "placeId": "goshen", "label": "Goshen set apart", "sublabel": "The flies stop at Israel's border", "ref": "Exod 8:20-24", "basis": "anchor" },
+    { "id": "pe-darkness", "periodId": "exodus", "year": -1445.8, "placeId": "egypt", "label": "Three days of darkness", "sublabel": "The ninth plague; light where Israel lives", "ref": "Exod 10:21-23", "basis": "anchor" },
+    { "id": "pe-song", "periodId": "exodus", "year": -1445.734, "placeId": "red-sea", "label": "The song at the sea", "sublabel": "Miriam leads the women with tambourines", "ref": "Exod 15:1-21", "basis": "anchor" },
+    { "id": "pe-manna", "periodId": "exodus", "year": -1445.669, "placeId": "sin", "label": "Manna", "sublabel": "\"What is it?\"", "ref": "Exod 16:13-31", "basis": "text" },
+    { "id": "pe-amalek", "periodId": "exodus", "year": -1445.625, "placeId": "rephidim", "label": "Amalek attacks", "sublabel": "Aaron and Hur hold up Moses's hands", "ref": "Exod 17:8-16", "basis": "anchor" },
+    { "id": "pe-jethro", "periodId": "exodus", "year": -1445.61, "placeId": "sinai", "label": "Jethro visits the camp", "sublabel": "Told before Israel arrives, though 18:5 already sets it at the mountain of God", "ref": "Exod 18:5-27", "basis": "anchor" },
+    { "id": "pe-sealed", "periodId": "exodus", "year": -1445.56, "placeId": "sinai", "label": "The covenant sealed", "sublabel": "Blood on the altar and on the people; seventy elders eat before God", "ref": "Exod 24:3-11", "basis": "anchor" },
+    { "id": "pe-pattern", "periodId": "exodus", "year": -1445.55, "placeId": "sinai", "label": "The pattern of the tabernacle", "sublabel": "Forty days on the mountain (24:18)", "ref": "Exod 25:1-9", "basis": "anchor" },
+    { "id": "pe-name", "periodId": "exodus", "year": -1445.4, "placeId": "sinai", "label": "The Name proclaimed", "sublabel": "\"Merciful and gracious, slow to anger\"", "ref": "Exod 34:5-9", "basis": "anchor" },
+    { "id": "pe-gifts", "periodId": "exodus", "year": -1445.3, "placeId": "sinai", "label": "The people bring gifts", "sublabel": "Until Moses has to tell them to stop (36:6)", "ref": "Exod 35:20-29", "basis": "anchor" }
   ],
 
   "placeEvents": [],
@@ -221,7 +273,19 @@
     { "id": "seir",           "name": "Seir (Edom)",          "kind": "region", "coords": [35.55, 30.55],        "certainty": "region",      "tier": 2, "modernName": "Southern Jordan",                        "identification": "Esau's land; the hill country south-east of the Dead Sea.", "openbible": 775, "ref": "Gen 32:3; 36:8" },
     { "id": "dothan",         "name": "Dothan",               "kind": "site",   "coords": [35.2399, 32.4135],    "certainty": "secure",      "tier": 1, "modernName": "Tel Dothan",                             "identification": "On the trade route from Gilead down to Egypt.", "openbible": 877, "ref": "Gen 37:17" },
     { "id": "adullam",        "name": "Adullam",              "kind": "site",   "coords": [35.0017, 31.6517],    "certainty": "probable",    "tier": 3, "modernName": "Khirbet esh-Sheikh Madhkur",             "identification": "Judah's friend Hirah was from here.", "openbible": 737, "ref": "Gen 38:1" },
-    { "id": "abel-mizraim",   "name": "Abel-mizraim (Atad)",  "kind": "site",   "coords": [35.5304, 31.9149],    "certainty": "approximate", "tier": 3, "modernName": "Near the Jordan, north of the Dead Sea", "identification": "\"Beyond the Jordan\" (50:10), which is odd for a route from Egypt to Hebron. Its location is uncertain.", "openbible": 660, "ref": "Gen 50:10-11" }
+    { "id": "abel-mizraim",   "name": "Abel-mizraim (Atad)",  "kind": "site",   "coords": [35.5304, 31.9149],    "certainty": "approximate", "tier": 3, "modernName": "Near the Jordan, north of the Dead Sea", "identification": "\"Beyond the Jordan\" (50:10), which is odd for a route from Egypt to Hebron. Its location is uncertain.", "openbible": 660, "ref": "Gen 50:10-11" },
+    { "id": "rameses", "name": "Rameses", "kind": "site", "coords": [31.8225, 30.7862], "certainty": "probable", "tier": 1, "modernName": "Qantir and Tell el-Dab'a, Nile delta", "identification": "Pi-Ramesses, the delta capital of Ramesses II, whose ruins lie at Qantir beside the older city of Avaris (Tell el-Dab'a). On the early date the name is a later one for the same district, as at Gen 47:11; on the later date it is evidence for the 1200s BC.", "openbible": 509, "ref": "Exod 1:11; 12:37" },
+    { "id": "pithom", "name": "Pithom", "kind": "site", "coords": [31.9636, 30.5475], "certainty": "contested", "tier": 3, "modernName": "Tell er-Retabeh or Tell el-Maskhuta, Wadi Tumilat", "identification": "One of two mounds about 13 km apart in the Wadi Tumilat. The pin is Tell er-Retabeh; Tell el-Maskhuta is marked as the alternative.", "alt": {"coords": [32.099, 30.5527], "label": "Tell el-Maskhuta"}, "openbible": 419, "ref": "Exod 1:11" },
+    { "id": "midian", "name": "Midian", "kind": "region", "coords": [35.45, 28.25], "certainty": "region", "tier": 1, "modernName": "North-west Saudi Arabia", "identification": "The land east of the Gulf of Aqaba, where Moses lived with Jethro (also called Reuel). Midianites also ranged into Sinai and the Negev.", "openbible": 1000, "ref": "Exod 2:15; 3:1" },
+    { "id": "succoth-egypt", "name": "Succoth (Egypt)", "kind": "site", "coords": [32.099, 30.5527], "certainty": "probable", "tier": 2, "modernName": "Tell el-Maskhuta, Wadi Tumilat", "identification": "Usually linked with Egyptian Tjeku, a name that survives in Tell el-Maskhuta. Tjeku was also the name of the district, so the camp may not be the mound itself. Not the Succoth of Gen 33:17, in the Jordan valley.", "openbible": 206, "ref": "Exod 12:37; 13:20" },
+    { "id": "etham", "name": "Etham", "kind": "site", "coords": [32.24, 30.61], "certainty": "approximate", "tier": 3, "modernName": "Near Lake Timsah, Egypt", "identification": "\"On the edge of the wilderness\" — the text gives no more. The pin is placed by that description, at the east end of the Wadi Tumilat, not at an identified site.", "openbible": 173, "ref": "Exod 13:20" },
+    { "id": "red-sea", "name": "Red Sea", "kind": "site", "coords": [32.3778, 30.3383], "certainty": "contested", "tier": 1, "modernName": "Contested: the lakes along the Suez Canal, or a gulf of the Red Sea", "identification": "Contested. The Hebrew is yam suph, often read \"sea of reeds\". Elsewhere it is plainly the Gulf of Aqaba (1 Kgs 9:26), but many scholars look for the crossing in the reed lakes between the Gulf of Suez and the Mediterranean. The pin is the Bitter Lakes; the Ballah Lakes, the head of the Gulf of Suez and the Gulf of Aqaba are marked as alternatives. Pi-hahiroth, Migdol and Baal-zephon (14:2) would settle it, but none is securely identified.", "alt": [{"coords": [32.3333, 30.7167], "label": "Ballah Lakes"}, {"coords": [32.56, 29.9], "label": "Head of the Gulf of Suez"}, {"coords": [34.7, 28.98], "label": "Gulf of Aqaba, at Nuweiba"}], "openbible": 304, "ref": "Exod 13:18; 14:1-31" },
+    { "id": "shur", "name": "Wilderness of Shur", "kind": "region", "coords": [32.957, 30.493], "certainty": "region", "tier": 3, "modernName": "North-west Sinai", "identification": "The desert east of the delta. Hagar was heading this way too (Gen 16:7).", "openbible": 554, "ref": "Exod 15:22" },
+    { "id": "marah", "name": "Marah", "kind": "site", "coords": [32.9428, 29.346], "certainty": "approximate", "tier": 3, "modernName": "Ain Hawarah, Sinai (one candidate)", "identification": "The name means bitter. Ain Hawarah fits a southern route to Jebel Musa; the site moves with the sea crossing and the mountain.", "openbible": 384, "ref": "Exod 15:23" },
+    { "id": "elim", "name": "Elim", "kind": "site", "coords": [32.9158, 29.2547], "certainty": "approximate", "tier": 3, "modernName": "Wadi Gharandel, Sinai (usual candidate)", "identification": "\"Twelve springs of water and seventy palm trees.\" Wadi Gharandel, the usual choice, belongs to the southern route.", "openbible": 533, "ref": "Exod 15:27" },
+    { "id": "sin", "name": "Wilderness of Sin", "kind": "region", "coords": [33.36, 29.02], "certainty": "region", "tier": 2, "modernName": "South-west Sinai", "identification": "\"Between Elim and Sinai\" (16:1). The name has nothing to do with the English word.", "openbible": 311, "ref": "Exod 16:1; 17:1" },
+    { "id": "rephidim", "name": "Rephidim", "kind": "site", "coords": [33.8803, 28.6231], "certainty": "approximate", "tier": 2, "modernName": "Wadi Rufaiyil or Wadi Feiran, Sinai", "identification": "The last camp before Sinai, so it moves with the mountain. Moses names the place of the water Massah and Meribah (17:7).", "openbible": 379, "ref": "Exod 17:1, 8; 19:2" },
+    { "id": "sinai", "name": "Mount Sinai", "kind": "site", "coords": [33.9733, 28.5397], "certainty": "contested", "tier": 1, "modernName": "Contested: Jebel Musa (traditional), among others", "identification": "Contested; also called Horeb. The pin is Jebel Musa, where Christian tradition has placed it since the fourth century. No archaeology has settled it. Three of the other proposals are marked: Jabal al-Lawz in Arabia, on the Midian side; Har Karkom in the Negev; and Jebel Sin Bishar in western Sinai.", "alt": [{"coords": [35.3058, 28.6542], "label": "Jabal al-Lawz"}, {"coords": [34.75, 30.2833], "label": "Har Karkom"}, {"coords": [32.961, 29.671], "label": "Jebel Sin Bishar"}], "openbible": 465, "ref": "Exod 3:1; 19:1-2" }
   ],
 
   "mapConfig": {

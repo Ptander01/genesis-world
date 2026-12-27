@@ -111,14 +111,17 @@
   --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='140' height='140' filter='url(%23g)'/></svg>");
 
   /* Period swatches — mirror periods[].color in genesis-data.json; the two
-     must move together. One system in OKLCH at L=0.68 / C=0.085, so all four
+     must move together. One system in OKLCH at L=0.68 / C=0.085, so all
      carry equal perceived weight, with hues at 305 / 145 / 200 / 255 — at least
      45 degrees apart, and at least 65 from both the crimson (21) and the gold
-     (80) of the chrome, so no route can be mistaken for a UI state. */
+     (80) of the chrome, so no route can be mistaken for a UI state. Exodus is
+     335: the circle was full, and its nearest neighbours are the crimson (46
+     away) and the primeval violet (30), which has no route to confuse it with. */
   --p-primeval: #a48bc3;
   --p-abraham:  #77a678;
   --p-jacob:    #4fa8ad;
   --p-joseph:   #749bcc;
+  --p-exodus:   #bd82b0;
 }
 
 [data-theme="light"] {

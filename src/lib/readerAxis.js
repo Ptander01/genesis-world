@@ -3,7 +3,8 @@
 // undated prologue a stop is.
 import data from '../data/genesis-data.json'
 
-export const DOMAIN = data.dateRange                 // [-2166, -1806]
+export { DOMAIN, GAP, bcScale, yearTicks } from './bcAxis.js'
+
 export const PRIMEVAL = data.periods.find(p => !p.dateRange)
 
 // Dated periods, each assigned the first lane it fits in without overlapping.

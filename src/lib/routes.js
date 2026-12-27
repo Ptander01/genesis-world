@@ -13,49 +13,21 @@ export const routeStops = period => period.waypoints
 
 // Arc length along the spine at each waypoint, in order.
 //
-// The spine is a Catmull-Rom through the waypoints, so it passes exactly through
-// every one of them — but a route that revisits a city gives the distance-to-
-// that-city function several minima, and the previous implementation ternary-
-// searched the whole path for the single closest point. Every visit after the
-// first therefore resolved to the first visit's arc length, the segment measured
-// zero, and the `l1 - l0 < 0.5` guard dropped it. The map drew 26 of the 41
-// segments the data implies: the Galilean ministry (Capernaum ×5) lost most of
-// its shuttle legs, and every return crossing of the Sea of Galilee vanished.
-//
-// Walking a dense sample forward without backtracking is monotone by
-// construction, which is the actual invariant — waypoint i cannot sit earlier
-// along the spine than waypoint i-1.
+// The spine is d3's Catmull-Rom through the waypoints: one curve command for each
+// pair of neighbours, so the length at a waypoint is the sum of the commands before
+// it. Searching the whole path for the point nearest a waypoint is wrong (a
+// revisited place has several, and every visit after the first resolved to the
+// first) and slow: getPointAtLength in a loop was most of the time a redraw took.
 export function waypointArcLengths(pathNode, pts, total) {
   if (total === 0) return pts.map(() => 0)
-  // Sample count, not sample spacing: Passion Week's entire route spans about
-  // six viewBox units, so a fixed 3-unit step put consecutive waypoints on the
-  // same sample and dropped two of its six segments.
-  const n = Math.max(200, Math.ceil(total / 3))
-  const step = total / n
-  const sx = new Float64Array(n + 1), sy = new Float64Array(n + 1)
-  for (let i = 0; i <= n; i++) {
-    const p = pathNode.getPointAtLength((i / n) * total)
-    sx[i] = p.x; sy[i] = p.y
+  const parts = pathNode.getAttribute('d').match(/[MLC][^MLC]*/g)
+  const piece = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+  const out = [0]
+  for (let i = 1; i < pts.length; i++) {
+    const from = parts[i - 1].slice(1).split(',').slice(-2).join(',')
+    piece.setAttribute('d', `M${from}${parts[i]}`)
+    out.push(out[i - 1] + piece.getTotalLength())
   }
-  // Within ~1.5 samples of the waypoint counts as "the curve passes here".
-  const TOL2 = (step * 1.5) ** 2
-  const out = []
-  let cursor = 0
-  for (let k = 0; k < pts.length; k++) {
-    const [tx, ty] = pts[k]
-    let best = cursor, bestD = Infinity
-    for (let i = cursor; i <= n; i++) {
-      const d = (sx[i] - tx) ** 2 + (sy[i] - ty) ** 2
-      if (d < bestD) { bestD = d; best = i }
-      // Once we are within a sample step of the waypoint and moving away again,
-      // this is the approach that belongs to it — later ones belong to later
-      // waypoints.
-      else if (bestD <= TOL2) break
-    }
-    out.push((best / n) * total)
-    cursor = Math.min(best + 1, n)
-  }
-  out[0] = 0
   out[out.length - 1] = total
   return out
 }
@@ -99,6 +71,9 @@ export function revealStateFor(period, jd, year, isActive, at = null) {
 // channels and clip: brighter() turned the gold route's light-theme casing into
 // a neon #ffff86 and its chevrons into #fffd73.
 export const tint = (c, toward, t) => d3.interpolateRgb(c, toward)(t)
+
+/** A contested place's other proposed sites: `alt` holds one, or a list. */
+export const rivalsOf = place => place.certainty === 'contested' && place.alt ? [place.alt].flat() : []
 
 // The certainty wording that rides under (or beside) a place name.
 export const CERTAINTY_SUB = {

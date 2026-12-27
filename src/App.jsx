@@ -11,19 +11,15 @@ import SearchBar from './components/SearchBar'
 import ThemeToggle from './components/ThemeToggle'
 import NavTabs from './components/NavTabs'
 import data from './data/genesis-data.json'
-import { BEATS, beatIndexAt, beatBounds } from './lib/storyBeats.js'
+import { BEATS, beatIndexAt, beatBounds, playYear } from './lib/storyBeats.js'
 import { formatYear } from './lib/years.js'
 import { CANAAN_FRAME } from './lib/canaanInset.js'
 import { PHONE, useMediaQuery } from './lib/useMediaQuery.js'
 import './index.css'
 import './styles/atlas-phone.css'
 
-// Play runs the dated span: Abram's birth to Joseph's death, early chronology.
+// Play runs the dated span: Abram's birth to the tabernacle, early chronology.
 const [PLAY_START, PLAY_END] = data.dateRange
-
-// Seconds of playback per year. 360 years at 1× is three minutes — slow enough
-// to read the captions, fast enough that the four centuries feel like a story.
-const SECONDS_PER_YEAR = 0.5
 
 // Curated first load: the whole Fertile Crescent at k=1 — Ur, Haran, Canaan
 // and Egypt all in frame, with Abraham's route lit — rather than zoomed into
@@ -143,9 +139,8 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
     playStartTimeRef.current = performance.now()
 
     function tick(now) {
-      const elapsed      = now - playStartTimeRef.current
-      const yearsElapsed = (elapsed / 1000) * playSpeedRef.current / SECONDS_PER_YEAR
-      const newYear      = Math.min(playStartYearRef.current + yearsElapsed, playEndRef.current)
+      const seconds = (now - playStartTimeRef.current) / 1000 * playSpeedRef.current
+      const newYear = Math.min(playYear(playStartYearRef.current, seconds), playEndRef.current)
 
       setTimelineYear(newYear)
 
@@ -211,37 +206,8 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
     playSpeedRef.current = speed
     if (isPlaying) {
       stopFrame()
-      // Restart from current year with new speed
-      const from = timelineYear ?? PLAY_START
-      playStartYearRef.current = from
-      playStartTimeRef.current = performance.now()
-
-      function tick(now) {
-        const elapsed      = now - playStartTimeRef.current
-        const yearsElapsed = (elapsed / 1000) * playSpeedRef.current / SECONDS_PER_YEAR
-        const newYear      = Math.min(playStartYearRef.current + yearsElapsed, playEndRef.current)
-
-        setTimelineYear(newYear)
-
-        const shouldBeActive = data.periods
-          .filter(j => j.dateRange && j.dateRange[0] <= newYear)
-          .map(j => j.id)
-        const prev = lastActivatedRef.current
-        const newlyActive = shouldBeActive.filter(id => !prev.has(id))
-        if (newlyActive.length > 0) {
-          newlyActive.forEach(id => prev.add(id))
-          setActivePeriods(new Set(prev))
-        }
-
-        if (newYear >= playEndRef.current) {
-          setIsPlaying(false)
-          playFrameRef.current = null
-          return
-        }
-        playFrameRef.current = requestAnimationFrame(tick)
-      }
-
-      playFrameRef.current = requestAnimationFrame(tick)
+      // Restart from the current year at the new speed
+      startPlayLoop(timelineYear ?? PLAY_START)
     }
   }
 

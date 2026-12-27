@@ -34,6 +34,7 @@
 }
 .atl-period.on { background: color-mix(in srgb, var(--c) 48%, transparent); box-shadow: inset 0 0 0 1.5px var(--c); }
 .atl-line { position: absolute; top: 63px; left: 0; right: 0; height: 1px; background: var(--border-lt); }
+.atl-gap { position: absolute; top: 55px; padding: 0 2px; transform: translateX(-50%); font-size: 12px; line-height: 16px; color: var(--cream-dim); background: var(--bg); }
 .atl-mark {
   position: absolute;
   top: 60px;
