@@ -132,6 +132,11 @@ const WAVES = [0, 1, 2, 3, 4].map(k => {
   return { d, y }
 })
 
+/** A bare mountain, steep at the top, with its foot in the plain. */
+const MOUNTAIN = 'M770,690 L836,640 L872,622 L914,572 L946,560 L986,498 L1012,486 L1046,424 L1070,410 L1092,374 L1122,360 L1150,366 L1174,396 L1200,408 L1232,470 L1262,486 L1296,548 L1334,566 L1368,616 L1412,634 L1490,690 Z'
+const MOUNTAIN_SHADE = 'M1122,360 L1150,366 L1174,396 L1200,408 L1232,470 L1262,486 L1296,548 L1334,566 L1368,616 L1412,634 L1490,690 L1240,690 L1206,600 L1218,540 L1172,480 L1160,420 Z'
+const PILLARS = [-6, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 6]
+
 const PIECES = [[0, 1], [1, 0.76], [2, 0.57], [3, 0.42]]
 
 const SCENES = {
@@ -223,7 +228,89 @@ const SCENES = {
       <Near />
     </>
   ),
+  // The marked door, shut, under a full moon
+  'night-of-the-passover': () => (
+    <>
+      <circle cx="1322" cy="372" r="120" fill="url(#ctx-art-glow)" />
+      <circle cx="1322" cy="372" r="36" fill="var(--art-lit)" fillOpacity="0.95" />
+      <Ground />
+      <House x={862} w={150} h={104} /><House x={1392} w={170} h={118} /><House x={1532} w={130} h={92} /><House x={724} w={130} h={84} />
+      <House x={1130} w={300} h={176} />
+      <rect x="1216" y="532" width="22" height="17" fill="var(--art-fire)" fillOpacity="0.8" />
+      <Glow x={1122} y={640} r={150} />
+      <rect x="1076" y="558" width="92" height="118" fill="var(--art-near)" />
+      <rect x="1087" y="570" width="70" height="106" fill="var(--art-fire)" />
+      <rect x="1090" y="573" width="64" height="100" fill="var(--art-ink)" />
+      <path d="M1106,573 V673 M1122,573 V673 M1138,573 V673" stroke="var(--art-near)" strokeWidth="1.6" />
+      <g stroke="var(--art-mark)" fill="none" strokeLinecap="round">
+        <path d="M1084,562 C1102,559 1128,567 1160,562" strokeWidth="8" />
+        <path d="M1081,582 C1083,596 1080,612 1082,630" strokeWidth="8" />
+        <path d="M1162,580 C1164,598 1161,610 1163,622" strokeWidth="8" />
+        <path d="M1104,564 V577 M1141,565 V574 M1082,630 V646 M1163,622 V634" strokeWidth="2.6" />
+      </g>
+      <Near />
+    </>
+  ),
+  // The mountain in cloud and fire, and twelve pillars at its foot (24:4)
+  'ten-words': () => (
+    <>
+      <path d={MID} fill="var(--art-mid)" />
+      <Glow x={1130} y={356} r={300} />
+      <path d={MOUNTAIN} fill="var(--art-near)" />
+      <path d={MOUNTAIN_SHADE} fill="var(--art-ink)" fillOpacity="0.45" />
+      <ellipse cx="1130" cy="372" rx="104" ry="52" fill="var(--art-fire)" style={{ filter: 'blur(16px)' }} />
+      <ellipse cx="1132" cy="368" rx="46" ry="26" fill="var(--art-lit)" style={{ filter: 'blur(10px)' }} />
+      {[[1006, 404, 104, 24, 0.3], [1252, 396, 112, 26, 0.3], [1120, 426, 150, 17, 0.3], [1076, 330, 112, 24, 0.26], [1194, 318, 104, 24, 0.24], [1132, 282, 88, 20, 0.16]].map(([x, y, rx, ry, o]) => (
+        <ellipse key={x} cx={x} cy={y} rx={rx} ry={ry} fill="var(--art-smoke)" fillOpacity={o} style={{ filter: 'blur(12px)' }} />
+      ))}
+      <path d={ridge(646, 12, [[0.7, 1], [2.1, 0.4]], 3.2)} fill="var(--art-near)" />
+      <Glow x={1130} y={650} r={170} />
+      <ellipse cx="1130" cy="656" rx="330" ry="30" fill="var(--art-far)" fillOpacity="0.8" style={{ filter: 'blur(14px)' }} />
+      <g fill="var(--art-ink)">
+        {PILLARS.map(k => <path key={k} d={`M${1130 + k * 44 - 8},676 l2,${-40 - Math.abs(k * 7 % 5) * 2} q6,-7 12,0 l2,${40 + Math.abs(k * 7 % 5) * 2} Z`} />)}
+        <path d="M1104,676 L1108,652 L1152,652 L1156,676 Z" />
+      </g>
+      <Flame x={1130} y={654} s={0.42} />
+      <Near />
+    </>
+  ),
+  // The camp, the court, and the cloud come down on the tent
+  'a-tent-in-the-middle': () => (
+    <>
+      <Ground />
+      {[[84, 0.1], [54, 0.14], [26, 0.16]].map(([w, o]) => (
+        <path key={w} d="M1130,540 C1096,500 1164,462 1128,416 C1100,376 1158,338 1132,268" fill="none"
+          stroke="var(--art-smoke)" strokeWidth={w} strokeOpacity={o} strokeLinecap="round" style={{ filter: `blur(${w / 5}px)` }} />
+      ))}
+      <Glow x={1130} y={600} r={230} />
+      <g>
+        <Tent x={818} y={664} s={0.5} /><Tent x={894} y={654} s={0.36} lit={false} /><Tent x={738} y={658} s={0.42} />
+        <Tent x={1446} y={664} s={0.5} /><Tent x={1372} y={654} s={0.36} lit={false} /><Tent x={1524} y={658} s={0.42} />
+      </g>
+      <path d="M1058,654 L1058,556 L1202,556 L1202,654 Z" fill="var(--art-ink)" />
+      <path d="M1052,664 L1057,552 C1060,544 1066,542 1074,542 L1186,542 C1194,542 1200,544 1203,552 L1208,664 L1198,664 L1196,570 C1174,565 1086,565 1064,570 L1062,664 Z" fill="var(--art-ink)" />
+      <rect x="1074" y="568" width="112" height="86" fill="var(--art-fire)" fillOpacity="0.9" />
+      <rect x="1106" y="576" width="48" height="78" fill="var(--art-lit)" fillOpacity="0.75" />
+      <g fill="var(--art-ink)">{[1072, 1099, 1127, 1155, 1182].map(x => <rect key={x} x={x} y="564" width="6" height="90" />)}</g>
+      <g fill="var(--art-lit)" fillOpacity="0.26">
+        <rect x="940" y="620" width="132" height="54" /><rect x="1188" y="620" width="132" height="54" />
+      </g>
+      <g fill="var(--art-ink)">
+        {[940, 984, 1028, 1070, 1186, 1230, 1274, 1316].map(x => <rect key={x} x={x} y="614" width="5" height="62" />)}
+      </g>
+      <Figure x={1106} y={678} s={0.62} /><Figure x={1024} y={690} s={0.6} staff={-1} />
+      <Near />
+    </>
+  ),
 }
+
+/** A flat-roofed house of mud brick. */
+const House = ({ x, w, h, s = 1 }) => (
+  <g transform={`translate(${x},${GROUND + 8}) scale(${s})`} fill="var(--art-ink)">
+    <path d={`M${-w / 2},2 L${-w / 2 + 7},${-h} L${w / 2 - 7},${-h} L${w / 2},2 Z`} />
+    <rect x={-w / 2 + 1} y={-h - 7} width={w - 2} height="9" rx="2" />
+  </g>
+)
 
 const Ground = () => <><path d={MID} fill="var(--art-mid)" /><path d={ridge(646, 12, [[0.7, 1], [2.1, 0.4]], 3.2)} fill="var(--art-near)" /></>
 const Near = () => <path d={NEAR} fill="var(--art-ink)" />

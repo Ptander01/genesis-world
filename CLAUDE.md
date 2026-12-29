@@ -74,7 +74,7 @@ Root.jsx                 — hash router; theme; hero/tour flags; the one <Analy
 │   ├── StudyLinks.jsx   — the app's own studies, then "Go deeper", after each chapter and Psalm
 │   ├── ReaderTimeline.jsx — Before Abraham band + BC axis, and a DAYS rail (above 820px)
 │   └── ReaderTimelineCompact.jsx — the phone's one-line bar and its sheet (820px and below)
-└── ContextPane.jsx (#/context) — six studies, from src/data/context/
+└── ContextPane.jsx (#/context) — nine studies, from src/data/context/
 ```
 
 Storage keys: `gw-theme`, `gw-entered` (session), `gw-tour-done`,
@@ -278,7 +278,7 @@ changes with the screen and the fonts. Restoring and saving share `PLACE_TOP`.
 Marking a day read drops its place. It is per browser, and the index says so.
 
 **Story scenes** (`src/lib/scenes.js`, `scripts/build-scenes.mjs`): one picture for
-each of the 20 flag events, keyed by event id. (No Context study covers Exodus yet.)
+each of the 20 flag events, keyed by event id.
 Shown in three places: the reader (after the verse it draws, never before it),
 the atlas event panel, and the playback caption, which shows only a band of it
 (`focus` says how far down the subject sits). The drawings are in
@@ -317,7 +317,7 @@ single-period view the walk stays inside that period.
 
 ### Context studies (`#/context`, `src/data/context/`)
 
-Six studies in two parts. `index.js` is the registry (`GROUPS`, `SOURCES`,
+Nine studies in three parts (the third, "Out of Egypt", is Exodus). `index.js` is the registry (`GROUPS`, `SOURCES`,
 `TOPICS`); each topic's content is a sibling `<slug>.js`, loaded lazily by slug.
 `ContextReading.jsx` renders every study as one page with a contents rail; a
 section's optional `tab` only groups the rail (`tabLabels` names the groups). The
@@ -335,20 +335,25 @@ to dawn. Numerals are lining there: Cormorant's old-style 1 makes 1:1 read I:I.
 Rules for the writing: original prose that credits and links its sources and
 never reproduces them; scripture is the WEB, quoted exactly; claims about the
 ancient world checked against a source that was actually opened; and every study
-ends with a "Where readers differ" (`honesty`) block. Two findings to keep:
+ends with a "Where readers differ" (`honesty`) block. Findings to keep:
 
 - BEMA 4 quotes a Gilgamesh in which the flood is sent because of human noise.
   That motive is from Atrahasis; the linked Gilgamesh XI gives no reason.
 - BEMA 10's "blood path" as a betrothal rite has no ancient text we could find.
   The evidence is treaties and grants, and only Genesis 15 and Jeremiah 34 show
   anyone walking between the pieces.
+- BEMA 22's wedding at Sinai is a real and old Jewish reading (Jeremiah 2:2, the
+  Mekhilta), but its marriage contract of about ten terms, with a stone copy each,
+  has no ancient text we could find. In the Talmud the mountain overhead is a threat.
+- "As Yahweh commanded Moses" comes seven times in Exodus 40 and seven in 39, and
+  Yahweh speaks to Moses seven times in 25–31, counting only the narrator's lines.
 
 Fee & Stuart, Bailey, and Richards & O'Brien were not read in full: they are
 paraphrased from summaries, reviews and publisher descriptions, never quoted.
 
 ### Study links (`src/lib/studyLinks.js`)
 
-`STUDIES` maps chapters to the app's own Context studies, only where a study
+`STUDIES` maps chapters, by book, to the app's own Context studies, only where a study
 really discusses that chapter. Add rows when a study is added: the checker fails
 on a study no chapter links to.
 

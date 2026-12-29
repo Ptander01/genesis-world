@@ -28,7 +28,7 @@ function Index() {
       <header className="ctx-band ctx-band--index">
         <ContextArt scene="index" crop="band" />
         <div className="ctx-band-in">
-          <h1 className="ctx-title">Reading Genesis Well</h1>
+          <h1 className="ctx-title">Reading Genesis and Exodus Well</h1>
           <p className="ctx-lead">
             Short studies on the world behind the text and the craft of reading it, so the
             map, the timeline and the plan land the way they were meant to.

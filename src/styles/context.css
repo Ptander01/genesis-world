@@ -31,6 +31,7 @@
   --art-lit:   #f3cf8d;
   --art-smoke: #e9d6cd;
   --art-ring:  #f3cf8d;
+  --art-mark:  #b8322b;
 
   /* Quiet text here is still text to be read, so it sits above 4.5:1 on the
      ground, where the app-wide --muted does not */
@@ -53,6 +54,7 @@
   --art-lit:   #fff3d6;
   --art-smoke: #6d4a49;
   --art-ring:  #b5653f;
+  --art-mark:  #a3201f;
   --ctx-quiet: #705953;
 }
 

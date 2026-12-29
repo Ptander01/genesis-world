@@ -19,6 +19,12 @@ export const GROUPS = [
     title: 'The World Behind the Text',
     blurb: 'The ancient Near East the patriarchs walked through.',
   },
+  {
+    id: 'out-of-egypt',
+    part: 'Part III',
+    title: 'Out of Egypt',
+    blurb: 'Exodus in three scenes: a night, a mountain and a tent.',
+  },
 ]
 
 export const SOURCES = {
@@ -47,7 +53,7 @@ export const SOURCES = {
   },
   ancientTexts: {
     tag: 'Ancient texts',
-    label: 'Mesopotamian and Syrian texts in translation',
+    label: 'Ancient Near Eastern texts in translation',
     by: 'Various translators',
   },
   richardsOBrien: {
@@ -104,6 +110,27 @@ export const TOPICS = [
     name: 'Honor, Hospitality and the Family Tent',
     hook: 'Why Abraham ran, why Esau wept, and what a stranger was owed. The unwritten rules of the patriarchs.',
     sources: ['richardsOBrien', 'bailey', 'bema'],
+  },
+  {
+    slug: 'night-of-the-passover',
+    group: 'out-of-egypt',
+    name: 'The Night of the Passover',
+    hook: 'A lamb, a marked door and a meal eaten with shoes on. What the word “Passover” may really mean, and why a child has to ask.',
+    sources: ['bema', 'bibleProject', 'ancientTexts'],
+  },
+  {
+    slug: 'ten-words',
+    group: 'out-of-egypt',
+    name: 'The Ten Words',
+    hook: 'Rescue first, then the commands. Sinai beside a Hittite king’s treaty, and beside a wedding.',
+    sources: ['bibleProject', 'bema', 'ancientTexts'],
+  },
+  {
+    slug: 'a-tent-in-the-middle',
+    group: 'out-of-egypt',
+    name: 'A Tent in the Middle',
+    hook: 'The chapters everyone skips are more than a third of Exodus. They are about God moving in.',
+    sources: ['sacks', 'bibleProject', 'bema'],
   },
 ]
 

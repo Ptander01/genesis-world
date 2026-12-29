@@ -31,10 +31,12 @@ for (const [book, n] of [['genesis', 50], ['exodus', 40], ['psalm', 29]]) {
 }
 // The app's own studies: each one a chapter names must exist, and each be named
 const named = new Set()
-for (let c = 1; c <= 50; c++) {
-  for (const s of appStudies('genesis', c)) {
-    named.add(s.slug)
-    if (!topicBySlug(s.slug)) { bad++; console.log(`NO STUDY ${s.slug} (Genesis ${c})`) }
+for (const [book, n] of [['genesis', 50], ['exodus', 40]]) {
+  for (let c = 1; c <= n; c++) {
+    for (const s of appStudies(book, c)) {
+      named.add(s.slug)
+      if (!topicBySlug(s.slug)) { bad++; console.log(`NO STUDY ${s.slug} (${book} ${c})`) }
+    }
   }
 }
 for (const t of TOPICS) if (!named.has(t.slug)) { bad++; console.log(`STUDY NEVER LINKED ${t.slug}`) }
