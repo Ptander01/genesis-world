@@ -278,18 +278,18 @@ changes with the screen and the fonts. Restoring and saving share `PLACE_TOP`.
 Marking a day read drops its place. It is per browser, and the index says so.
 
 **Story scenes** (`src/lib/scenes.js`, `scripts/build-scenes.mjs`): one picture for
-each of the 14 Genesis flag events, keyed by event id. **The six Exodus events have
-none yet**, and no Context study covers Exodus; everything that shows a scene copes.
+each of the 20 flag events, keyed by event id. (No Context study covers Exodus yet.)
 Shown in three places: the reader (after the verse it draws, never before it),
 the atlas event panel, and the playback caption, which shows only a band of it
 (`focus` says how far down the subject sits). The drawings are in
 `scripts/scenes/`: `kit.mjs` holds the shared figures, animals, light and filters,
-and each exported function in the other three files is one scene, named by its
+and each exported function in the other files is one scene, named by its
 event id. They are images, not inline SVG like ContextArt, because blur would cost
 a phone every frame of a scroll. They keep the hour the text gives, so there is one
 version for both themes. A scene draws only what its verses say: no faces, no
 picture of God, no wings on angels, and the right number of people (nine brothers
-at the pit, ten in the hall, twelve at the bed). Its `note` says where the drawing
+at the pit, ten in the hall, twelve at the bed). The tabernacle is a true projection
+in cubits, so change its camera (`EYE`, `CAM`), never a measurement. A scene's `note` says where the drawing
 had to choose or what the text leaves open. The reader's `<img>` has a fixed size
 and is not lazy: the reader reopens at a verse, and a late height would move it.
 

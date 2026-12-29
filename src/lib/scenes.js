@@ -78,6 +78,36 @@ const SCENES = {
     alt: 'Jacob sits up on his bed with one hand raised, by lamplight, with his twelve sons gathered around him.',
     note: 'All twelve sons are here. The chapter gives no hour, so the night and the lamp are a choice.',
   },
+  bush: {
+    after: 'exodus-3-6', focus: 76,
+    alt: 'Moses hides his face from a bush full of fire whose leaves are still green. His sandals and staff lie on the ground, and a mountain stands behind.',
+    note: 'The Hebrew word, seneh, is used in the Bible only for this bush, so which plant it was is a guess. The leaves are green because the fire did not burn them (3:2).',
+  },
+  passover: {
+    after: 'exodus-12-28', focus: 92,
+    alt: 'Evening under a full moon. A man brushes blood on the doorpost of a lit brick house with a bunch of hyssop while a child holds the basin. Down the street others do the same.',
+    note: 'The Hebrew months followed the moon, so on the fourteenth evening (12:6) it is full.',
+  },
+  sea: {
+    after: 'exodus-14-22', focus: 80,
+    alt: 'Israel walks along the sea floor at night between two high walls of water, with flocks, bundles and a coffin on poles. A pillar of fire and cloud stands far behind them.',
+    note: 'The pillar has moved behind them and lights the way (14:19–20). The coffin is Joseph’s, carried out of Egypt as he asked (13:19; Genesis 50:25–26).',
+  },
+  commandments: {
+    after: 'exodus-20-21', focus: 82,
+    alt: 'Moses climbs alone toward black cloud and fire on top of a smoking mountain, with lightning on both sides. The people stand far back behind a line of stones.',
+    note: 'The line of stones stands for the bounds set around the mountain (19:12). Exodus does not say how they were marked.',
+  },
+  calf: {
+    after: 'exodus-32-19', focus: 70,
+    alt: 'Moses stands over the broken pieces of two stone tablets, with Joshua behind him. Below, people dance in a ring around a small golden calf and a smoking altar.',
+    note: 'The calf is small because it was made from earrings (32:3). Exodus gives neither its size nor the hour.',
+  },
+  tabernacle: {
+    after: 'exodus-40-38', focus: 62,
+    alt: 'Night. A cloud with fire in it stands over a tent inside a long linen court. Moses waits outside the tent, and the lit tents of the camp spread all around.',
+    note: 'Laid out by the measurements in chapters 26 and 27, and seen from the east, where the gate was. Exodus does not say whether the roof was flat or pitched.',
+  },
 }
 
 for (const [id, s] of Object.entries(SCENES)) s.src = FILES[`../assets/scenes/${id}.webp`]

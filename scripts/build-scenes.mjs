@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Draws the reader's story scenes: one picture for a moment in Genesis, in the
+ * Draws the reader's story scenes: one picture for a moment in the story, in the
  * landing page's world of ridges, small lit figures and open sky.
  *
  *   node scripts/build-scenes.mjs          → src/assets/scenes/<id>.webp
@@ -22,6 +22,7 @@ import { W, H, DEFS, prng } from './scenes/kit.mjs'
 import * as primeval from './scenes/primeval.mjs'
 import * as abraham from './scenes/abraham.mjs'
 import * as jacobJoseph from './scenes/jacob-joseph.mjs'
+import * as exodus from './scenes/exodus.mjs'
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'src/assets/scenes')
 mkdirSync(OUT, { recursive: true })
@@ -29,7 +30,7 @@ const PX = 1400
 const M = 70       // drawn past the edges and cropped, or every blur fades out at the frame
 
 // Each export draws one scene, and its name is the file's name and the event's id
-const SCENES = { ...primeval, ...abraham, ...jacobJoseph }
+const SCENES = { ...primeval, ...abraham, ...jacobJoseph, ...exodus }
 const only = process.argv.slice(2)
 for (const [id, draw] of Object.entries(SCENES)) {
   if (only.length && !only.includes(id)) continue
