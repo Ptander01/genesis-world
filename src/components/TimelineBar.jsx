@@ -7,6 +7,7 @@ import TimelineDefs from './TimelineDefs'
 import { mat, bevelRect } from '../utils/timelineMaterial'
 import { formatYear, tickYear } from '../lib/years.js'
 import { GAP, bcScale, yearTicks } from '../lib/bcAxis.js'
+import { measureStretch, trackStretch } from '../utils/timelineStretch.js'
 
 const M  = mat('pbw')    // main overview SVG
 const MS = mat('tls')    // place story row
@@ -70,6 +71,19 @@ const CAPSULE_BARS = (() => {
     return { id: p.id, color: p.color, name: p.shortName, dr: p.dateRange, lane, y: BY + lane * (LANE_H + LANE_GAP), h: LANE_H }
   })
 })()
+// How much larger than drawn a mark may grow when the pane is pulled taller, before
+// it would run into its neighbours (`--room`, read by .tl-true in index.css).
+const DOT_ROOM = 1.5
+const TIP_ROOM = 1.4
+const room = (sel, n, origin) => {
+  sel.classed('tl-true', true).style('--room', n)
+  return origin ? sel.style('transform-origin', origin) : sel
+}
+
+// Width of a bar's name, and of the "OPEN ›" at its far end that leads to its stops
+const BAR_TYPE = 6.8
+const nameWidth = name => name.length * BAR_TYPE * 0.86
+const OPEN_W = 42, OPEN_W_SHORT = 14
 const barX = bar => {
   const x1 = xScale(Math.max(DOMAIN[0], bar.dr[0])) + 1.5
   const x2 = Math.max(xScale(Math.min(DOMAIN[1], bar.dr[1])) - 1.5, x1 + MIN_BAR_W)
@@ -238,9 +252,10 @@ function getP(b, s) {
 
 // L-shaped stem routing for states 0/1 — mirrors polePath, one band up. A dot
 // nudged aside by the collision pass still points at the date it belongs to.
-function stemPath(b) {
+function stemPath(b, k = 1) {
   const ax = xScale(b.dt), fx = flagX(b)
-  const [y0, y1] = b.row === 0 ? [FAY + FDR, BY] : [BY + BH, FBY - FDR]
+  const r = FDR * Math.min(k, DOT_ROOM) / k   // the dot's height in the stretched drawing
+  const [y0, y1] = b.row === 0 ? [FAY + r, BY] : [BY + BH, FBY - r]
   if (Math.abs(fx - ax) < 0.5) return `M ${ax} ${y0} V ${y1}`
   const ym = (y0 + y1) / 2
   return b.row === 0
@@ -338,6 +353,7 @@ function PlaceStoryRow({ selectedEvent, onPeriodDrill }) {
 
   return (
     <svg
+      ref={trackStretch}
       className="tl-story-row"
       viewBox={`0 0 ${TW} ${SVG_H}`}
       preserveAspectRatio="none"
@@ -346,7 +362,7 @@ function PlaceStoryRow({ selectedEvent, onPeriodDrill }) {
       <TimelineDefs id="tls" />
 
       {/* Section label */}
-      <text x={40} y={TRACK_Y + 4} textAnchor="middle"
+      <text className="tl-true" x={40} y={TRACK_Y + 4} textAnchor="middle"
         fontFamily="Cinzel, serif" fontSize={9} letterSpacing={1.5} fill="var(--muted)"
       >{place.name.toUpperCase()}</text>
 
@@ -367,18 +383,18 @@ function PlaceStoryRow({ selectedEvent, onPeriodDrill }) {
             onMouseLeave={() => setHovered(null)}
             onClick={() => onPeriodDrill(v.periodId)}
           >
-            <circle cx={x} cy={TRACK_Y} r={isH ? r + 2 : r}
+            <circle className="tl-true" cx={x} cy={TRACK_Y} r={isH ? r + 2 : r}
               fill={v.color} fillOpacity={isH ? 0.55 : 0.3}
               stroke={v.color} strokeWidth={1.2} strokeOpacity={isH ? 1 : 0.7}
               vectorEffect="non-scaling-stroke"
               filter={MS.cast}
             />
-            <circle cx={x} cy={TRACK_Y} r={isH ? r + 2 : r}
+            <circle className="tl-true" cx={x} cy={TRACK_Y} r={isH ? r + 2 : r}
               fill={MS.dome} pointerEvents="none" />
-            <circle cx={x} cy={TRACK_Y} r={(isH ? r + 2 : r) - 0.55}
+            <circle className="tl-true" cx={x} cy={TRACK_Y} r={(isH ? r + 2 : r) - 0.55}
               fill="none" stroke={MS.bevel} strokeWidth={1}
               vectorEffect="non-scaling-stroke" pointerEvents="none" />
-            <text x={x} y={above ? ABOVE_Y : BELOW_Y}
+            <text className="tl-true" x={x} y={above ? ABOVE_Y : BELOW_Y}
               textAnchor="middle" fontFamily="Cinzel, serif" fontSize={8.5} letterSpacing={0.5}
               fill={v.color} fillOpacity={isH ? 1 : 0.65}
               style={{ pointerEvents: 'none' }}
@@ -398,19 +414,19 @@ function PlaceStoryRow({ selectedEvent, onPeriodDrill }) {
             onMouseEnter={() => setHovered(ev.id)}
             onMouseLeave={() => setHovered(null)}
           >
-            <polygon
+            <polygon className="tl-true"
               points={`${x},${TRACK_Y-sz} ${x+sz},${TRACK_Y} ${x},${TRACK_Y+sz} ${x-sz},${TRACK_Y}`}
               fill={col} fillOpacity={isH ? 0.5 : 0.25}
               stroke={col} strokeWidth={1} strokeOpacity={isH ? 1 : 0.7}
               vectorEffect="non-scaling-stroke"
               filter={MS.cast}
             />
-            <polygon
+            <polygon className="tl-true"
               points={`${x},${TRACK_Y-sz} ${x+sz},${TRACK_Y} ${x},${TRACK_Y+sz} ${x-sz},${TRACK_Y}`}
               fill={MS.sheen} pointerEvents="none"
             />
             {isH && (
-              <text x={x} y={i % 2 === 0 ? ABOVE_Y : BELOW_Y}
+              <text className="tl-true" x={x} y={i % 2 === 0 ? ABOVE_Y : BELOW_Y}
                 textAnchor="middle" fontFamily="Cormorant Garamond, serif"
                 fontStyle="italic" fontSize={10}
                 fill={col} style={{ pointerEvents: 'none' }}
@@ -426,18 +442,18 @@ function PlaceStoryRow({ selectedEvent, onPeriodDrill }) {
         const sz = 9
         return (
           <g>
-            <polygon
+            <polygon className="tl-true"
               points={`${x},${TRACK_Y-sz} ${x+sz},${TRACK_Y} ${x},${TRACK_Y+sz} ${x-sz},${TRACK_Y}`}
               fill="var(--accent)" fillOpacity={0.55}
               stroke="var(--accent)" strokeWidth={1.5} strokeOpacity={0.9}
               vectorEffect="non-scaling-stroke"
               filter={MS.cast}
             />
-            <polygon
+            <polygon className="tl-true"
               points={`${x},${TRACK_Y-sz} ${x+sz},${TRACK_Y} ${x},${TRACK_Y+sz} ${x-sz},${TRACK_Y}`}
               fill={MS.sheen} pointerEvents="none"
             />
-            <text x={x} y={ABOVE_Y - 2}
+            <text className="tl-true" x={x} y={ABOVE_Y - 2}
               textAnchor="middle" fontFamily="Cinzel, serif" fontSize={10} letterSpacing={0.5}
               fill="var(--accent-lt)" style={{ pointerEvents: 'none' }}
             >{selectedEvent.abbrev}</text>
@@ -471,7 +487,8 @@ function placeScrubber(node, year, note) {
     return
   }
   const x    = xScale(year)
-  const tipX = clamp(x, 58, TW - 58)
+  const half = 54 * TIP_ROOM + 4
+  const tipX = clamp(x, half, TW - half)
   g.style('display', null)
   g.select('.s-line').attr('x1', x).attr('x2', x)
   g.select('.s-handle').attr('transform', `translate(${x},0)`)
@@ -505,6 +522,8 @@ export default function TimelineBar({
   isPlaying,
   detailPeriodId,
   onDetailPeriodChange,
+  onPeriodToggle,
+  onPlaceZoom,
   placeEvents,
   activePlaceTracks,
   onPlaceTrackToggle,
@@ -527,6 +546,7 @@ export default function TimelineBar({
   const [flagState, setFlagState] = useState(0)
   const flagStateRef      = useRef(flagState)
   const flagStateInit     = useRef(false)
+  const stretchRef        = useRef(1)
   const selectedEventIdRef = useRef(selectedEventId)
 
   // Card width drives per-state height (aspect-locked to the viewBox)
@@ -552,6 +572,15 @@ export default function TimelineBar({
     timelineYearRef.current = timelineYear
     scrubNoteRef.current    = scrubNote
   }, [timelineYear, scrubNote])
+
+  // Type and dots stand true however the pane is stretched; the stems follow the dots
+  const applyStretch = useCallback(k => {
+    stretchRef.current = k
+    d3.select(mainGRef.current).selectAll('[data-stem]').attr('d', function () {
+      return stemPath(EVENTS.find(b => b.id === this.getAttribute('data-stem')), k)
+    })
+  }, [])
+  useEffect(() => trackStretch(svgRef.current, applyStretch), [applyStretch])
 
   // Reset revealed set when play stops so next play re-animates
   useEffect(() => {
@@ -636,7 +665,7 @@ export default function TimelineBar({
       .attr('shape-rendering', 'crispEdges')
       .attr('pointer-events', 'none')
 
-    const tip = scrubG.append('g').attr('class', 's-tip').attr('pointer-events', 'none')
+    const tip = room(scrubG.append('g').attr('class', 's-tip').attr('pointer-events', 'none').append('g'), TIP_ROOM)
     tip.append('rect')
       .attr('x', -54).attr('y', AXIS_Y + 2).attr('width', 108).attr('height', 14).attr('rx', 3)
       .attr('fill', 'var(--tip-bg)').attr('stroke', 'var(--accent)')
@@ -654,7 +683,7 @@ export default function TimelineBar({
 
     // Scrub knob — gold core under a domed highlight and a bevelled rim, so the
     // one thing you actually grab reads as a physical control
-    const knob = scrubG.append('g').attr('class', 's-handle')
+    const knob = room(scrubG.append('g').attr('class', 's-handle').append('g'), DOT_ROOM)
     knob.append('circle')
       .attr('cy', AXIS_Y).attr('r', 5.5)
       .attr('fill', 'var(--accent)').attr('fill-opacity', 0.9)
@@ -679,7 +708,7 @@ export default function TimelineBar({
 
     svg.call(
       d3.drag()
-        .filter(ev => !ev.target.closest('[data-event]') && !ev.target.closest('[data-bar-hit]'))
+        .filter(ev => !ev.target.closest('[data-event], [data-bar-hit], [data-bar-open]'))
         .on('start', ev => { startClientX = ev.sourceEvent.clientX })
         .on('drag',  ev => {
           onYearChange(getSvgYear(ev.sourceEvent.clientX, svgRef.current))
@@ -762,28 +791,35 @@ export default function TimelineBar({
 
       // Track
       barsG.append('rect')
+        .attr('class', 'tl-cap')
         .attr('x', x1).attr('y', y).attr('width', w).attr('height', h).attr('rx', rx)
         .attr('fill', bar.color).attr('fill-opacity', active ? 0.07 : 0.035)
         .attr('stroke', bar.color).attr('stroke-opacity', active ? 0.42 : 0.22)
         .attr('stroke-width', 1).attr('vector-effect', 'non-scaling-stroke')
-      // Track label, in the period's colour
-      const fontSize = 6.8
-      const labelFits = bar.name && w > bar.name.length * fontSize * 0.86 + 14
-      if (labelFits) {
-        barsG.append('text')
-          .attr('x', x1 + rx + 3).attr('y', y + h / 2 + 2.4)
+      // What is written on it: the name, and at the far end the way in to its stops
+      const openW = w > nameWidth(bar.name) + OPEN_W + 24 ? OPEN_W : w > 40 ? OPEN_W_SHORT : 0
+      const nameRoom = (w - openW - 16) / nameWidth(bar.name)
+      const write = (into, fill, opacity) => {
+        const words = (x, text) => into.append('text')
+          .attr('x', x).attr('y', y + h / 2 + 2.4)
           .attr('font-family', 'Cinzel, serif').attr('font-weight', 600)
-          .attr('font-size', fontSize).attr('letter-spacing', 1.2)
-          // Mixed toward the theme's ink so the name holds contrast on both
-          // grounds (pastel on parchment all but vanished otherwise).
-          .style('fill', `color-mix(in srgb, ${bar.color} 62%, var(--cream))`)
-          .attr('fill-opacity', active ? 0.9 : 0.6)
+          .attr('font-size', BAR_TYPE).attr('letter-spacing', 1.2)
+          .style('fill', fill).attr('fill-opacity', opacity)
           .attr('pointer-events', 'none')
-          .text(bar.name.toUpperCase())
+          .text(text)
+        if (nameRoom >= 1) words(x1 + rx + 3, bar.name.toUpperCase()).call(room, Math.min(nameRoom, 2), '0% 50%')
+        if (openW) {
+          words(x2 - rx - 1, openW === OPEN_W ? 'OPEN ›' : '›').attr('text-anchor', 'end')
+            .call(room, 1.25, '100% 50%')
+        }
       }
+      // On the track, in the period's colour, mixed toward the theme's ink so it holds
+      // contrast on both grounds (pastel on parchment all but vanished otherwise)
+      write(barsG, `color-mix(in srgb, ${bar.color} 62%, var(--cream))`, active ? 0.9 : 0.6)
       // Fill, clipped to the reveal
       const fillG = barsG.append('g').attr('clip-path', clip).attr('pointer-events', 'none')
       fillG.append('rect')
+        .attr('class', 'tl-cap')
         .attr('x', x1).attr('y', y).attr('width', w).attr('height', h).attr('rx', rx)
         .attr('fill', `url(#pbw-bar-fill-${bar.id})`)
         .attr('fill-opacity', active ? 0.95 : 0.22)
@@ -795,22 +831,17 @@ export default function TimelineBar({
         .attr('stroke', 'var(--bevel-hi)').attr('stroke-width', 1)
         .attr('stroke-opacity', active ? 0.55 : 0.2)
         .attr('vector-effect', 'non-scaling-stroke')
-      if (labelFits && active) {
-        fillG.append('text')
-          .attr('x', x1 + rx + 3).attr('y', y + h / 2 + 2.4)
-          .attr('font-family', 'Cinzel, serif').attr('font-weight', 600)
-          .attr('font-size', fontSize).attr('letter-spacing', 1.2)
-          .attr('fill', '#1a0a0d').attr('fill-opacity', 0.82)
-          .text(bar.name.toUpperCase())
-      }
+      if (active) write(fillG, '#1a0a0d', 0.82)
 
-      // Transparent hit area — click handled by React delegation on wrapper div
-      barsG.append('rect')
-        .attr('x', x1 - 1).attr('y', y - 1)
-        .attr('width', w + 2).attr('height', h + 2).attr('rx', rx)
+      // Transparent hit areas, the bar and then its "open" end — clicks handled by
+      // React delegation on the wrapper div
+      const hit = (x, width, attr) => barsG.append('rect')
+        .attr('x', x).attr('y', y - 1).attr('width', width).attr('height', h + 2)
         .attr('fill', 'transparent')
         .style('cursor', 'pointer')
-        .attr('data-bar-hit', bar.id)
+        .attr(attr, bar.id)
+      hit(x1 - 1, w + 2, 'data-bar-hit')
+      if (openW) hit(x2 - openW, openW + 1, 'data-bar-open')
     })
 
     // ── Axis line + ticks + year labels ───────────────────────────────
@@ -835,6 +866,7 @@ export default function TimelineBar({
         .attr('font-family', 'Cinzel, serif').attr('font-size', 12)
         .attr('fill', 'var(--muted)')
         .text(tickYear(yr))
+        .call(room, 1.6)
     })
     if (GAP) {
       const gapX = xScale((GAP[0] + GAP[1]) / 2)
@@ -847,6 +879,8 @@ export default function TimelineBar({
         .attr('text-anchor', 'middle').attr('font-size', 14)
         .attr('fill', 'var(--muted)')
         .text('⋯')
+        .call(room, 1.3, `${gapX}px ${AXIS_Y}px`)
+        .style('transform-box', 'view-box')   // so the dots stay on the axis line
     }
     // The axis says what its years are, and which chronology it counts by.
     g.append('text')
@@ -855,6 +889,7 @@ export default function TimelineBar({
       .attr('font-family', 'Cinzel, serif').attr('font-size', 9).attr('letter-spacing', 1)
       .attr('fill', 'var(--muted)').attr('fill-opacity', 0.85)
       .text(`BC · ${data.chronology.label.toUpperCase()}`)
+      .call(room, 1.4, '100% 50%')
 
     // ── Highlight range ────────────────────────────────────────────────
     if (highlightRange) {
@@ -885,6 +920,7 @@ export default function TimelineBar({
         .attr('letter-spacing', 1).attr('fill', 'var(--muted)')
         .attr('pointer-events', 'none')
         .text(label)
+        .call(room, 1.1)
     )
 
     // ── State-3 pole mask — poles pass behind chip bodies ──────────────
@@ -914,7 +950,7 @@ export default function TimelineBar({
       .attr('pointer-events', 'none')
 
     // ── Shared hover tooltip ───────────────────────────────────────────
-    const tipG = g.append('g').attr('pointer-events', 'none').style('display', 'none')
+    const tipG = room(g.append('g').attr('pointer-events', 'none').style('display', 'none'), TIP_ROOM)
     const tipRect = tipG.append('rect').attr('rx', 3)
       .attr('fill', 'var(--tip-bg)').attr('stroke', 'var(--accent)')
       .attr('stroke-width', 0.5).attr('stroke-opacity', 0.75)
@@ -923,6 +959,31 @@ export default function TimelineBar({
       .attr('text-anchor', 'middle')
       .attr('font-family', 'Cinzel, serif').attr('font-size', 11)
       .attr('fill', 'var(--accent)').attr('fill-opacity', 0.95)
+    // `q` is the box the tip stands over, or under where there is no room above
+    const showTip = (text, q, { color = 'var(--accent)', italic = false } = {}) => {
+      tipText.attr('font-style', italic ? 'italic' : 'normal').attr('fill', color).text(text)
+      const rw = tipText.node().getComputedTextLength() + 16, rh = 14
+      const half = rw / 2 * Math.min(Math.max(stretchRef.current, 1), TIP_ROOM) + 4
+      const tcx = clamp(q.x + q.w / 2, half, TW - half)
+      let ry = q.y - rh - 6
+      if (ry < VIEWBOXES[flagStateRef.current][1] + 2) ry = q.y + q.h + 6
+      tipRect.attr('x', tcx - rw / 2).attr('y', ry).attr('width', rw).attr('height', rh)
+      tipText.attr('x', tcx).attr('y', ry + rh - 3)
+      tipG.style('display', null)
+    }
+    const hideTip = () => tipG.style('display', 'none')
+
+    CAPSULE_BARS.forEach(bar => {
+      const [x1, x2] = barX(bar)
+      const box = { x: x1, y: bar.y, w: x2 - x1, h: bar.h }
+      const say = active => active ? `${bar.name} · click to hide the route` : `${bar.name} · click to show the route`
+      barsG.select(`[data-bar-hit="${bar.id}"]`)
+        .on('mouseenter', () => showTip(say(activePeriods.has(bar.id)), box))
+        .on('mouseleave', hideTip)
+      barsG.select(`[data-bar-open="${bar.id}"]`)
+        .on('mouseenter', () => showTip(`Open ${bar.name}: its stops and events`, box))
+        .on('mouseleave', hideTip)
+    })
 
     // ── Event flags (4-state system) ────────────────────────────────────
     EVENTS.forEach(b => {
@@ -969,12 +1030,13 @@ export default function TimelineBar({
         .attr('fill', col)
         .attr('fill-opacity', bs === 3 ? 0.95 : 0)
         .attr('pointer-events', 'none')
+        .call(room, DOT_ROOM)
 
       // Flag stem — connects the state-0/1 dot to the period bar band, routed
       // back to the true date when the collision pass has nudged the dot aside
       innerG.append('path')
         .attr('data-stem', b.id)
-        .attr('d', stemPath(b))
+        .attr('d', stemPath(b, stretchRef.current))
         .attr('fill', 'none')
         .attr('stroke', col).attr('stroke-width', 1)
         .attr('stroke-opacity', p.sto)
@@ -993,6 +1055,7 @@ export default function TimelineBar({
         .attr('stroke-opacity', bs === 1 ? 0.45 : 0)
         .attr('vector-effect', 'non-scaling-stroke')
         .attr('pointer-events', 'none')
+        .call(room, DOT_ROOM)
 
       // Chip body — one rounded rect morphs dot → compact chip → full chip
       innerG.append('rect')
@@ -1011,22 +1074,10 @@ export default function TimelineBar({
         .style('pointer-events', bs === 0 ? 'none' : 'all')
         .on('click', ev => { ev.stopPropagation(); onEventClick(b.id) })
         .on('mouseenter', () => {
-          const s = flagStateRef.current
-          const q = getP(b, s)
-          tipText
-            .attr('font-style', debated ? 'italic' : 'normal')
-            .attr('fill', sel ? 'var(--accent-lt)' : col)
-            .text(`${b.name} · ${dateLabel(b)}`)
-          const tw  = tipText.node().getComputedTextLength()
-          const rw  = tw + 16, rh = 14
-          const tcx = clamp(q.x + q.w / 2, rw / 2 + 4, TW - rw / 2 - 4)
-          let ry = q.y - rh - 6
-          if (ry < VIEWBOXES[s][1] + 2) ry = q.y + q.h + 6
-          tipRect.attr('x', tcx - rw / 2).attr('y', ry).attr('width', rw).attr('height', rh)
-          tipText.attr('x', tcx).attr('y', ry + rh - 3)
-          tipG.style('display', null)
+          const q = getP(b, flagStateRef.current)
+          showTip(`${b.name} · ${dateLabel(b)}`, q, { italic: debated, color: sel ? 'var(--accent-lt)' : col })
         })
-        .on('mouseleave', () => tipG.style('display', 'none'))
+        .on('mouseleave', hideTip)
 
       // Glass face + bevelled edge — one rect carries both so the dock and state
       // transitions only have to morph a single extra element. Luminance-only, so
@@ -1054,6 +1105,7 @@ export default function TimelineBar({
         .attr('fill-opacity', aa.o)
         .attr('pointer-events', 'none')
         .text(b.abbrev)
+        .call(room, 1.1)
 
       // Full name + date — visible in state 3
       const na = nameAttrs(b, bs)
@@ -1068,6 +1120,7 @@ export default function TimelineBar({
         .attr('fill-opacity', na.o)
         .attr('pointer-events', 'none')
         .text(b.name)
+        .call(room, 1)   // the names already fill their chips
 
       const da = dateAttrs(b, bs)
       innerG.append('text')
@@ -1080,6 +1133,7 @@ export default function TimelineBar({
         .attr('fill-opacity', da.o)
         .attr('pointer-events', 'none')
         .text(dateLabel(b))
+        .call(room, 1.15)
     })
 
     tipG.raise()
@@ -1122,6 +1176,7 @@ export default function TimelineBar({
     if (!flagStateInit.current) {
       flagStateInit.current = true
       svg.attr('viewBox', VIEWBOXES[flagState].join(' '))
+      applyStretch(measureStretch(svgRef.current) ?? 1)
       return
     }
 
@@ -1129,6 +1184,12 @@ export default function TimelineBar({
 
     svg.transition('flagState').duration(dur).ease(ease)
       .attr('viewBox', VIEWBOXES[flagState].join(' '))
+      // The frame changes shape on the way, so the stretch does too
+      .tween('stretch', () => () => {
+        const k = measureStretch(svgRef.current)
+        if (k) applyStretch(k)
+      })
+      .on('end', () => applyStretch(measureStretch(svgRef.current) ?? stretchRef.current))
 
     g.select('.tl-bars').transition('flagState').duration(dur).ease(ease)
       .attr('opacity', flagState === 3 ? 0.07 : 1)
@@ -1176,17 +1237,27 @@ export default function TimelineBar({
       eventG.select('[data-date]').transition('flagState').duration(dur).ease(ease)
         .attr('x', da.x).attr('y', da.y).attr('fill-opacity', da.o)
     })
-  }, [flagState])
+  }, [flagState, applyStretch])
 
   const detailPeriod   = detailPeriodId ? data.periods.find(j => j.id === detailPeriodId) : null
   const selectedEvent  = selectedEventId  ? data.events.find(b => b.id === selectedEventId)    : null
   const showStoryRow   = !!selectedEvent?.placeId && selectedEvent.year != null && !detailPeriodId
 
+  const lastBarClick = useRef({ id: null, at: 0 })
   function handleBarClick(ev) {
-    const hit = ev.target.closest('[data-bar-hit]')
-    if (!hit) return
-    const id = hit.getAttribute('data-bar-hit')
-    onDetailPeriodChange(detailPeriodId === id ? null : id)
+    const bar = ev.target.closest('[data-bar-hit], [data-bar-open]')
+    if (!bar) return
+    const id = bar.getAttribute('data-bar-open')
+    if (id) { onDetailPeriodChange(id); return }
+    // A click is the route's switch, as in the Periods list; a double click goes in.
+    // Its first half has already switched the route, and opening switches it on. The
+    // switch redraws the bar, so a browser may not count the pair: hence the clock too.
+    const period = bar.getAttribute('data-bar-hit')
+    const last = lastBarClick.current
+    const twice = last.id === period && (ev.detail > 1 || ev.timeStamp - last.at < 350)
+    lastBarClick.current = twice ? { id: null, at: 0 } : { id: period, at: ev.timeStamp }
+    if (twice) onDetailPeriodChange(period)
+    else onPeriodToggle(period)
   }
 
   const [tlHeight, setTlHeight] = useState(null)
@@ -1264,6 +1335,7 @@ export default function TimelineBar({
         {/* Main overview SVG — viewBox is set imperatively (animated per flag state) */}
         <svg
           ref={svgRef}
+          className={`tl-overview${flagState < 2 ? ' tl-overview--dots' : ''}`}
           preserveAspectRatio="none"
           style={{ width: '100%', flex: 1, cursor: 'crosshair', minHeight: 0 }}
         >
@@ -1331,6 +1403,7 @@ export default function TimelineBar({
             timelineYear={timelineYear}
             storyWaypoint={storyWaypoint}
             onPlaceHover={onPlaceHover}
+            onPlaceZoom={onPlaceZoom}
             hoveredPlaceId={hoveredPlaceId}
           />
         </div>

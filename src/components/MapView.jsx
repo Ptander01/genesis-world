@@ -266,6 +266,8 @@ function panScaleFor(place) {
   return inCanaan(place.coords) ? 4.5 : 2.2
 }
 
+const CLOSE_UP = 1.5
+
 // The scale bar, bottom-right. It holds the longest round distance that fits
 // SCALE_MAX units, at the latitude in the middle of the frame (Mercator stretches
 // with latitude, by about 15% between the delta and Ararat). The zoom handler calls
@@ -645,12 +647,18 @@ export default function MapView({
     // What App (search, the story) and the Reader (scroll) move the map with. All in
     // viewBox units, not screen pixels: the transform is applied to a <g> inside the
     // SVG, and mixing the two put the target 80 units off on a wide atlas.
-    onMapReady?.(placeId => {
+    // `close` is for a place picked to be looked at: nearer than a pan comes, and not
+    // backing away from a map that is nearer already (a land has to be seen whole).
+    onMapReady?.((placeId, { close = false } = {}) => {
       const place = placeById[placeId]
       if (!place?.coords || !zoomRef.current || !svgRef.current) return
       const [px, py] = projection(place.coords)
       const clear = clearPane(svgRef.current, fitMode, coversRef.current)
-      const scale = panScaleFor(place) * closer(clear)
+      let scale = panScaleFor(place) * closer(clear)
+      if (close) {
+        const now = d3.zoomTransform(svgRef.current).k
+        scale = Math.max(scale * CLOSE_UP, place.kind === 'region' ? Math.min(now, scale * 2.5) : now)
+      }
       panTo(d3.zoomIdentity.translate(clear.x - scale * px, clear.y - scale * py).scale(scale))
     }, () => {
       // The second function brings the map in on `frame`

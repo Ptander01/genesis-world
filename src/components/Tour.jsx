@@ -49,10 +49,10 @@ const STEPS = [
   {
     spot: '.timeline-bar',
     title: 'Drill into a period',
-    body: 'Click any period bar to open it: every stop at its length of stay and the events of that period. Drag anywhere on the timeline to scrub the year, and the map draws the routes as you go.',
+    body: 'Click a period bar to show or hide its route. Its Open end, or a double click, goes inside: every stop at its length of stay and the events of that period, and a click on any of them zooms the map there. Drag anywhere on the timeline to scrub the year, and the map draws the routes as you go.',
     phone: {
       spot: '.atl-axis',
-      body: 'Tap a period to open it: every stop at its length of stay and the events of that period.',
+      body: 'Tap a period to open it: every stop at its length of stay and the events of that period. Tap one and the map goes there.',
     },
   },
   {

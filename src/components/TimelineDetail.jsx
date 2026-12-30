@@ -84,6 +84,7 @@ export default function TimelineDetail({
   timelineYear,
   storyWaypoint,
   onPlaceHover,
+  onPlaceZoom,
   hoveredPlaceId,
 }) {
   const layout = useMemo(() => buildStopLayout(period), [period])
@@ -156,8 +157,8 @@ export default function TimelineDetail({
           },
         ]} />
         <div className="tld-track-area">
-          <StopTrack period={period} timelineYear={timelineYear} storyWaypoint={storyWaypoint} onPlaceHover={onPlaceHover} hoveredPlaceId={hoveredPlaceId} onStopClick={setSelectedStop} />
-          <EventTrack period={period} timelineYear={timelineYear} onPlaceHover={onPlaceHover} hoveredPlaceId={hoveredPlaceId} />
+          <StopTrack period={period} timelineYear={timelineYear} storyWaypoint={storyWaypoint} onPlaceHover={onPlaceHover} hoveredPlaceId={hoveredPlaceId} onStopClick={stop => { setSelectedStop(stop); onPlaceZoom?.(stop.placeId) }} />
+          <EventTrack period={period} timelineYear={timelineYear} onPlaceHover={onPlaceHover} onPlaceZoom={onPlaceZoom} hoveredPlaceId={hoveredPlaceId} />
         </div>
       </div>
 

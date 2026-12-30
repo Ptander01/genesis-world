@@ -29,7 +29,7 @@ function placeForYear(period, year) {
   , wps[0])?.placeId ?? null
 }
 
-export default function EventTrack({ period, timelineYear, onPlaceHover, hoveredPlaceId }) {
+export default function EventTrack({ period, timelineYear, onPlaceHover, onPlaceZoom, hoveredPlaceId }) {
   const [pulsing,   setPulsing]   = useState(new Set())
   const [hoveredId, setHoveredId] = useState(null)
   const prevYearRef = useRef(null)
@@ -119,7 +119,8 @@ export default function EventTrack({ period, timelineYear, onPlaceHover, hovered
           return (
             <g
               key={evt.id}
-              style={{ cursor: 'default' }}
+              style={{ cursor: 'pointer' }}
+              onClick={() => onPlaceZoom?.(evtCity)}
               onMouseEnter={() => { setHoveredId(evt.id); onPlaceHover?.(evtCity) }}
               onMouseLeave={() => { setHoveredId(null); onPlaceHover?.(null) }}
             >
@@ -128,6 +129,13 @@ export default function EventTrack({ period, timelineYear, onPlaceHover, hovered
                 x1={x} y1={connY1} x2={x} y2={connY2}
                 stroke="var(--accent)" strokeWidth={0.8} strokeOpacity={isHovered ? 0.7 : 0.3}
               />
+
+              {/* A ring under the pointer: a click takes the map there */}
+              {isHovered && (
+                <circle cx={x} cy={TRACK_Y} r={s.r + 4}
+                  fill="none" stroke="var(--accent)" strokeWidth={0.8} strokeOpacity={0.5}
+                  strokeDasharray="2 2" />
+              )}
 
               {/* Marker */}
               {s.diamond ? (
@@ -191,11 +199,12 @@ export default function EventTrack({ period, timelineYear, onPlaceHover, hovered
             className={`tld-tag${evt.type === 'major' ? ' tld-tag--major' : ''}${lit ? ' tld-tag--lit' : ''}`}
             title={evt.ref}
             style={{
-              left: evt.x, width: EVENT_LABEL_W,
+              left: evt.x, width: EVENT_LABEL_W, cursor: 'pointer',
               ...(i % 2 === 0 ? { bottom: SVG_H - TRACK_Y + LABEL_OFF } : { top: TRACK_Y + LABEL_OFF }),
             }}
             onMouseEnter={() => { setHoveredId(evt.id); onPlaceHover?.(evt.placeId ?? placeForYear(period, evt.year)) }}
             onMouseLeave={() => { setHoveredId(null); onPlaceHover?.(null) }}
+            onClick={() => onPlaceZoom?.(evt.placeId ?? placeForYear(period, evt.year))}
           >
             <span className="tld-tag-name">{evt.label}</span>
             <span className="tld-tag-sub">{evt.sublabel}</span>

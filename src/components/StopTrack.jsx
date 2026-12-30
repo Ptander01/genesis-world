@@ -104,7 +104,7 @@ export default function StopTrack({ period, timelineYear, storyWaypoint, onPlace
               onMouseEnter={() => { setHoveredIdx(i); onPlaceHover?.(wp.placeId) }}
               onMouseLeave={() => { setHoveredIdx(null); onPlaceHover?.(null) }}
               onClick={() => onStopClick?.(wp)}
-              style={{ cursor: wp.note ? 'pointer' : 'default' }}
+              style={{ cursor: 'pointer' }}
             >
               {/* Connector line to label */}
               <line
@@ -114,8 +114,8 @@ export default function StopTrack({ period, timelineYear, storyWaypoint, onPlace
                 strokeOpacity={(hovered || active) ? 0.5 : 0.2}
               />
 
-              {/* Click ring hint for stops with notes */}
-              {hovered && wp.note && (
+              {/* A ring under the pointer: a click takes the map there */}
+              {hovered && (
                 <circle cx={cx} cy={TRACK_Y} r={r + 4}
                   fill="none" stroke="var(--accent)" strokeWidth={0.8} strokeOpacity={0.5}
                   strokeDasharray="2 2" />
@@ -156,8 +156,12 @@ export default function StopTrack({ period, timelineYear, storyWaypoint, onPlace
             className={`tld-tag${major ? ' tld-tag--major' : ''}${lit ? ' tld-tag--lit' : ''}`}
             style={{
               left: x + w / 2, width: STOP_LABEL_W,
+              cursor: 'pointer',
               ...(i % 2 === 0 ? { bottom: SVG_H - TRACK_Y + LABEL_OFF } : { top: TRACK_Y + LABEL_OFF }),
             }}
+            onMouseEnter={() => { setHoveredIdx(i); onPlaceHover?.(wp.placeId) }}
+            onMouseLeave={() => { setHoveredIdx(null); onPlaceHover?.(null) }}
+            onClick={() => onStopClick?.(wp)}
           >
             <span className="tld-tag-name">{city ? city.name : wp.placeId}</span>
             <span className="tld-tag-sub">{formatDuration(wp.durationDays)}</span>

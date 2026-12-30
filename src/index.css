@@ -854,6 +854,28 @@ body {
   height: 250px;
 }
 
+/* The overview and the place row are stretched to fill the pane, so their type and
+   dots undo the stretch. --tl-k is height over width (timelineStretch.js). A pane
+   pulled taller lets them grow, evenly, as far as --room; a squashed one shrinks them. */
+.tl-true {
+  --tl-g: min(var(--tl-k, 1), var(--room, 1));
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(var(--tl-g), calc(var(--tl-g) / var(--tl-k, 1)));
+}
+.tl-overview--dots :is([data-chip], [data-sheen]) {
+  --tl-g: min(var(--tl-k, 1), 1.5);
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(var(--tl-g), calc(var(--tl-g) / var(--tl-k, 1)));
+}
+/* Round ends and corners stay round; the box itself may be any height */
+.tl-cap {
+  rx: min(9px, calc(4.5px * var(--tl-k, 1)));
+  ry: calc(min(9px, calc(4.5px * var(--tl-k, 1))) / var(--tl-k, 1));
+}
+.tl-overview:not(.tl-overview--dots) :is([data-chip], [data-sheen]) { ry: calc(5px / var(--tl-k, 1)); }
+
 /* Story row container — fixed height strip below the main overview SVG */
 .tl-story-wrap {
   flex-shrink: 0;
@@ -1144,7 +1166,6 @@ body {
   text-align: center;
   text-wrap: balance;
 }
-.pst-scroll .tld-tag { pointer-events: none; }
 .tld-tag-name {
   font-family: var(--font-display);
   font-size: 12.5px;

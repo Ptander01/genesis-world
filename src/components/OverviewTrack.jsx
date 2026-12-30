@@ -100,7 +100,7 @@ export default function OverviewTrack({ period, bars, layout, timelineYear, stor
                 type="button"
                 className={`tlo-bar${open ? ' tlo-bar--open' : ''}`}
                 // The timeline's own click handler opens the period named here
-                data-bar-hit={open ? undefined : bar.id}
+                data-bar-open={open ? undefined : bar.id}
                 disabled={open}
                 title={open ? undefined : `Open ${bar.name}`}
                 style={{

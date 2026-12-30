@@ -268,6 +268,19 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
     zoomToFrameRef.current?.()
   }
 
+  // Opening a period lights its route, or its stops would lead to an empty map
+  function handlePeriodOpen(periodId) {
+    setDetailPeriodId(periodId)
+    if (periodId) setActivePeriods(prev => prev.has(periodId) ? prev : new Set(prev).add(periodId))
+  }
+
+  // A stop or event picked in the drill-down. Playback would pan straight off again.
+  function handlePlaceZoom(placeId) {
+    if (isPlaying) handlePause()
+    setHoveredPlaceId(placeId)
+    panToPlaceRef.current?.(placeId, { close: true })
+  }
+
   // Leaving the story puts the atlas back as it opened, with Abraham's route lit
   function handleStoryExit() {
     handleReset()
@@ -387,7 +400,7 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
           playSpeed={playSpeed}
           onYearChange={handleYearChange}
           onSpeedChange={handleSpeedChange}
-          onPeriodOpen={setDetailPeriodId}
+          onPeriodOpen={handlePeriodOpen}
           onEventSelect={handleEventSelect}
         />
       ) : <TimelineBar
@@ -401,7 +414,9 @@ export default function App({ theme = 'dark', onThemeChange, onShowTour }) {
         highlightRange={highlightRange}
         isPlaying={isPlaying}
         detailPeriodId={detailPeriodId}
-        onDetailPeriodChange={setDetailPeriodId}
+        onDetailPeriodChange={handlePeriodOpen}
+        onPeriodToggle={handlePeriodToggle}
+        onPlaceZoom={handlePlaceZoom}
         placeEvents={data.placeEvents}
         activePlaceTracks={activePlaceTracks}
         onPlaceTrackToggle={handlePlaceTrackToggle}

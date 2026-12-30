@@ -388,6 +388,19 @@ SVG id prefixes are unchanged from Jesus's World — read that repo's
 CLAUDE.md for their history. Selecting a dated event opens `PlaceStoryRow`: every
 itinerary visit and period event at that event's place, across all periods.
 
+**A period bar is its route's switch**: a click is `handlePeriodToggle`, the same state as
+the Periods list. Its "OPEN ›" end (`data-bar-open`) or a double click opens the drill-down,
+and opening turns the route on. The switch redraws the bar between the two clicks.
+Anything clickable drawn on that svg must be excluded from the scrub drag's `filter`.
+
+**The overview is stretched to the pane** (`preserveAspectRatio="none"`), so anything that
+must keep its shape undoes that: `timelineStretch.js` keeps the stretch in `--tl-k`, and
+`.tl-true` (via `room(sel, n)`) scales by it, growing up to `--room`. New text or dots there
+need it. It sets a CSS transform, which overrides a `transform` attribute: put it on an inner `g`.
+
+A click on a stop or event in the drill-down zooms the map to it: `panToPlaceRef(id, { close: true })`,
+nearer than a pan, and never backing out except to see a region whole.
+
 The drill-down's rows share `src/utils/stopLayout.js`: time first, legibility
 second. Every stop has a minimum slot plus width for its length of stay, events
 that would collide are pushed along (many share a year), and labels are
